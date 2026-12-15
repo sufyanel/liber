@@ -6,8 +6,9 @@ class ProductLabelLayoutExt(models.TransientModel):
     _inherit = 'product.label.layout'
 
     # adding new label field
-    print_format = fields.Selection(selection_add=[('demo_label', 'Demo V.8 2010'), ('2x7xprice',) ],
-                                    ondelete={'demo_label': 'cascade'}, default='demo_label',)
+    # Odoo 20 has no '2x7xprice' format any more, so the new format is simply added after the standard ones.
+    print_format = fields.Selection(selection_add=[('demo_label', 'Demo V.8 2010')],
+                                    ondelete={'demo_label': 'set default'}, default='demo_label')
 
 
 
@@ -18,7 +19,7 @@ class ProductLabelLayoutExt(models.TransientModel):
     def _prepare_report_data(self):
         # xml_id = False
         # Your custom logic first
-        if 'demo_label' in self.print_format:
+        if self.print_format == 'demo_label':
             xml_id = 'liber_customization.action_print_label_pdf'
             # Build data to pass to the report
             data = {}
@@ -29,7 +30,7 @@ class ProductLabelLayoutExt(models.TransientModel):
 
     def process(self):
         self.ensure_one()
-        if 'demo_label' in self.print_format:
+        if self.print_format == 'demo_label':
             xml_id, data = self._prepare_report_data()  # Call the custom method to prepare report data
             if not xml_id:
                 raise UserError(_('Unable to find report template for %s format', self.print_format))

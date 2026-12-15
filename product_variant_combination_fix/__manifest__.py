@@ -3,7 +3,7 @@
 {
     'name': 'Product Variant Combination Fix',
     'summary': 'One-time data fix for products whose variants have a polluted combination',
-    'version': '17.0.1.0.0',
+    'version': '20.0.1.0.1',
     'author': 'Axiom World Team',
     'company': 'Axiom World Pvt. Ltd.',
     'maintainer': 'Axiom World Pvt. Ltd.',

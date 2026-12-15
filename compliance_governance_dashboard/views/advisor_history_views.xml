@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Control Advisor -->
+        <record id="view_compliance_suggestion_list" model="ir.ui.view">
+            <field name="name">x.compliance.suggestion.list</field>
+            <field name="model">x_compliance_suggestion</field>
+            <field name="arch" type="xml">
+                <list string="Advisor" create="0" edit="0" delete="0" decoration-muted="x_done or x_dismissed">
+                    <header>
+                        <button name="%(action_cg_ai_prepare)d" type="action" string="Suggest with AI" icon="wand_stars" class="btn-primary" display="always"/>
+                        <button name="%(action_cg_advisor)d" type="action" string="Refresh suggestions" icon="refresh" display="always"/>
+                    </header>
+                    <field name="x_source" string="By" widget="badge" decoration-info="x_source == 'ai'" optional="show"/>
+                    <field name="x_priority" string="Priority" widget="badge" decoration-danger="x_priority == 'critical'" decoration-warning="x_priority == 'warning'" decoration-info="x_priority == 'advisory'"/>
+                    <field name="x_kind" column_invisible="1"/>
+                    <field name="x_name" string="Suggestion"/>
+                    <field name="x_current_level" string="Risk now" optional="show"/>
+                    <field name="x_suggested_level" string="Suggested risk" optional="show"/>
+                    <field name="x_reason" string="Why / what to do"/>
+                    <field name="x_count" string="Records"/>
+                    <field name="x_amount" string="Value at risk" optional="show"/>
+                    <field name="x_done" string="Applied" optional="hide"/>
+                    <button name="%(action_cg_suggestion_open)d" type="action" string="Open records" icon="search" class="btn-link" invisible="not x_card_id"/>
+                    <button name="%(action_cg_apply_suggestion)d" type="action" string="Accept" icon="check" class="btn-link text-success" invisible="x_done or x_dismissed or x_kind == 'coverage'" groups="compliance_governance_dashboard.group_compliance_manager"/>
+                    <button name="%(action_cg_dismiss_suggestion)d" type="action" string="Dismiss" icon="close" class="btn-link text-muted" invisible="x_done or x_dismissed" groups="compliance_governance_dashboard.group_compliance_manager"/>
+                    <field name="x_dismissed" column_invisible="1"/>
+                    <field name="x_card_id" column_invisible="1"/>
+                </list>
+            </field>
+        </record>
+        <record id="view_compliance_suggestion_form" model="ir.ui.view">
+            <field name="name">x.compliance.suggestion.form</field>
+            <field name="model">x_compliance_suggestion</field>
+            <field name="arch" type="xml">
+                <form string="Suggestion" create="0" edit="0" delete="0">
+                    <header>
+                        <button name="%(action_cg_apply_suggestion)d" type="action" string="Accept" class="btn-primary" invisible="x_done or x_dismissed" groups="compliance_governance_dashboard.group_compliance_manager"/>
+                        <button name="%(action_cg_dismiss_suggestion)d" type="action" string="Dismiss" class="btn-secondary" invisible="x_done or x_dismissed" groups="compliance_governance_dashboard.group_compliance_manager"/>
+                        <field name="x_dismissed" invisible="1"/>
+                        <field name="x_source" invisible="1"/>
+                        <button name="%(action_cg_suggestion_open)d" type="action" string="Open records" class="btn-secondary" invisible="not x_card_id"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title"><h1><field name="x_name"/></h1></div>
+                        <group>
+                            <group><field name="x_kind" string="Type"/><field name="x_priority" string="Priority"/><field name="x_done" string="Applied"/></group>
+                            <group><field name="x_card_id" string="Control"/><field name="x_current_level" string="Risk now"/><field name="x_suggested_level" string="Suggested risk"/></group>
+                        </group>
+                        <group string="Why / what to do"><field name="x_reason" nolabel="1" colspan="2"/></group>
+                        <group><group><field name="x_count" string="Records"/></group><group><field name="x_amount" string="Value at risk"/></group></group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+        <record id="view_compliance_suggestion_search" model="ir.ui.view">
+            <field name="name">x.compliance.suggestion.search</field>
+            <field name="model">x_compliance_suggestion</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="x_name"/>
+                    <filter name="open" string="Waiting for a decision" domain="[('x_done', '=', False), ('x_dismissed', '=', False)]"/>
+                    <separator/>
+                    <filter name="f_enable" string="Suggested controls" domain="[('x_kind', '=', 'enable')]"/>
+                    <filter name="f_level" string="Suggested risk levels" domain="[('x_kind', '=', 'level')]"/>
+                    <filter name="f_action" string="Next steps" domain="[('x_kind', '=', 'action')]"/>
+                    <filter name="f_ai" string="From AI" domain="[('x_source', '=', 'ai')]"/>
+                    <group><filter name="g_kind" string="Type" context="{'group_by': 'x_kind'}"/></group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Control history -->
+        <record id="view_compliance_history_list" model="ir.ui.view">
+            <field name="name">x.compliance.history.list</field>
+            <field name="model">x_compliance_history</field>
+            <field name="arch" type="xml">
+                <list string="Control History" create="0" edit="0" delete="0" action="%(action_cg_open_record)d" type="action" decoration-danger="x_status == 'fail'" decoration-muted="x_status == 'na'">
+                    <field name="x_date"/>
+                    <field name="x_area_id" string="Area"/>
+                    <field name="x_card_id" string="Control"/>
+                    <field name="x_status"/>
+                    <field name="x_level" string="Risk"/>
+                    <field name="x_count" string="Flagged" sum="Total"/>
+                    <field name="x_amount" string="Value at risk" sum="Total"/>
+                    <field name="x_company_id" optional="show" groups="base.group_multi_company"/>
+                </list>
+            </field>
+        </record>
+        <record id="view_compliance_history_pivot" model="ir.ui.view">
+            <field name="name">x.compliance.history.pivot</field>
+            <field name="model">x_compliance_history</field>
+            <field name="arch" type="xml">
+                <pivot string="Control History">
+                    <field name="x_card_id" type="row"/>
+                    <field name="x_date" interval="week" type="col"/>
+                    <field name="x_count" type="measure"/>
+                </pivot>
+            </field>
+        </record>
+        <record id="view_compliance_history_graph" model="ir.ui.view">
+            <field name="name">x.compliance.history.graph</field>
+            <field name="model">x_compliance_history</field>
+            <field name="arch" type="xml">
+                <graph string="Flagged records over time" type="line">
+                    <field name="x_date" interval="day"/>
+                    <field name="x_area_id"/>
+                    <field name="x_count" type="measure"/>
+                </graph>
+            </field>
+        </record>
+        <record id="view_compliance_history_search" model="ir.ui.view">
+            <field name="name">x.compliance.history.search</field>
+            <field name="model">x_compliance_history</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="x_card_id"/>
+                    <field name="x_area_id" string="Area"/>
+                    <field name="x_company_id" groups="base.group_multi_company"/>
+                    <filter name="failing" string="Failing" domain="[('x_status', '=', 'fail')]"/>
+                    <filter name="high" string="High risk" domain="[('x_level', '=', 'critical')]"/>
+                    <filter name="last30" string="Last 30 days" domain="[('x_date', '&gt;=', 'today -30d')]"/>
+                    <group>
+                        <filter name="g_area" string="Area" context="{'group_by': 'x_area_id'}"/>
+                        <filter name="g_card" string="Control" context="{'group_by': 'x_card_id'}"/>
+                        <filter name="g_date" string="Date" context="{'group_by': 'x_date:day'}"/>
+                        <filter name="g_company" string="Company" context="{'group_by': 'x_company_id'}" groups="base.group_multi_company"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+        <record id="action_compliance_control_history" model="ir.actions.act_window">
+            <field name="name">Control History</field>
+            <field name="res_model">x_compliance_history</field>
+            <field name="view_mode">list,pivot,graph</field>
+            <field name="search_view_id" ref="view_compliance_history_search"/>
+            <field name="domain">[('x_company_id', 'in', allowed_company_ids)]</field>
+            <field name="context">{'search_default_last30': 1}</field>
+            <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No history yet</p><p>Every control's result is recorded once a day automatically.</p></field>
+        </record>
+        <record id="action_compliance_library" model="ir.actions.act_window">
+            <field name="name">Control Library</field>
+            <field name="res_model">x_compliance_audit_card</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('x_library', '=', True)]</field>
+            <field name="context">{'active_test': False}</field>
+            <field name="help" type="html"><p>Extra ready-made controls. Switch one on to start monitoring it; the Advisor tells you which ones would find something in your data.</p></field>
+        </record>
+        <!-- Settings -->
+        <record id="view_compliance_settings_form" model="ir.ui.view">
+            <field name="name">x.compliance.settings.form</field>
+            <field name="model">x_compliance_settings</field>
+            <field name="arch" type="xml">
+                <form string="Compliance Settings" create="0" delete="0" class="o_cg_settings">
+                    <sheet>
+                        <div class="oe_title"><h1>Compliance Settings</h1></div>
+                        <field name="x_setup_html" nolabel="1" readonly="1"/>
+                        <group string="Score: how much each risk level counts">
+                            <group>
+                                <field name="x_w_high" string="High"/>
+                                <field name="x_w_medium" string="Medium"/>
+                                <field name="x_w_low" string="Low"/>
+                            </group>
+                            <div class="text-muted">Score = share of checked controls that are OK, where each control counts this many points.</div>
+                        </group>
+                        <group string="Advisor: when to suggest a higher risk level">
+                            <group string="High from">
+                                <field name="x_adv_high_value" string="Value at risk"/>
+                                <field name="x_adv_high_count" string="Flagged records"/>
+                                <field name="x_adv_high_days" string="Days failing in a row"/>
+                            </group>
+                            <group string="Medium from">
+                                <field name="x_adv_med_value" string="Value at risk"/>
+                                <field name="x_adv_med_count" string="Flagged records"/>
+                                <field name="x_adv_med_days" string="Days failing in a row"/>
+                            </group>
+                        </group>
+                        <group string="Menus">
+                            <group>
+                                <field name="x_menu_mode" string="Control menus" placeholder="Every active control"/>
+                            </group>
+                            <group>
+                                <button name="%(action_cg_rebuild_menus)d" type="action" string="Rebuild menus now" icon="refresh" class="btn btn-secondary" colspan="2"/>
+                                <div colspan="2" class="text-muted">Dashboards and Discrepancies menus are generated from your areas, dashboards and controls.
+                                    Hide any of them with "Hide from menus" on its form; access follows the "Visible to groups" of each area.</div>
+                            </group>
+                        </group>
+                        <a id="ai"/>
+                        <group string="AI suggestions">
+                            <group>
+                                <field name="x_ai_enabled" string="Show 'Suggest with AI'" widget="boolean_toggle"/>
+                                <field name="x_ai_model_id" string="AI model" invisible="not x_ai_enabled" required="x_ai_enabled" options="{'no_quick_create': True}"/>
+                                <button name="%(action_cg_ai_test)d" type="action" string="Test AI connection" icon="power" class="btn btn-secondary" invisible="not x_ai_enabled or not x_ai_model_id" colspan="2"/>
+                                <field name="x_ai_language" string="Answer language" invisible="not x_ai_enabled"/>
+                                <field name="x_ai_max" string="Maximum suggestions" invisible="not x_ai_enabled"/>
+                                <field name="x_ai_temperature" string="Creativity (0 = precise, 1 = creative)" invisible="not x_ai_enabled"/>
+                            </group>
+                            <group invisible="not x_ai_enabled">
+                                <div colspan="2" class="text-muted">Choose the AI service and model above. Each model (Odoo AI, OpenAI or compatible,
+                                    Anthropic Claude, Google Gemini) keeps its own address and key: open it with the arrow next to
+                                    <b>AI model</b>, or pick <b>Create and edit</b> to add a new one. Click
+                                    <b>Test AI connection</b> after any change.</div>
+                            </group>
+                        </group>
+                        <field name="x_ai_instructions" invisible="not x_ai_enabled" placeholder="Extra instructions for the AI, e.g. 'We are a pharmaceutical distributor in Pakistan; focus on FBR tax and batch expiry.'"/>
+                        <div class="text-muted" invisible="not x_ai_enabled">The AI only suggests: new control ideas, risk levels and next steps. Nothing changes until a Compliance Manager clicks Apply.
+                            Odoo AI uses Odoo's own AI service (the one behind "Generate with AI" in the editor) and needs an internet connection from the Odoo server.</div>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+        <record id="action_compliance_settings" model="ir.actions.act_window">
+            <field name="name">Compliance Settings</field>
+            <field name="res_model">x_compliance_settings</field>
+            <field name="view_mode">form</field>
+            <field name="res_id" ref="compliance_settings"/>
+            <field name="view_id" ref="view_compliance_settings_form"/>
+        </record>
+
+        <!-- Frameworks -->
+        <record id="view_compliance_framework_list" model="ir.ui.view">
+            <field name="name">x.compliance.framework.list</field>
+            <field name="model">x_compliance_framework</field>
+            <field name="arch" type="xml">
+                <list string="Frameworks" editable="bottom">
+                    <field name="x_name"/>
+                    <field name="x_description"/>
+                    <field name="x_color" widget="color_picker" string="Colour"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_compliance_frameworks" model="ir.actions.act_window">
+            <field name="name">Frameworks</field>
+            <field name="res_model">x_compliance_framework</field>
+            <field name="view_mode">list</field>
+            <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Add a framework</p><p>Frameworks say why a control exists (SOX, IFRS, fraud prevention, your own policy...). Tag controls with them.</p></field>
+        </record>
+    </data>
+</odoo>

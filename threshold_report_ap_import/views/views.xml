@@ -5,14 +5,14 @@
         <field name="name">x_threshold_ap_rule.tree</field>
         <field name="model">x_threshold_ap_rule</field>
         <field name="arch" type="xml">
-            <tree string="AP Allocation Rules">
+            <list string="AP Allocation Rules">
                 <field name="x_name"/>
                 <field name="x_company_id"/>
                 <field name="x_source_company_id"/>
                 <field name="x_payable_account_ids" widget="many2many_tags"/>
                 <field name="x_unlinked_policy"/>
                 <field name="x_net_change_mode"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -47,9 +47,9 @@
                             <group>
                                 <group string="Payables to Split">
                                     <field name="x_payable_account_ids" widget="many2many_tags" options="{'no_create': True}"
-                                           domain="[('company_id', '=', x_source_company_id), ('account_type', '=', 'liability_payable')]"/>
+                                           domain="[('company_ids', 'in', x_source_company_id), ('account_type', '=', 'liability_payable')]"/>
                                     <field name="x_own_account_ids" widget="many2many_tags" options="{'no_create': True}"
-                                           domain="[('company_id', '=', x_company_id), ('account_type', '=', 'liability_payable')]"/>
+                                           domain="[('company_ids', 'in', x_company_id), ('account_type', '=', 'liability_payable')]"/>
                                 </group>
                                 <group string="How a Purchase Line Is Recognised">
                                     <field name="x_match_sale"/>
@@ -108,7 +108,7 @@
     <record id="action_x_threshold_ap_rule" model="ir.actions.act_window">
         <field name="name">Threshold AP Allocation</field>
         <field name="res_model">x_threshold_ap_rule</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create an AP allocation rule</p>
             <p>One rule per report company, e.g. RBC Industrial and Tooling Components, both taking their share
@@ -121,7 +121,7 @@
         <field name="name">x_threshold_ap_preview.tree</field>
         <field name="model">x_threshold_ap_preview</field>
         <field name="arch" type="xml">
-            <tree string="AP Allocation Previews">
+            <list string="AP Allocation Previews">
                 <field name="x_name"/>
                 <field name="x_rule_id"/>
                 <field name="x_date_from"/>
@@ -131,7 +131,7 @@
                 <field name="x_change"/>
                 <field name="x_source" optional="show"/>
                 <field name="create_date" string="Computed On" optional="show"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -171,7 +171,7 @@
                     <notebook invisible="not x_computed">
                         <page string="Documents" name="lines">
                             <field name="x_line_ids" readonly="1" nolabel="1">
-                                <tree decoration-muted="x_category == 'other'" decoration-info="x_category == 'unlinked'"
+                                <list decoration-muted="x_category == 'other'" decoration-info="x_category == 'unlinked'"
                                       decoration-success="x_category == 'owner'" decoration-warning="x_category == 'mixed'">
                                     <field name="x_sequence" column_invisible="1"/>
                                     <field name="x_category"/>
@@ -187,7 +187,7 @@
                                     <field name="x_company_opening" sum="Total"/>
                                     <field name="x_company_closing" sum="Total"/>
                                     <field name="x_company_change" sum="Total"/>
-                                </tree>
+                                </list>
                             </field>
                         </page>
                     </notebook>
@@ -199,7 +199,7 @@
     <record id="action_x_threshold_ap_preview" model="ir.actions.act_window">
         <field name="name">Threshold AP Breakdown</field>
         <field name="res_model">x_threshold_ap_preview</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create an AP allocation preview</p>
             <p>Pick a rule and a period and click Compute to see every document behind the Change in A/P.
@@ -212,7 +212,7 @@
         <field name="name">x_threshold_ap_preview_line.tree</field>
         <field name="model">x_threshold_ap_preview_line</field>
         <field name="arch" type="xml">
-            <tree string="AP Allocation Detail" create="0" edit="0"
+            <list string="AP Allocation Detail" create="0" edit="0"
                   decoration-muted="x_category == 'other'" decoration-info="x_category == 'unlinked'"
                   decoration-success="x_category == 'owner'" decoration-warning="x_category == 'mixed'">
                 <field name="x_preview_id"/>
@@ -229,7 +229,7 @@
                 <field name="x_company_opening" sum="Total"/>
                 <field name="x_company_closing" sum="Total"/>
                 <field name="x_company_change" sum="Total"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -247,7 +247,7 @@
                 <filter name="cat_mixed" string="Mixed" domain="[('x_category', '=', 'mixed')]"/>
                 <filter name="cat_unlinked" string="No PO Link" domain="[('x_category', '=', 'unlinked')]"/>
                 <filter name="cat_other" string="Other Companies" domain="[('x_category', '=', 'other')]"/>
-                <group expand="0" string="Group By">
+                <group>
                     <filter name="group_preview" string="Preview" context="{'group_by': 'x_preview_id'}"/>
                     <filter name="group_category" string="Category" context="{'group_by': 'x_category'}"/>
                     <filter name="group_partner" string="Vendor" context="{'group_by': 'x_partner'}"/>
@@ -259,7 +259,7 @@
     <record id="action_x_threshold_ap_preview_line" model="ir.actions.act_window">
         <field name="name">Threshold AP Detail</field>
         <field name="res_model">x_threshold_ap_preview_line</field>
-        <field name="view_mode">tree</field>
+        <field name="view_mode">list</field>
         <field name="context">{'search_default_group_preview': 1, 'search_default_group_category': 1}</field>
     </record>
 

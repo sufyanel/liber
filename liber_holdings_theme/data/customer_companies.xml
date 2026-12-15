@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Signed-in customers get "403 - Access to unauthorized or invalid companies" on a website's shop when they do
+         not belong to that website's company (Odoo's shop works out prices as the website's company). This gives
+         every customer (portal) account - and the template new sign-ups copy - the companies of all group websites,
+         so they can shop on every site. What customers can see of documents stays limited to their own company by the
+         portal rules ("Liber: portal users see only their own documents"). Company access is only added.
+         Runs on import and every day (customers invited later). -->
+    <record id="action_customer_website_companies" model="ir.actions.server">
+        <field name="name">Liber: customers can shop on every group website</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+companies = env['website'].sudo().search([]).mapped('company_id').filtered('active')
+portal = env.ref('base.group_portal')
+# the users-groups field is groups_id up to Odoo 18 and group_ids from Odoo 19
+group_field = 'group_ids' if env['ir.model.fields'].sudo().search_count([('model', '=', 'res.users'), ('name', '=', 'group_ids')]) else 'groups_id'
+users = env['res.users'].sudo().search([(group_field, 'in', portal.ids), ('share', '=', True)])
+template = env.ref('auth_signup.default_template_user', raise_if_not_found=False)
+if template:
+    users |= template.sudo()
+changed = 0
+for user in users:
+    missing = companies - user.with_context(active_test=False).company_ids
+    if missing:
+        user.write({'company_ids': [(4, c.id) for c in missing]})
+        changed += 1
+if changed:
+    _logger.info('Liber: %s customer account(s) can now shop on every group website' % changed)
+action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {'title': 'Customers and websites', 'sticky': True,
+          'type': 'success', 'message': '%s customer account(s) updated (companies of all group websites added).' % changed}}
+]]></field>
+    </record>
+    <record id="cron_customer_website_companies" model="ir.cron">
+        <field name="name">Liber: customers can shop on every group website</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code">env.ref('liber_holdings_theme.action_customer_website_companies').run()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+    <menuitem id="menu_customer_website_companies" name="Liber: customers can shop on every group website" parent="menu_liber_tools"
+              action="action_customer_website_companies" sequence="107" groups="base.group_system"/>
+</odoo>

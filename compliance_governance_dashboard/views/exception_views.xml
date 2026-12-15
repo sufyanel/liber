@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_compliance_exception_list" model="ir.ui.view">
+            <field name="name">x.compliance.exception.list</field>
+            <field name="model">x_compliance_exception</field>
+            <field name="arch" type="xml">
+                <list string="Discrepancies" create="0" edit="0" delete="0" action="%(action_cg_open_record)d" type="action">
+                    <field name="x_severity" string="Risk" widget="badge" decoration-danger="x_severity == 'critical'" decoration-warning="x_severity == 'warning'" decoration-info="x_severity == 'advisory'"/>
+                    <field name="x_area_id" string="Area" optional="show"/>
+                    <field name="x_card_id"/>
+                    <field name="x_name" string="Document / Record"/>
+                    <field name="x_model_label" optional="show"/>
+                    <field name="x_company_id" optional="show" groups="base.group_multi_company"/>
+                    <field name="x_res_model" optional="hide"/>
+                    <field name="x_detected" optional="hide"/>
+                    <button name="%(action_compliance_open_exception)d" type="action" string="Open" icon="open_in_new" class="btn-link"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_compliance_exception_form" model="ir.ui.view">
+            <field name="name">x.compliance.exception.form</field>
+            <field name="model">x_compliance_exception</field>
+            <field name="arch" type="xml">
+                <form string="Discrepancy" create="0" edit="0" delete="0">
+                    <header>
+                        <button name="%(action_compliance_open_exception)d" type="action" string="Open Document" class="btn-primary" icon="open_in_new"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title"><h1><field name="x_name"/></h1></div>
+                        <group>
+                            <group>
+                                <field name="x_card_id"/>
+                                <field name="x_area_id" string="Area"/>
+                                <field name="x_severity" string="Risk level"/>
+                            </group>
+                            <group>
+                                <field name="x_model_label"/>
+                                <field name="x_company_id" groups="base.group_multi_company"/>
+                                <field name="x_res_model"/>
+                                <field name="x_res_id"/>
+                                <field name="x_detected"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_compliance_exception_search" model="ir.ui.view">
+            <field name="name">x.compliance.exception.search</field>
+            <field name="model">x_compliance_exception</field>
+            <field name="arch" type="xml">
+                <search string="Discrepancies">
+                    <field name="x_name"/>
+                    <field name="x_card_id"/>
+                    <field name="x_area_id" string="Area"/>
+                    <field name="x_model_label"/>
+                    <field name="x_company_id" groups="base.group_multi_company"/>
+                    <filter name="critical" string="High risk" domain="[('x_severity', '=', 'critical')]"/>
+                    <filter name="warning" string="Medium risk" domain="[('x_severity', '=', 'warning')]"/>
+                    <filter name="advisory" string="Low risk" domain="[('x_severity', '=', 'advisory')]"/>
+                    <group>
+                        <filter name="g_category" string="Area" context="{'group_by': 'x_area_id'}"/>
+                        <filter name="g_card" string="Control" context="{'group_by': 'x_card_id'}"/>
+                        <filter name="g_severity" string="Risk level" context="{'group_by': 'x_severity'}"/>
+                        <filter name="g_type" string="Document type" context="{'group_by': 'x_model_label'}"/>
+                        <filter name="g_company" string="Company" context="{'group_by': 'x_company_id'}" groups="base.group_multi_company"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+    </data>
+</odoo>

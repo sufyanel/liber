@@ -1,23 +1,17 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo noupdate="1">
-    <record model="ir.rule" id="mail_server_rule">
+    <!-- Odoo 20: record rules are ir.access restrictions (no group = applies to everyone).
+         Same xml ids as the 17.0 ir.rule records, which Odoo's upgrade converted to ir.access. -->
+    <record model="ir.access" id="mail_server_rule">
         <field name="name">mail_server multi-company</field>
-        <field
-            name="model_id"
-            search="[('model','=','ir.mail_server')]"
-            model="ir.model"
-        />
-        <field name="global" eval="True" />
-        <field
-            name="domain_force"
-        >['|',('company_id','=',False),('company_id', 'in', company_ids)]</field>
+        <field name="model_id" ref="base.model_ir_mail_server"/>
+        <field name="operation">crud</field>
+        <field name="domain">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
     </record>
-    <record model="ir.rule" id="mail_mail_rule">
+    <record model="ir.access" id="mail_mail_rule">
         <field name="name">mail_mail multi-company</field>
-        <field name="model_id" search="[('model','=','mail.mail')]" model="ir.model" />
-        <field name="global" eval="True" />
-        <field
-            name="domain_force"
-        >['|',('company_id','=',False),('company_id', 'in', company_ids)]</field>
+        <field name="model_id" ref="mail.model_mail_mail"/>
+        <field name="operation">crud</field>
+        <field name="domain">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
     </record>
 </odoo>

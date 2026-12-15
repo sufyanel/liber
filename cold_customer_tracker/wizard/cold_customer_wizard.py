@@ -9,14 +9,13 @@ class ColdCustomerWizard(models.TransientModel):
     date_to = fields.Date(string='Date To', required=True)
 
     def action_show_cold_customers(self):
+        """Customers with no posted customer invoice / credit note in the chosen range (any range; the
+        stored Cold Customer flag uses the configured rolling window)."""
+        self.ensure_one()
         return {
-            'name': 'Cold Customers',
+            'name': 'Cold Customers %s – %s' % (self.date_from, self.date_to),
             'type': 'ir.actions.act_window',
             'res_model': 'res.partner',
-            'view_mode': 'tree,form',
-            'domain': [('is_cold_customer', '=', True)],
-            'context': {
-                'cold_date_from': self.date_from,
-                'cold_date_to': self.date_to,
-            }
+            'view_mode': 'list,form',
+            'domain': self.env['res.partner']._cold_customer_domain(self.date_from, self.date_to),
         }

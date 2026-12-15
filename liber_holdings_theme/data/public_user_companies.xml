@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Every website shows pages to visitors as its "public user". Odoo serves a visitor page with the website's
+         company and does not check that this public user belongs to it: when it does not (several websites sharing
+         one public user, or a website moved to another company after it was created), every visitor page of that
+         website answers "403 - Access to unauthorized or invalid companies". This gives each public user the
+         companies of the websites that use it. Company access is only added, never removed. -->
+    <record id="action_fix_public_users" model="ir.actions.server">
+        <field name="name">Liber: fix website visitor access (companies)</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+fixed = []
+for site in env['website'].sudo().with_context(active_test=False).search([]):
+    public = site.user_id.sudo()
+    company = site.company_id
+    if not public or not company:
+        continue
+    if company not in public.with_context(active_test=False).company_ids:
+        public.write({'company_ids': [(4, company.id)]})
+        fixed.append('%s: visitor user "%s" now also in %s' % (site.name, public.name, company.name))
+if fixed:
+    _logger.info('Liber: website visitor access repaired - ' + '; '.join(fixed))
+action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+    'title': 'Website visitor access', 'sticky': True, 'type': 'success' if fixed else 'info',
+    'message': ('Repaired: ' + '; '.join(fixed)) if fixed else 'Every website\'s visitor user already belongs to its company.'}}
+]]></field>
+    </record>
+    <menuitem id="menu_fix_public_users" name="Liber: fix website visitor access (companies)" parent="menu_liber_tools"
+              action="action_fix_public_users" sequence="105" groups="base.group_system"/>
+</odoo>

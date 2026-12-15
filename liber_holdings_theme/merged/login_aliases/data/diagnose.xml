@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Settings > Technical > Server Actions > "Liber Login Aliases: diagnose and repair" > Run.
+         Re-attaches the alias logic to every website's login page, then shows what is in place. -->
+    <record id="action_login_aliases_diagnose" model="ir.actions.server">
+        <field name="name">Liber Login Aliases: diagnose and repair</field>
+        <field name="model_id" ref="base.model_ir_ui_view"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# Shows every alternative login and whether it works. Sign-in with an alternative login is done by Odoo's
+# authentication (liber_holdings_theme, res.users._get_login_domain): it works on every website, edited login pages
+# included, so there is nothing to repair on the pages.
+lines = []
+mod = env['ir.module.module'].sudo().search([('name', '=', 'liber_holdings_theme')], limit=1)
+lines.append('Module: %s %s (%s)' % (mod.name, mod.latest_version, mod.state))
+lines.append('Alternative logins are checked by the sign-in itself, on every website.')
+lines.append('')
+aliases = env['x_login_alias'].sudo().search([])
+if not aliases:
+    lines.append('No alternative logins - add them on the user: Settings > Users > Alternative Logins')
+for alias in aliases:
+    lines.append('  %s -> %s: %s' % ((alias.x_name or '').strip(), alias.x_user_id.name, alias.x_status))
+lines.append('')
+lines.append('Failed attempts are listed in Settings > Users > Alternative login attempts.')
+raise UserError('\n'.join(lines))
+]]></field>
+    </record>
+</odoo>

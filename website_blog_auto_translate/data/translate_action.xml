@@ -5,7 +5,7 @@
         <field name="model_id" ref="website_blog.model_blog_post"/>
         <field name="binding_model_id" ref="website_blog.model_blog_post"/>
         <field name="binding_view_types">list,form</field>
-        <field name="groups_id" eval="[(4, ref('website.group_website_designer'))]"/>
+        <field name="group_ids" eval="[(4, ref('website.group_website_designer'))]"/>
         <field name="state">code</field>
         <field name="code"><![CDATA[
 # Translate every existing blog record into each website language, in one run.
@@ -15,7 +15,7 @@ blogs = posts.blog_id | env["blog.blog"].search([])
 tags = env["blog.tag"].search([])
 cats = env["blog.tag.category"].search([])
 
-source = posts[:1]._get_base_lang() if posts else env["res.lang"]._lang_get_code(env.user.lang)
+source = posts[:1]._get_base_lang() if posts else (env["res.lang"]._get_code(env.user.lang) or "en_US")
 langs = set()
 for site in env["website"].sudo().search([]):
     for lang in site.language_ids:
@@ -73,13 +73,22 @@ for lang in sorted(langs):
     if not words:
         continue
     for view in env["ir.ui.view"].sudo().search([("type", "=", "qweb"), ("key", "like", "%blog%")]):
-        arch = view.with_context(lang=source).arch_db or ""
-        new = arch
-        for src, dst in words.items():
-            if src in new:
-                new = new.replace(src, dst)
-        if new != arch:
-            view.with_context(lang=lang).update_field_translations("arch_db", {lang: new})
+        # Odoo 20: a view arch is translated term by term, so the update is {lang: {source term: translation}}
+        # (a whole translated arch as a string raises "'str' object is not a mapping")
+        entries = view.get_field_translations("arch_db", langs=[lang])[0]
+        mapping = {}
+        for entry in entries:
+            term = entry["source"] or ""
+            new = term
+            for src, dst in words.items():
+                if src in new:
+                    new = new.replace(src, dst)
+            value = entry.get("value") or ""
+            # only terms without a translation yet: a theme's own Spanish text is kept
+            if new != term and (not value or value == term):
+                mapping[term] = new
+        if mapping:
+            view.update_field_translations("arch_db", {lang: mapping})
             labels_done += 1
 
 msg = "Translated %s post/language pair(s) into: %s." % (len(done), ", ".join(sorted(langs)))

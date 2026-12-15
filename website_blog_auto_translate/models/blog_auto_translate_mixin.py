@@ -4,10 +4,18 @@ from psycopg2.extras import Json
 
 from odoo import api, fields, models, tools
 from odoo.tools import SQL
+from odoo.tools.translate import ParsedTranslation
 
 from .. import tools as translate_tools
 
 _logger = logging.getLogger(__name__)
+
+
+def _trans_terms(field, value):
+    """Translatable terms of a field value (Odoo 17 ``Field.get_trans_terms``, removed in Odoo 20)."""
+    if not callable(field.translate):
+        return [value]
+    return ParsedTranslation(field, value).terms
 
 PROVIDER_PARAM = "website_blog_auto_translate.provider"
 LIBRE_URL_PARAM = "website_blog_auto_translate.libre_url"
@@ -47,19 +55,19 @@ class BlogAutoTranslateMixin(models.AbstractModel):
     def _blog_translator(self, source_code, target_code):
         params = self.env["ir.config_parameter"].sudo()
         return translate_tools.build_translator(
-            params.get_param(PROVIDER_PARAM, "google"),
+            params.get_str(PROVIDER_PARAM) or "google",
             source_code,
             target_code,
-            params.get_param(LIBRE_URL_PARAM),
+            params.get_str(LIBRE_URL_PARAM) or False,
         )
 
     @api.model
-    @tools.ormcache()
+    @api.ormcache()
     def _translate_supported_languages(self):
         return translate_tools.supported_languages()
 
     @api.model
-    @tools.ormcache("lang_code")
+    @api.ormcache("lang_code")
     def _translate_language_code(self, lang_code):
         """Closest language code the translator accepts for an Odoo language."""
         candidate = lang_code.replace("_", "-")
@@ -133,7 +141,7 @@ class BlogAutoTranslateMixin(models.AbstractModel):
                     continue
                 todo[fname] = value
                 terms = html_terms if callable(field.translate) else text_terms
-                terms.update(field.get_trans_terms(value))
+                terms.update(_trans_terms(field, value))
             if todo:
                 pending[record.id] = todo
         return pending, text_terms, html_terms
@@ -154,7 +162,7 @@ class BlogAutoTranslateMixin(models.AbstractModel):
             for fname, value in pending[record.id].items():
                 field = self._fields[fname]
                 if callable(field.translate):
-                    source_terms = set(field.get_trans_terms(value))
+                    source_terms = set(_trans_terms(field, value))
                     terms = {
                         term: html_translations[term]
                         for term in source_terms

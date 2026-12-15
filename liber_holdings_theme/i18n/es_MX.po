@@ -1,0 +1,333 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-14 18:49+0000\n"
+"PO-Revision-Date: 2026-12-14 18:49+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es_MX\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid ""
+".\n"
+"                            Delivery addresses can be chosen, added or edited at the address step of checkout."
+msgstr ""
+". Las direcciones de entrega se eligen, agregan o editan en el paso de "
+"dirección del pago."
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.addresses_manage
+msgid "<i class=\"oi me-1\" data-icon=\"add\"/>Add billing address"
+msgstr "<i class=\"oi me-1\" data-icon=\"add\"/>Agregar dirección de facturación"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.addresses_manage
+msgid "<i class=\"oi me-1\" data-icon=\"add\"/>Add delivery address"
+msgstr "<i class=\"oi me-1\" data-icon=\"add\"/>Agregar dirección de entrega"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.addresses_manage
+msgid ""
+"<strong>Changing an address.</strong> Billing and delivery addresses are added, edited and removed here.\n"
+"                Your own name, email, phone and your company address are edited under"
+msgstr ""
+"<strong>Cambiar una dirección.</strong> Las direcciones de facturación y de "
+"entrega se agregan, editan y eliminan aquí. Su nombre, correo, teléfono y la"
+" dirección de su empresa se editan en"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid ""
+"<strong>Changing an address.</strong> Your own name, email, phone and "
+"address are edited under"
+msgstr ""
+"<strong>Cambiar una dirección.</strong> Su nombre, correo, teléfono y "
+"dirección se editan en"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.addresses_manage
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_menu_links
+msgid "Account details"
+msgstr "Datos de la cuenta"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.addresses_manage
+msgid "Address removed."
+msgstr "Dirección eliminada."
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.addresses_manage
+msgid "Address saved."
+msgstr "Dirección guardada."
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_menu_links
+msgid "Addresses"
+msgstr "Direcciones"
+
+#. module: liber_holdings_theme
+#: model:ir.ui.view,website_meta_title:liber_holdings_theme.brands_page
+msgid "Authorized & Stocked Industrial Brands | Bearings, Tooling & MRO"
+msgstr ""
+"Marcas Industriales en Inventario | Baleros, Transmisión y Herramentales"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_address_card
+msgid "Billing"
+msgstr "Facturación"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.view_es_upload_form
+msgid "Cancel"
+msgstr "Cancelar"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "City"
+msgstr "Ciudad"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_address_card
+msgid "Company"
+msgstr "Empresa"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid "Company and billing"
+msgstr "Empresa y facturación"
+
+#. module: liber_holdings_theme
+#: model:ir.model,name:liber_holdings_theme.model_res_config_settings
+msgid "Config Settings"
+msgstr "Ajustes de configuración"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "Country"
+msgstr "País"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_address_card
+msgid "Delivery"
+msgstr "Entrega"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid "Delivery addresses"
+msgstr "Direcciones de entrega"
+
+#. module: liber_holdings_theme
+#: model:ir.model.fields,field_description:liber_holdings_theme.field_ir_http__display_name
+#: model:ir.model.fields,field_description:liber_holdings_theme.field_product_public_category__display_name
+#: model:ir.model.fields,field_description:liber_holdings_theme.field_product_template__display_name
+#: model:ir.model.fields,field_description:liber_holdings_theme.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:liber_holdings_theme.field_website__display_name
+msgid "Display Name"
+msgstr "Nombre en pantalla"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_card_manage
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_address_card
+msgid "Edit"
+msgstr "Editar"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "Edit address"
+msgstr "Editar dirección"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "Email (optional)"
+msgstr "Correo electrónico (opcional)"
+
+#. module: liber_holdings_theme
+#: model:ir.ui.view,website_meta_description:liber_holdings_theme.brands_page
+msgid ""
+"Explore the industrial brands we stock and cross-reference across bearings, "
+"power transmission, mold & die components, and electrical MRO supplies."
+msgstr ""
+"Conozca los fabricantes que distribuimos y cruzamos en baleros, transmisión "
+"de potencia, componentes para moldes y suministro eléctrico."
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid "For any other change,"
+msgstr "Para cualquier otro cambio,"
+
+#. module: liber_holdings_theme
+#: model:ir.model,name:liber_holdings_theme.model_ir_http
+msgid "HTTP Routing"
+msgstr "Enrutamiento HTTP"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_menu_links
+msgid "Invoices"
+msgstr "Facturas"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_menu_links
+msgid "Login &amp; security"
+msgstr "Inicio de sesión y seguridad"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid "My Account"
+msgstr "Mi cuenta"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_menu_links
+msgid "My Orders"
+msgstr "Mis pedidos"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "Name (person or department)"
+msgstr "Nombre (persona o departamento)"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "New billing address"
+msgstr "Nueva dirección de facturación"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "New delivery address"
+msgstr "Nueva dirección de entrega"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid ""
+"No separate delivery address yet: orders ship to your company address. You "
+"can add one at the address step of checkout."
+msgstr ""
+"Aún no hay una dirección de entrega aparte: los pedidos se envían a la "
+"dirección de su empresa. Puede agregar una en el paso de dirección del pago."
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_menu_links
+msgid "Payment methods"
+msgstr "Métodos de pago"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "Phone (optional)"
+msgstr "Teléfono (opcional)"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid "Please"
+msgstr "Por favor"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "Please fill in the fields marked in red."
+msgstr "Complete los campos marcados en rojo."
+
+#. module: liber_holdings_theme
+#: model:ir.model,name:liber_holdings_theme.model_product_template
+msgid "Product"
+msgstr "Producto"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_menu_links
+msgid "Quotations"
+msgstr "Cotizaciones"
+
+#. module: liber_holdings_theme
+#: model:ir.ui.view,website_meta_title:liber_holdings_theme.quote_received_page
+msgid "Quote Request Received | Same-Day Engineering Review"
+msgstr "Solicitud de Cotización Recibida | Revisión Técnica el Mismo Día"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_card_manage
+msgid "Remove"
+msgstr "Eliminar"
+
+#. module: liber_holdings_theme
+#: model:product.tag,name:liber_holdings_theme.product_tag_request_quote
+#: model:website.page,name:liber_holdings_theme.quote_page_record
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.lcat_catalog_action
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.products_item_liber
+msgid "Request Quote"
+msgstr "Solicitar cotización"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "Save"
+msgstr "Guardar"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "State (optional)"
+msgstr "Estado (opcional)"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "Street"
+msgstr "Calle"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "Street 2 (optional)"
+msgstr "Calle 2 (opcional)"
+
+#. module: liber_holdings_theme
+#: model:ir.ui.view,website_meta_description:liber_holdings_theme.quote_received_page
+msgid ""
+"Thank you for submitting your Request for Quote. Our technical sales team is"
+" reviewing your part numbers and prints and will respond the same business "
+"day."
+msgstr ""
+"Gracias por enviar su solicitud de cotización. Nuestro equipo de ingeniería "
+"revisará sus números de parte y responderá el mismo día hábil."
+
+#. module: liber_holdings_theme
+#: model:ir.model,name:liber_holdings_theme.model_website
+#: model:ir.model.fields,field_description:liber_holdings_theme.field_x_login_alias_log__x_website
+msgid "Website"
+msgstr "Sitio web"
+
+#. module: liber_holdings_theme
+#: model:ir.model,name:liber_holdings_theme.model_product_public_category
+msgid "Website Product Category"
+msgstr "Categoría del producto"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "ZIP"
+msgstr "Código postal"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid "send us a request"
+msgstr "envíenos una solicitud"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid "sign in"
+msgstr "inicie sesión"
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.address_form
+msgid "to manage your addresses."
+msgstr "para administrar sus direcciones."
+
+#. module: liber_holdings_theme
+#: model_terms:ir.ui.view,arch_db:liber_holdings_theme.portal_addresses
+msgid "to see your addresses."
+msgstr "para ver sus direcciones."

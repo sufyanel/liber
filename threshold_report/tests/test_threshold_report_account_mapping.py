@@ -17,7 +17,7 @@ class TestThresholdReportAccountMapping(TransactionCase):
             "name": "Threshold Mapping Test Account A",
             "code": "THRM.A",
             "account_type": "income",
-            "company_id": cls.company.id,
+            "company_ids": [cls.company.id],
         })
 
     @mute_logger("odoo.sql_db")
@@ -73,7 +73,7 @@ class TestThresholdReportAccountMapping(TransactionCase):
             "name": "Threshold Mapping Test Account Other Co",
             "code": "THRM.O",
             "account_type": "income",
-            "company_id": other_company.id,
+            "company_ids": [other_company.id],
         })
         mapping = self.Mapping.create({
             "company_id": self.company.id,
@@ -85,4 +85,4 @@ class TestThresholdReportAccountMapping(TransactionCase):
             "percentage": 100.0,
         })
         self.assertEqual(line.account_id, other_account)
-        self.assertNotEqual(line.account_id.company_id, mapping.company_id)
+        self.assertNotEqual(line.account_id.company_ids[:1], mapping.company_id)

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Website > Configuration > Liber tools > Website speed check: measures, on this database, what slows the
+         websites. Read-only. -->
+    <record id="action_speed_check" model="ir.actions.server">
+        <field name="name">Liber: website speed check</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+lines = []
+Cron = env['ir.cron'].sudo()
+MIN = {'minutes': 1, 'hours': 60, 'days': 1440, 'weeks': 10080, 'months': 43200}
+frequent = []
+for c in Cron.search([('active', '=', True)]):
+    every = (c.interval_number or 1) * MIN.get(c.interval_type, 1440)
+    if every < 60:
+        frequent.append('%s (every %s min)' % (c.name, every))
+lines.append('Background jobs running more often than hourly: %s' % (', '.join(frequent) or 'none'))
+for w in env['website'].sudo().search([]):
+    code = '%s %s' % (w.custom_code_head or '', w.custom_code_footer or '') if 'custom_code_head' in w._fields else ''
+    hosts = []
+    for part in code.split('src=')[1:]:
+        url = part[1:].split(part[0])[0] if part[:1] in ('"', "'") else ''
+        if '://' in url:
+            hosts.append(url.split('/')[2])
+    copies = env['ir.ui.view'].sudo().search_count([('website_id', '=', w.id)])
+    published = env['product.template'].sudo().search_count([('is_published', '=', True), ('website_id', 'in', [w.id, False])])
+    lines.append('%s: %s third-party script(s) in custom code %s | %s edited page copies | %s published products' % (
+        w.name, len(hosts), ('(' + ', '.join(sorted(set(hosts))) + ')') if hosts else '', copies, published))
+layout = env.ref('website.layout')
+lines.append('Views extending every page: %s' % env['ir.ui.view'].sudo().search_count([('inherit_id', '=', layout.id), ('active', '=', True)]))
+lines.append('Stored page bundles (CSS/JS): %s' % env['ir.attachment'].sudo().search_count([('url', '=like', '/web/assets/%')]))
+lines.append('Pricelist rules: %s' % env['product.pricelist.item'].sudo().search_count([]))
+lines.append('Next: Liber tools > Website speed tune (moves translation jobs to the night, rebuilds page bundles).')
+action = {'type': 'ir.actions.client', 'tag': 'display_notification',
+          'params': {'title': 'Website speed check', 'message': ' | '.join(lines), 'sticky': True, 'type': 'info'}}
+]]></field>
+    </record>
+
+    <!-- Website speed tune: translation jobs run at night instead of every few minutes during the day (original
+         schedule saved), and page bundles are rebuilt (Odoo regenerates them on the next visit, as its own
+         "regenerate assets" does). Nothing else is changed. -->
+    <record id="action_speed_tune" model="ir.actions.server">
+        <field name="name">Liber: website speed tune</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# System Parameters are read and written through the record itself: this works on Odoo 17 to 20
+# (Odoo 20 removed get_param and set_param).
+def param_get(key, default=False):
+    rec = env['ir.config_parameter'].sudo().search([('key', '=', key)], limit=1)
+    return rec.value if rec.value else default
+
+
+def param_set(key, value):
+    rec = env['ir.config_parameter'].sudo().search([('key', '=', key)], limit=1)
+    if value is False or value is None:
+        rec.unlink()
+    elif rec:
+        rec.write({'value': str(value)})
+    else:
+        env['ir.config_parameter'].sudo().create({'key': key, 'value': str(value)})
+
+
+Param = env['ir.config_parameter'].sudo()
+done = []
+MIN = {'minutes': 1, 'hours': 60, 'days': 1440, 'weeks': 10080, 'months': 43200}
+night = (datetime.datetime.now() + datetime.timedelta(days=1)).replace(hour=8, minute=0, second=0, microsecond=0)
+for xmlid in ('website_product_auto_translate.cron_product_translate_es', 'website_blog_auto_translate.ir_cron_blog_auto_translate',
+              'website_blog_auto_translate.cron_blog_translate_es'):
+    cron = env.ref(xmlid, raise_if_not_found=False)
+    if not cron or not cron.active:
+        continue
+    every = (cron.interval_number or 1) * MIN.get(cron.interval_type, 1440)
+    if every >= 1440:
+        continue
+    key = 'liber.speed_tune.cron.' + xmlid
+    if not param_get(key):
+        param_set(key, '%s %s' % (cron.interval_number, cron.interval_type))
+    cron.sudo().write({'interval_number': 1, 'interval_type': 'days', 'nextcall': night})
+    done.append('%s now runs nightly (was every %s min)' % (cron.name, every))
+bundles = env['ir.attachment'].sudo().search([('url', '=like', '/web/assets/%')])
+count = len(bundles)
+bundles.unlink()
+done.append('%s stored page bundle(s) rebuilt on next visit' % count)
+action = {'type': 'ir.actions.client', 'tag': 'display_notification',
+          'params': {'title': 'Website speed tune', 'message': '; '.join(done) + '. The first visit to each site after this is a little slower while bundles are rebuilt.', 'sticky': True, 'type': 'success'}}
+]]></field>
+    </record>
+
+    <record id="action_speed_tune_restore" model="ir.actions.server">
+        <field name="name">Liber: restore background job schedules</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# System Parameters are read and written through the record itself: this works on Odoo 17 to 20
+# (Odoo 20 removed get_param and set_param).
+def param_get(key, default=False):
+    rec = env['ir.config_parameter'].sudo().search([('key', '=', key)], limit=1)
+    return rec.value if rec.value else default
+
+
+def param_set(key, value):
+    rec = env['ir.config_parameter'].sudo().search([('key', '=', key)], limit=1)
+    if value is False or value is None:
+        rec.unlink()
+    elif rec:
+        rec.write({'value': str(value)})
+    else:
+        env['ir.config_parameter'].sudo().create({'key': key, 'value': str(value)})
+
+
+Param = env['ir.config_parameter'].sudo()
+restored = []
+for xmlid in ('website_product_auto_translate.cron_product_translate_es', 'website_blog_auto_translate.ir_cron_blog_auto_translate',
+              'website_blog_auto_translate.cron_blog_translate_es'):
+    cron = env.ref(xmlid, raise_if_not_found=False)
+    original = param_get('liber.speed_tune.cron.' + xmlid)
+    if cron and original:
+        number, kind = original.split(' ', 1)
+        cron.sudo().write({'interval_number': int(number), 'interval_type': kind})
+        restored.append(cron.name)
+action = {'type': 'ir.actions.client', 'tag': 'display_notification',
+          'params': {'title': 'Background jobs', 'sticky': True, 'message': ('Restored: ' + ', '.join(restored)) if restored else 'Nothing to restore.'}}
+]]></field>
+    </record>
+
+    <menuitem id="menu_speed_check" name="Liber: website speed check" parent="menu_liber_tools" action="action_speed_check" sequence="120" groups="base.group_system"/>
+    <menuitem id="menu_speed_tune" name="Liber: website speed tune" parent="menu_liber_tools" action="action_speed_tune" sequence="121" groups="base.group_system"/>
+    <menuitem id="menu_speed_restore" name="Liber: restore background job schedules" parent="menu_liber_tools" action="action_speed_tune_restore" sequence="122" groups="base.group_system"/>
+</odoo>

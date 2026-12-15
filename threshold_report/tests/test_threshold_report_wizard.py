@@ -18,13 +18,13 @@ class TestThresholdReportWizardMapping(TransactionCase):
             "name": "Threshold Wizard Test Income",
             "code": "THRW.A",
             "account_type": "income",
-            "company_id": cls.company.id,
+            "company_ids": [cls.company.id],
         })
         cls.counter_account = cls.env["account.account"].create({
             "name": "Threshold Wizard Test Counter",
             "code": "THRW.C",
             "account_type": "asset_current",
-            "company_id": cls.company.id,
+            "company_ids": [cls.company.id],
         })
         cls.journal = cls.env["account.journal"].create({
             "name": "Threshold Test Journal",
@@ -227,7 +227,7 @@ class TestThresholdReportWizardPayablesChange(TransactionCase):
         })
         cls.product = cls.env["product.product"].create({
             "name": "Threshold Payables Test Service",
-            "detailed_type": "service",
+            "type": "service",
             "purchase_ok": True,
         })
         cls.payable_account = cls.env["account.account"].create({
@@ -235,19 +235,19 @@ class TestThresholdReportWizardPayablesChange(TransactionCase):
             "code": "THRP.AP",
             "account_type": "liability_payable",
             "reconcile": True,
-            "company_id": cls.company.id,
+            "company_ids": [cls.company.id],
         })
         cls.expense_account = cls.env["account.account"].create({
             "name": "Threshold Payables Test Expense",
             "code": "THRP.EXP",
             "account_type": "expense",
-            "company_id": cls.company.id,
+            "company_ids": [cls.company.id],
         })
         cls.bank_account = cls.env["account.account"].create({
             "name": "Threshold Payables Test Bank",
             "code": "THRP.BANK",
             "account_type": "asset_cash",
-            "company_id": cls.company.id,
+            "company_ids": [cls.company.id],
         })
         cls.purchase_journal = cls.env["account.journal"].create({
             "name": "Threshold Payables Test Purchase Journal",

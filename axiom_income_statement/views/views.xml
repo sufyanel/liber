@@ -3,7 +3,7 @@
     <record id="action_x_isr_dashboard" model="ir.actions.act_window">
         <field name="name">Income Statement Dashboards</field>
         <field name="res_model">x_isr_dashboard</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create an Income Statement dashboard</p>
             <p>One dashboard per company and year, e.g. RBC Industrial 2026 and Tooling Components 2026.
@@ -25,19 +25,20 @@
         <field name="name">x_isr_dashboard.tree</field>
         <field name="model">x_isr_dashboard</field>
         <field name="arch" type="xml">
-            <tree string="Income Statement Dashboards">
+            <list string="Income Statement Dashboards">
                 <field name="x_name"/>
                 <field name="x_company_id"/>
                 <field name="x_year" options="{'enable_formatting': false}"/>
                 <field name="x_prior_years"/>
                 <field name="x_refreshed"/>
-            </tree>
+            </list>
         </field>
     </record>
 
     <record id="view_x_isr_dashboard_form" model="ir.ui.view">
         <field name="name">x_isr_dashboard.form</field>
         <field name="model">x_isr_dashboard</field>
+        <field name="active" eval="True"/><!-- switched off by Odoo's 17 -> 20 upgrade -->
         <field name="arch" type="xml">
             <form string="Income Statement Dashboard">
                 <header>
@@ -90,7 +91,7 @@
                     <notebook>
                         <page string="Statement Lines" name="lines">
                             <field name="x_line_ids">
-                                <tree editable="bottom" default_order="x_sequence">
+                                <list editable="bottom" default_order="x_sequence">
                                     <field name="x_sequence" widget="handle"/>
                                     <field name="x_name"/>
                                     <field name="x_key" optional="show"/>
@@ -106,7 +107,7 @@
                                     <field name="x_is_revenue" optional="hide"/>
                                     <field name="x_bridge" optional="hide"/>
                                     <field name="x_kpi" optional="hide"/>
-                                </tree>
+                                </list>
                             </field>
                             <div class="text-muted small">The accounts of the seven standard lines (Sales Revenue, the two cost lines,
                                 Fixed Overhead, Variable Operating Expense, Interest and Taxes) come from Income Statement Accounts, the
@@ -118,34 +119,34 @@
                         </page>
                         <page string="Catch-All Check" name="catchall">
                             <field name="x_unmapped_account_ids" readonly="1">
-                                <tree>
+                                <list>
                                     <field name="code"/>
                                     <field name="name"/>
                                     <field name="account_type"/>
-                                    <field name="company_id"/>
-                                </tree>
+                                    <field name="company_ids" widget="many2many_tags"/>
+                                </list>
                             </field>
                         </page>
                         <page string="Not On The Statement" name="missing">
                             <div class="text-muted small">Income and expense accounts with postings in the years shown
                                 that no line reads. Add each one to a line, or leave it out on purpose.</div>
                             <field name="x_missing_account_ids" readonly="1">
-                                <tree>
+                                <list>
                                     <field name="code"/>
                                     <field name="name"/>
                                     <field name="account_type"/>
-                                    <field name="company_id"/>
-                                </tree>
+                                    <field name="company_ids" widget="many2many_tags"/>
+                                </list>
                             </field>
                         </page>
                         <page string="Period Figures" name="periods">
                             <field name="x_period_ids" readonly="1">
-                                <tree default_order="x_sequence">
+                                <list default_order="x_sequence">
                                     <field name="x_name"/>
                                     <field name="x_revenue"/>
                                     <field name="x_budget_revenue"/>
                                     <field name="x_is_future" optional="hide"/>
-                                </tree>
+                                </list>
                             </field>
                         </page>
                     </notebook>
@@ -158,7 +159,7 @@
         <field name="name">x_isr_part.tree</field>
         <field name="model">x_isr_part</field>
         <field name="arch" type="xml">
-            <tree string="What the subtotal is made of" create="0" edit="0" delete="0" default_order="x_sequence">
+            <list string="What the subtotal is made of" create="0" edit="0" delete="0" default_order="x_sequence">
                 <field name="x_line_id" optional="hide"/>
                 <field name="x_period_id" optional="hide"/>
                 <field name="x_name"/>
@@ -166,15 +167,16 @@
                 <field name="x_coef" optional="hide"/>
                 <field name="x_amount" sum="Subtotal"/>
                 <field name="x_budget" sum="Budget" optional="show"/>
-                <button name="%(axiom_income_statement.action_isr_refresh)d" type="action" string="Journal Items" icon="fa-list"
+                <button name="%(axiom_income_statement.action_isr_refresh)d" type="action" string="Journal Items" icon="format_list_bulleted"
                         context="{'isr_open': 'actual'}"/>
-            </tree>
+            </list>
         </field>
     </record>
 
     <record id="view_x_isr_line_form" model="ir.ui.view">
         <field name="name">x_isr_line.form</field>
         <field name="model">x_isr_line</field>
+        <field name="active" eval="True"/><!-- switched off by Odoo's 17 -> 20 upgrade -->
         <field name="arch" type="xml">
             <form string="Statement Line">
                 <sheet>
@@ -205,11 +207,11 @@
                     </group>
                     <separator string="Accounts used at the last refresh"/>
                     <field name="x_resolved_account_ids" readonly="1">
-                        <tree>
+                        <list>
                             <field name="code"/>
                             <field name="name"/>
-                            <field name="company_id"/>
-                        </tree>
+                            <field name="company_ids" widget="many2many_tags"/>
+                        </list>
                     </field>
                 </sheet>
             </form>

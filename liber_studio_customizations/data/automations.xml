@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Business automations made in 17.0 from the front end. Loaded once (noupdate): Dale's team keeps editing
+         them in Settings > Technical > Automation Rules and an update never overwrites their changes.
+         User and company ids are those of the Liber database. -->
+
+    <!-- Transfers: the responsible person of each company is set automatically -->
+    <record id="automation_responsible_katie" model="base.automation">
+        <field name="name">Setting Responsible Person to Katie Rittenhouse</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="trigger">on_user_set</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('stock.field_stock_picking__user_id')])]"/>
+        <field name="filter_pre_domain">["&amp;", ("user_id", "not in", [29]), ("company_id", "in", [6])]</field>
+        <field name="filter_domain">["&amp;", ("user_id", "not in", [29]), ("company_id", "in", [6])]</field>
+    </record>
+    <record id="automation_responsible_katie_action" model="ir.actions.server">
+        <field name="name">Update Responsible</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="base_automation_id" ref="automation_responsible_katie"/>
+        <field name="usage">base_automation</field>
+        <field name="state">object_write</field>
+        <field name="update_path">user_id</field>
+        <field name="evaluation_type">value</field>
+        <field name="value">29</field>
+        <field name="resource_ref">res.users,29</field>
+    </record>
+
+    <record id="automation_responsible_nicole" model="base.automation">
+        <field name="name">Setting Responsible Person to Nicole Amsrud</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="trigger">on_user_set</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('stock.field_stock_picking__user_id')])]"/>
+        <field name="filter_pre_domain">["&amp;", ("user_id", "not in", [9]), ("company_id", "in", [2, 7])]</field>
+        <field name="filter_domain">["&amp;", ("user_id", "not in", [9]), ("company_id", "in", [2, 7])]</field>
+    </record>
+    <record id="automation_responsible_nicole_action" model="ir.actions.server">
+        <field name="name">Update Responsible</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="base_automation_id" ref="automation_responsible_nicole"/>
+        <field name="usage">base_automation</field>
+        <field name="state">object_write</field>
+        <field name="update_path">user_id</field>
+        <field name="evaluation_type">value</field>
+        <field name="value">9</field>
+        <field name="resource_ref">res.users,9</field>
+    </record>
+
+    <!-- In 17 this rule also carried a copied action that first set Katie Rittenhouse; that stray copy is removed
+         by the module's migration, so the rule sets Jesus Rocha only. -->
+    <record id="automation_responsible_jesus" model="base.automation">
+        <field name="name">Setting Responsible Person to Jesus Rocha</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="trigger">on_user_set</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('stock.field_stock_picking__user_id')])]"/>
+        <field name="filter_pre_domain">["&amp;", ("user_id", "not in", [15]), ("company_id", "in", [8])]</field>
+        <field name="filter_domain">["&amp;", ("user_id", "not in", [15]), ("company_id", "in", [8])]</field>
+    </record>
+    <record id="automation_responsible_jesus_action" model="ir.actions.server">
+        <field name="name">Update Responsible</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="base_automation_id" ref="automation_responsible_jesus"/>
+        <field name="usage">base_automation</field>
+        <field name="state">object_write</field>
+        <field name="update_path">user_id</field>
+        <field name="evaluation_type">value</field>
+        <field name="value">15</field>
+        <field name="resource_ref">res.users,15</field>
+    </record>
+
+    <!-- Website orders: post a notification for the sales team when an online order is confirmed -->
+    <record id="mail_template_website_order" model="mail.template">
+        <field name="name">New Website Order Confirmaton</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="subject">New Website Order Confirmed for {{ object.company_id.name }}: {{ object.name }}</field>
+        <field name="email_from">{{ user.name }} &lt;{{ object.company_id.email }}&gt;</field>
+        <field name="email_to">sales@rbc-industrial.com</field>
+        <field name="body_html" type="html">
+<p style="margin:0px 0 16px 0;box-sizing:border-box;">Team,</p>
+<p style="margin:0px 0 16px 0;box-sizing:border-box;">A new online order <b style="box-sizing:border-box;font-weight:bolder;"><t t-out="object.name"/></b> has been confirmed by <b style="box-sizing:border-box;font-weight:bolder;"><t t-out="object.partner_id.name"/></b> for a total of <b style="box-sizing:border-box;font-weight:bolder;"><t t-out="format_amount(object.amount_total, object.currency_id)"/> to <t t-out="object.company_id.name"/></b>.</p>
+        </field>
+    </record>
+    <record id="automation_website_order" model="base.automation">
+        <field name="name">Send Website Confirmed Orders to Group Inbox</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('sale.field_sale_order__state')])]"/>
+        <field name="filter_domain">["&amp;", ("state", "=", "sale"), ("website_id", "!=", False)]</field>
+    </record>
+    <record id="automation_website_order_action" model="ir.actions.server">
+        <field name="name">Send email: New Website Order Confirmaton</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="base_automation_id" ref="automation_website_order"/>
+        <field name="usage">base_automation</field>
+        <field name="state">mail_post</field>
+        <field name="template_id" ref="mail_template_website_order"/>
+    </record>
+</odoo>

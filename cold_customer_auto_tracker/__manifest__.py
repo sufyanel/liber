@@ -1,7 +1,7 @@
 {
     "license": "LGPL-3",
     "name": 'Cold Customer Auto Tracker',
-    'version': '17.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Sales',
     'summary': 'Automatically track cold customers based on invoice activity',
     'depends': ['contacts', 'account'],

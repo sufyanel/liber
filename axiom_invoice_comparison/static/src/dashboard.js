@@ -5,8 +5,9 @@
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadBundle } from "@web/core/assets";
-import { useSetupAction } from "@web/webclient/actions/action_hook";
-import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount } from "@odoo/owl";
+import { useSetupAction } from "@web/search/action_hook";
+import { Component, onMounted, onPatched, onWillStart, onWillUnmount, proxy, signal, useProps } from "@odoo/owl";
+import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
 const C = {
     navy: "#13294B", teal: "#0E7C86", sky: "#5FB3BA", amber: "#E0892B",
@@ -21,14 +22,15 @@ const WINDOW_MONTHS = {
 
 export class InvoiceComparisonDashboard extends Component {
     static template = "x_invcmp_dashboard.Dashboard";
-    static props = ["*"];
+    // Owl 3: props are declared with useProps (static props is ignored)
+    props = useProps(standardActionServiceProps);
 
     setup() {
         this.orm = useService("orm");
         this.actionService = useService("action");
         this.notification = useService("notification");
         this.params = (this.props.action && this.props.action.params) || {};
-        this.state = useState({
+        this.state = proxy({
             loading: true, refreshing: false, applying: false, downloading: false,
             dashboards: [], dashboardId: null, dashboard: null,
             periods: [], customers: [], selectedCode: null, customFrom: "", customTo: "",
@@ -42,8 +44,8 @@ export class InvoiceComparisonDashboard extends Component {
             getLocalState: () => ({ dashboardId: this.state.dashboardId, selectedCode: this.state.selectedCode }),
         });
         this.refs = {
-            years: useRef("years"), months: useRef("months"), top: useRef("top"),
-            bridge: useRef("bridge"), mix: useRef("mix"),
+            years: signal.ref(), months: signal.ref(), top: signal.ref(),
+            bridge: signal.ref(), mix: signal.ref(),
         };
         this.charts = {};
         this.chartKey = null;
@@ -538,7 +540,7 @@ export class InvoiceComparisonDashboard extends Component {
     }
 
     make(key, config) {
-        const el = this.refs[key] && this.refs[key].el;
+        const el = this.refs[key] && this.refs[key]();
         if (!el || !window.Chart) {
             return;
         }

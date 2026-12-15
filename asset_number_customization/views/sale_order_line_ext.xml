@@ -3,11 +3,13 @@
 <odoo>
     <data>
         <record id="sale_order_in_line_inherit_id" model="ir.ui.view">
+            <!-- disabled by Odoo's 17 -> 20 upgrade; re-enabled by this 20.0 version -->
+            <field name="active" eval="True"/>
             <field name="name">sale.order.in.line.inherit.id</field>
             <field name="model">sale.order</field>
             <field name="inherit_id" ref="sale.view_order_form"/>
             <field name="arch" type="xml">
-                <xpath expr="//field[@name='order_line']/tree/field[@name='name']" position="after">
+                <xpath expr="//field[@name='order_line']/list/column[@name='product_and_description']" position="after">
                     <field name="asset_part_number" readonly="1" force_save="1"/>
                 </xpath>
             </field>

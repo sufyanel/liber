@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Logged-in customers reach everything they need from their name at the top right, on every Liber group website
+         (Odoo's own menu only offers My Account and Logout). Anchored on the logout divider's id: works in every
+         language. -->
+    <template id="portal_menu_links" inherit_id="portal.user_dropdown" name="Liber group: account menu links" priority="70">
+        <xpath expr="//div[@id='o_logout_divider']" position="before">
+            <a href="/my/orders" role="menuitem" class="dropdown-item ps-3 o_liber_my_orders">My Orders</a>
+            <a href="/my/quotes" role="menuitem" class="dropdown-item ps-3 o_liber_my_quotes">Quotations</a>
+            <a href="/my/invoices" role="menuitem" class="dropdown-item ps-3 o_liber_my_invoices">Invoices</a>
+            <a href="/my/addresses" role="menuitem" class="dropdown-item ps-3 o_liber_my_addresses">Addresses</a>
+            <a href="/my/account" role="menuitem" class="dropdown-item ps-3 o_liber_my_account">Account details</a>
+            <a href="/my/security" role="menuitem" class="dropdown-item ps-3 o_liber_my_security">Login &amp; security</a>
+            <a href="/my/payment_method" role="menuitem" class="dropdown-item ps-3 o_liber_my_payment">Payment methods</a>
+        </xpath>
+    </template>
+
+    <!-- My Account home: an Addresses card beside Connection & Security -->
+    <!-- portal_home_addresses removed for Odoo 20: Odoo 20 ships an Addresses card (portal.portal_entry_addresses). -->
+
+    <!-- /my/addresses: the customer's company, billing and delivery addresses (Odoo 17 has no address page).
+         Read with sudo, limited to the customer's own company and its contacts. -->
+    <template id="portal_addresses" name="Liber group: my addresses">
+        <t t-call="website.layout" pageName.f="my_addresses">
+            <div id="wrap" class="o_portal_wrap o_liber_addresses">
+                <div class="container pt-3 pb-5">
+                    <ol class="breadcrumb mb-3">
+                        <li class="breadcrumb-item"><a href="/my/home">My Account</a></li>
+                        <li class="breadcrumb-item active">Addresses</li>
+                    </ol>
+                    <h1 class="h3 mb-4">Addresses</h1>
+                    <t t-if="website.is_public_user()">
+                        <p>Please <a href="/web/login?redirect=/my/addresses">sign in</a> to see your addresses.</p>
+                    </t>
+                    <t t-else="">
+                        <t t-set="me" t-value="request.env.user.partner_id"/>
+                        <t t-set="company" t-value="me.commercial_partner_id.sudo()"/>
+                        <t t-set="contacts" t-value="(company | company.child_ids).filtered(lambda p: p.active)"/>
+                        <t t-set="billing" t-value="contacts.filtered(lambda p: p == company or p.type == 'invoice')"/>
+                        <t t-set="delivery" t-value="contacts.filtered(lambda p: p.type == 'delivery')"/>
+                        <t t-set="mail_to" t-value="website.company_id.sudo().email or ''"/>
+                        <h2 class="h5 mt-2 mb-3">Company and billing</h2>
+                        <div class="row g-3 mb-4">
+                            <t t-foreach="billing" t-as="addr">
+                                <t t-call="liber_holdings_theme.portal_address_card"/>
+                            </t>
+                        </div>
+                        <h2 class="h5 mb-3">Delivery addresses</h2>
+                        <div class="row g-3 mb-4">
+                            <t t-foreach="delivery" t-as="addr">
+                                <t t-call="liber_holdings_theme.portal_address_card"/>
+                            </t>
+                            <div t-if="not delivery" class="col-12 text-muted">No separate delivery address yet: orders ship to your company address. You can add one at the address step of checkout.</div>
+                        </div>
+                        <div class="alert alert-light border">
+                            <strong>Changing an address.</strong> Your own name, email, phone and address are edited under <a href="/my/account">Account details</a>.
+                            Delivery addresses can be chosen, added or edited at the address step of checkout.
+                            <t t-if="mail_to"> For any other change, <a t-att-href="'mailto:%s?subject=Address change request - %s' % (mail_to, company.name or '')">send us a request</a>.</t>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_address_card" name="Liber group: address card">
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 o_liber_address_card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <strong t-out="addr.name or addr.commercial_company_name or ''"/>
+                        <span class="badge text-bg-light border" t-if="addr == company">Company</span>
+                        <span class="badge text-bg-light border" t-elif="addr.type == 'invoice'">Billing</span>
+                        <span class="badge text-bg-light border" t-elif="addr.type == 'delivery'">Delivery</span>
+                    </div>
+                    <div t-if="addr.street" t-out="addr.street"/>
+                    <div t-if="addr.street2" t-out="addr.street2"/>
+                    <div t-if="addr.city or addr.zip"><t t-out="addr.city or ''"/> <t t-out="addr.state_id.code or ''"/> <t t-out="addr.zip or ''"/></div>
+                    <div t-if="addr.country_id" t-out="addr.country_id.name"/>
+                    <div t-if="addr.phone" class="mt-2 text-muted small"><i class="oi oi-filled me-1" data-icon="phone"/><t t-out="addr.phone"/></div>
+                    <div t-if="addr.email" class="text-muted small"><i class="oi oi-filled me-1" data-icon="mail"/><t t-out="addr.email"/></div>
+                    <a t-if="addr == me" href="/my/account" class="btn btn-sm btn-outline-secondary mt-3">Edit</a>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <record id="page_portal_addresses" model="website.page">
+        <field name="url">/my/addresses</field>
+        <field name="view_id" ref="portal_addresses"/>
+        <field name="is_published" eval="True"/>
+        <field name="website_indexed" eval="False"/>
+    </record>
+</odoo>

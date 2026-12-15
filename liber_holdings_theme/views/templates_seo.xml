@@ -1,0 +1,440 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Prefer Liber SEO title pattern in document title when meta empty -->
+    <!-- Shared products (no website set) live on RBC Industrial or Tooling Components: their canonical URL points
+         to the site that owns the catalogue, so search engines index one copy. Was a database view in 17
+         (liber_seo.shared_product_cross_domain_canonical); Odoo 20's _get_canonical_url() takes no argument. -->
+    <template id="shared_product_cross_domain_canonical" inherit_id="website.layout" name="Liber: cross-domain canonical for shared products" priority="44">
+        <xpath expr="//link[@rel='canonical']" position="replace">
+            <t t-if="request and website and website.is_public_user()">
+                <t t-set="_canon_href" t-value="website._get_canonical_url()"/>
+                <t t-if="main_object and main_object._name == 'product.template' and not main_object.website_id and website.domain">
+                    <t t-set="_tc_cats" t-value="[12, 13, 39, 43, 44, 45, 46, 47, 48, 66, 73, 74, 75, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 98, 99]"/>
+                    <t t-set="_is_tc_sku" t-value="any(cid in _tc_cats for cid in main_object.public_categ_ids.ids)"/>
+                    <t t-set="_target_origin" t-value="'https://www.toolingcomponent.com' if _is_tc_sku else 'https://www.rbc-industrial.com'"/>
+                    <t t-set="_cur_origin" t-value="website.domain.rstrip('/')"/>
+                    <t t-if="_canon_href and _canon_href.startswith(_cur_origin)">
+                        <t t-set="_canon_href" t-value="_target_origin + _canon_href[len(_cur_origin):]"/>
+                    </t>
+                </t>
+                <link rel="canonical" t-att-href="_canon_href"/>
+            </t>
+            <t t-else="">
+                <link rel="canonical" t-att-href="website._get_canonical_url()"/>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="layout_seo_liber" inherit_id="website.layout" name="Liber SEO Layout" priority="45">
+        <xpath expr="//html" position="attributes">
+            <attribute name="t-att-data-liber-theme">'1' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active))) else None</attribute>
+        </xpath>
+    </template>
+
+
+    <!-- Liber Holdings is view-only (Dale, 9 Oct 2026): catalog and search result pages are never indexed or
+         followed, so Liber does not compete with RBC Industrial and Tooling Components for rankings.
+         Belt and braces: with the Python controller deployed these URLs answer 301 anyway. -->
+    <template id="layout_shop_noindex_liber" inherit_id="website.layout" name="Liber Catalog Noindex" priority="46">
+        <xpath expr="//head" position="inside">
+            <t t-set="liber_path" t-value="(request and request.httprequest and request.httprequest.path) or ''"/>
+            <meta t-if="(liber_path.startswith('/shop') or liber_path.startswith('/es_MX/shop') or liber_path.startswith('/website/search') or liber_path.startswith('/es_MX/website/search')) and (website and 'liber' in (website.name or '').lower() and 'industrial' not in (website.name or '').lower() and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active)))"
+                  name="robots" content="noindex, nofollow"/>
+        </xpath>
+    </template>
+
+
+    <!-- Crawl hygiene (Dale, 24 Sep 2026 Search Console findings), all websites:
+         /shop/wishlist is a session page and must not be indexed -->
+    <template id="liber_seo_crawl_hygiene" inherit_id="website.layout" name="Liber: wishlist noindex" priority="47">
+        <xpath expr="//head" position="inside">
+            <t t-set="liber_hyg_path" t-value="(request and request.httprequest and request.httprequest.path) or ''"/>
+            <meta t-if="'/shop/wishlist' in liber_hyg_path" name="robots" content="noindex, follow"/>
+        </xpath>
+    </template>
+
+    <!-- product links on listing pages carried ?category= / ?page= forward (about 522 crawlable variants per product
+         per language); every product card now links to the clean product URL -->
+    <template id="liber_products_item_clean_href" inherit_id="website_sale.products_item" name="Liber: clean product links" priority="47">
+        <xpath expr="//t[@t-set='show_variations']" position="before">
+            <t t-set="product_href" t-value="product.website_url"/>
+        </xpath>
+    </template>
+    <!-- Every click stays in the language of the page it was made on, on every Liber group website.
+         Odoo gives an address without a language prefix (/shop/checkout, /shop/address ...) the language of the
+         frontend_lang cookie. When that cookie still says Spanish while the visitor reads English (stale cookie, a
+         cached page, a cookie the page cannot rewrite, developer mode where Odoo does not localise links), Checkout
+         jumped to /es_MX/. This script (inline, so it works before any other script loads):
+         1. syncs the cookie with the page language when it can, and clears copies on the bare domain;
+         2. on every click on an internal link without a language prefix, adds the page's language prefix. Odoo then
+            serves that language and resets the cookie on the server, so its own redirects (checkout -> address ...)
+            keep the language too. Language switch links, system addresses and files are left alone. -->
+    <template id="liber_lang_cookie_sync" inherit_id="website.layout" name="Liber: links keep the page language" priority="48">
+        <xpath expr="//head" position="inside">
+            <script t-att-data-langs="','.join('%s:%s' % (l.code, l.url_code) for l in website.language_ids)" t-att-data-default="website.default_lang_id.code">(function () {
+    try {
+        var script = document.currentScript;
+        var pairs = {};
+        (script.getAttribute("data-langs") || "").split(",").forEach(function (pair) {
+            var bits = pair.split(":");
+            if (bits.length === 2) { pairs[bits[0]] = bits[1]; }
+        });
+        var defaultLang = script.getAttribute("data-default") || "";
+        var lang = (document.documentElement.getAttribute("lang") || "").replace("-", "_");
+        if (!pairs[lang]) { return; }
+        var urlCodes = Object.keys(pairs).map(function (k) { return pairs[k]; });
+        var host = window.location.hostname;
+        if (host.indexOf("www.") === 0) {
+            var bare = host.slice(4);
+            document.cookie = "frontend_lang=; path=/; domain=" + bare + "; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+            document.cookie = "frontend_lang=; path=/; domain=." + bare + "; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        }
+        var readCookie = function () {
+            var m = document.cookie.match(/(?:^|; )frontend_lang=([^;]*)/);
+            return m ? m[1] : null;
+        };
+        var cookieAtLoad = readCookie();          // before this script touches it
+        if (cookieAtLoad !== lang) {
+            document.cookie = "frontend_lang=" + lang + "; path=/; SameSite=Lax";
+        }
+        // backend and system addresses are left alone; the website login, sign-up and password reset pages are
+        // website pages with a language, so they are kept in the page language too
+        var SKIP = /^\/(web(?!\/(login|signup|reset_password)(\/|$|\?))|website|websocket|longpolling|report|mail|payment|odoo|auth_oauth|sitemap|robots|static|im_livechat|bus|survey\/print)(\/|$|\?|\.)/;
+        var bareHost = function (h) { return (h || "").toLowerCase().replace(/^www\./, ""); };
+        var sameSite = function (url) {
+            return (url.protocol === "https:" || url.protocol === "http:") &amp;&amp; url.hostname !== window.location.hostname
+                &amp;&amp; bareHost(url.hostname) === bareHost(window.location.hostname);
+        };
+        var pinPath = function (path) {
+            if (SKIP.test(path) || /\.[a-z0-9]{2,5}$/i.test(path)) { return null; }
+            var first = path.split("/")[1] || "";
+            if (urlCodes.indexOf(first) !== -1) { return null; }
+            return "/" + pairs[lang] + (path === "/" ? "" : path);
+        };
+        // 3. when the cookie cannot be read or says another language, have Odoo reset it on the server once per tab,
+        //    so its background requests (cart updates ...) and script redirects follow the page language as well
+        if (cookieAtLoad !== lang) {
+            try {
+                var key = "liber_lang_synced";
+                if (window.sessionStorage.getItem(key) !== lang) {
+                    window.sessionStorage.setItem(key, lang);
+                    fetch("/website/lang/" + pairs[lang] + "?r=/robots.txt", {credentials: "same-origin", cache: "no-store"}).catch(function () {});
+                }
+            } catch (err) { /* storage or fetch blocked: links and forms are still pinned */ }
+        }
+        document.addEventListener("click", function (ev) {
+            if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }
+            var a = ev.target.closest ? ev.target.closest("a[href]") : null;
+            if (!a || a.classList.contains("js_change_lang") || a.hasAttribute("download")) { return; }
+            if (a.target &amp;&amp; a.target !== "_self") { return; }
+            var raw = a.getAttribute("href") || "";
+            if (!raw || raw.charAt(0) === "#" || /^(mailto|tel|javascript):/i.test(raw)) { return; }
+            var url = new URL(raw, window.location.href);
+            // the same site under its other address (www. or not) would arrive without the visitor's login:
+            // keep such links on the address in use
+            if (url.origin !== window.location.origin) {
+                if (!sameSite(url)) { return; }
+                url = new URL(url.pathname + url.search + url.hash, window.location.origin);
+                a.setAttribute("href", url.pathname + url.search + url.hash);
+            }
+            if (lang === defaultLang &amp;&amp; readCookie() === lang) { return; }
+            var pinned = pinPath(url.pathname);
+            if (!pinned) { return; }
+            a.setAttribute("href", pinned + url.search + url.hash);
+        }, true);
+        // forms (sign in, search ...): give the form address the page language. Bubble phase, so it runs after the
+        // form's own onsubmit (Odoo's sign-in form resets its address there)
+        document.addEventListener("submit", function (ev) {
+            if (ev.defaultPrevented) { return; }
+            var form = ev.target;
+            if (!form || !form.getAttribute) { return; }
+            var url = new URL(form.getAttribute("action") || window.location.pathname, window.location.href);
+            if (url.origin !== window.location.origin) {
+                if (!sameSite(url)) { return; }
+                url = new URL(url.pathname + url.search + url.hash, window.location.origin);
+                form.setAttribute("action", url.pathname + url.search + url.hash);
+            }
+            if (lang === defaultLang &amp;&amp; readCookie() === lang) { return; }
+            var pinned = pinPath(url.pathname);
+            if (!pinned) { return; }
+            form.setAttribute("action", pinned + url.search + url.hash);
+        }, false);
+        // Chrome's own "Translate" swaps only the words on screen: the site (language switch, links, checkout)
+        // stays in the other language. When Chrome translates the page into a language this website has, open
+        // the real page in that language instead (our own translations, everything in step). A per-page guard
+        // prevents any back-and-forth.
+        var current = lang.split("_")[0].toLowerCase();
+        var followTranslate = function () {
+            var el = document.documentElement;
+            if (!/(^|\s)translated-(ltr|rtl)(\s|$)/.test(el.className || "")) { return; }
+            var target = (el.getAttribute("lang") || "").toLowerCase().split(/[-_]/)[0];
+            if (!target || target === current) { return; }
+            var code = null;
+            Object.keys(pairs).forEach(function (k) {
+                if (!code &amp;&amp; k.toLowerCase().split("_")[0] === target) { code = k; }
+            });
+            if (!code) { return; }
+            var guard = "liber_follow_translate";
+            try {
+                if (window.sessionStorage.getItem(guard) === code + "|" + window.location.pathname) { return; }
+                window.sessionStorage.setItem(guard, code + "|" + window.location.pathname);
+            } catch (err) { /* storage blocked: still follow once */ }
+            var parts = window.location.pathname.split("/");
+            if (urlCodes.indexOf(parts[1]) !== -1) { parts.splice(1, 1); }
+            var rest = parts.join("/") || "/";
+            window.location.href = "/" + pairs[code] + (rest === "/" ? "" : rest) + window.location.search + window.location.hash;
+        };
+        if (window.MutationObserver) {
+            new MutationObserver(followTranslate).observe(document.documentElement, {attributes: true, attributeFilter: ["class", "lang"]});
+        }
+
+    } catch (e) { /* never block the page */ }
+})();</script>
+        </xpath>
+    </template>
+    <!-- Header account, print and SEO-text styles for every Liber group website, inline in the page head.
+         They live in the database with the views, so they apply even where the repository still holds an older copy
+         of this module's static files (Odoo serves static files from the repository copy when there is one). -->
+    <template id="liber_inline_site_styles" inherit_id="website.layout" name="Liber: header account, print and SEO styles" priority="49">
+        <xpath expr="//head" position="inside">
+            <style id="liber_inline_site_styles">
+/* Printing a page (blog posts especially): leave out the quote call to action, embedded quote forms and chat. */
+@media print {
+    .rbc-post-cta, .tc-post-cta, .rbc-ghl-form, .tc-ghl-form, .globe-ghl-form, .o_liber_quote_form,
+    iframe[src*="leadconnectorhq"], iframe[src*="msgsndr"], iframe[src*="link.msgsndr"],
+    #chat-widget-container, .lc_text-widget, [id^="lc_text-widget"] {
+        display: none !important;
+    }
+}
+
+/* liber_website_customizations printed the raw SEO description under the product options (o_seo_description).
+   That text belongs in the page metadata and JSON-LD only. Hidden here so that module never needs an update. */
+.o_seo_description { display: none !important; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Sign in and the customer menu: same look and alignment on every Liber group website
+   --------------------------------------------------------------------------------------------------------------- */
+/* Liber Holdings and Liber Industrial: Odoo's grey outlined pill becomes a menu-style link, like RBC and TC */
+html[data-liber-theme]:not([data-globe-theme]) header a[href="/web/login"],
+html[data-liber-theme]:not([data-globe-theme]) header a.dropdown-toggle:has(+ .js_usermenu) {
+    border: 0 !important; background: transparent !important; box-shadow: none !important;
+    color: rgb(44, 48, 53) !important; font-size: .85rem !important; font-weight: 600 !important;
+    text-transform: uppercase; letter-spacing: .051em; padding: .5rem .75rem !important; line-height: 1.5;
+    display: inline-flex; align-items: center;
+}
+html[data-liber-theme]:not([data-globe-theme]) header a[href="/web/login"]:hover,
+html[data-liber-theme]:not([data-globe-theme]) header a.dropdown-toggle:has(+ .js_usermenu):hover { color: rgb(184, 50, 42) !important; }
+/* every site: a long customer name is shortened with an ellipsis instead of pushing the menu */
+header a.dropdown-toggle:has(+ .js_usermenu) span,
+header a.globe-user-link span {
+    display: inline-block; max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    vertical-align: bottom;
+}
+/* Tooling Components: a little less spacing so the customer name never squeezes CONTACT into the badges */
+html[data-tc-theme] header .navbar-nav .nav-link { padding-left: .55rem !important; padding-right: .55rem !important; }
+/* Globe Electric: room for Sign in / the customer name from 1280 px up (the phone stays in the footer and top bar,
+   and shows in the header on very wide screens) */
+@media (max-width: 1999.98px) {
+    html[data-globe-theme="1"] .globe-nav .globe-nav-inner .globe-phone { display: none !important; }
+    html[data-globe-theme="1"] .globe-nav .globe-nav-inner .globe-menu { gap: .85rem !important; }
+    html[data-globe-theme="1"] .globe-nav .globe-nav-inner { gap: 1rem !important; }
+}
+@media (max-width: 1535.98px) {
+    html[data-globe-theme="1"] .globe-nav .globe-nav-inner .globe-menu { gap: .6rem !important; }
+    html[data-globe-theme="1"] .globe-nav .globe-nav-inner .globe-menu a { font-size: .74rem !important; letter-spacing: .03em !important; }
+    html[data-globe-theme="1"] .globe-nav .globe-brand-name { font-size: 1.05rem !important; }
+}
+html[data-globe-theme="1"] .globe-account { flex-shrink: 0; margin-left: .75rem; }
+html[data-globe-theme="1"] .globe-account .globe-signin,
+html[data-globe-theme="1"] .globe-account .globe-user-link { padding: .3rem .65rem; line-height: 1.4; font-size: .82rem; display: inline-flex; align-items: center; }
+/* Globe's header is dark: its Sign in keeps Globe's own white (an older Liber rule colours sign-in links red) */
+html[data-globe-theme="1"] .globe-nav .globe-account a.globe-signin { color: #FFFFFF !important; border-color: rgba(255,255,255,.35) !important; }
+html[data-globe-theme="1"] .globe-nav .globe-account a.globe-signin:hover { color: #FFC400 !important; border-color: #FFC400 !important; }
+
+            /* RBC and Tooling Components (busy headers): below 1500 px the customer's name becomes a user icon that opens the
+   same menu, so a long name or email never pushes Contact into the badges or the quote button */
+@media (max-width: 1499.98px) {
+    html[data-rbc-theme] header a.dropdown-toggle:has(+ .js_usermenu) span,
+    html[data-tc-theme] header a.dropdown-toggle:has(+ .js_usermenu) span { display: none !important; }
+    html[data-rbc-theme] header a.dropdown-toggle:has(+ .js_usermenu)::before,
+    html[data-tc-theme] header a.dropdown-toggle:has(+ .js_usermenu)::before {
+        content: "account_circle"; font-family: 'Material Symbols Outlined'; font-feature-settings: 'liga'; font-weight: 400; font-size: 1.5rem; line-height: 1; margin-right: .2rem; display: inline-block; vertical-align: middle;
+    }
+}
+</style>
+        </xpath>
+    </template>
+    <!-- Customer account menu, in its own script so nothing else (language settings, other scripts) can stop it:
+         missing entries are added to the customer menu; a header without one gets it (signed in; a fixed "Login"
+         link is replaced) or a Sign in link (signed out). Entries already present are never repeated. -->
+    <template id="liber_account_menu_script" inherit_id="website.layout" name="Liber: customer account menu" priority="50">
+        <xpath expr="//head" position="inside">
+            <script>(function () {
+    try {
+        var lang = (document.documentElement.getAttribute("lang") || "").replace("-", "_");
+        // 4. Customer account menu on every site, whatever header template (or edited header copy) a site uses:
+        //    missing entries are added to the customer menu; a header without any customer menu gets one (signed in)
+        //    or a Sign in link (signed out), placed beside the cart. Entries already present are never repeated.
+        var ES = lang.indexOf("es") === 0;
+        var ITEMS = [
+            ["/my/orders", "My Orders", "Mis pedidos", "o_liber_my_orders"],
+            ["/my/quotes", "Quotations", "Cotizaciones", "o_liber_my_quotes"],
+            ["/my/invoices", "Invoices", "Facturas", "o_liber_my_invoices"],
+            ["/my/addresses", "Addresses", "Direcciones", "o_liber_my_addresses"],
+            ["/my/account", "Account details", "Datos de la cuenta", "o_liber_my_account"],
+            ["/my/security", "Login &amp; security", "Inicio de sesión y seguridad", "o_liber_my_security"],
+            ["/my/payment_method", "Payment methods", "Métodos de pago", "o_liber_my_payment"]
+        ];
+        var makeItem = function (it) {
+            var el = document.createElement("a");
+            el.href = it[0]; el.setAttribute("role", "menuitem"); el.className = "dropdown-item ps-3 " + it[3];
+            el.textContent = ES ? it[2] : it[1];
+            return el;
+        };
+        var hasPath = function (menu, path) {
+            return Array.prototype.some.call(menu.querySelectorAll("a[href]"), function (x) {
+                var h = (x.getAttribute("href") || "").split("?")[0].replace(/\/$/, "");
+                return h === path || /^\/[a-z]{2}(_[A-Z]{2})?\/my\//.test(h) &amp;&amp; h.replace(/^\/[a-z]{2}(_[A-Z]{2})?/, "") === path;
+            });
+        };
+        var fillMenu = function (menu) {
+            var before = menu.querySelector("#o_logout_divider") || menu.querySelector("a[href*='/web/session/logout']");
+            ITEMS.forEach(function (it) {
+                if (hasPath(menu, it[0])) { return; }
+                if (before) { menu.insertBefore(makeItem(it), before); } else { menu.appendChild(makeItem(it)); }
+            });
+        };
+        var cartSpot = function () {
+            var cart = document.querySelector("header a[href*='/shop/cart']");
+            if (!cart) { return null; }
+            return cart.closest("li") || cart;
+        };
+        var addAccountMenu = function (name, replace) {
+            var spot = replace || cartSpot();
+            if (!spot || !spot.parentNode) { return; }
+            var holder = document.createElement(spot.tagName === "LI" ? "li" : "div");
+            holder.className = (spot.tagName === "LI" ? "nav-item " : "") + "dropdown o_liber_added_account";
+            var toggle = document.createElement("a");
+            toggle.href = "#"; toggle.className = "nav-link dropdown-toggle"; toggle.setAttribute("role", "button");
+            toggle.setAttribute("data-bs-toggle", "dropdown"); toggle.setAttribute("aria-expanded", "false");
+            var label = document.createElement("span"); label.textContent = name; toggle.appendChild(label);
+            var menu = document.createElement("div");
+            menu.className = "dropdown-menu dropdown-menu-end js_usermenu"; menu.setAttribute("role", "menu");
+            var home = document.createElement("a");
+            home.href = "/my/home"; home.className = "dropdown-item"; home.textContent = ES ? "Mi cuenta" : "My Account";
+            menu.appendChild(home);
+            var divider = document.createElement("div"); divider.id = "o_logout_divider"; divider.className = "dropdown-divider";
+            var logout = document.createElement("a");
+            logout.href = "/web/session/logout?redirect=/"; logout.className = "dropdown-item"; logout.textContent = ES ? "Cerrar sesión" : "Logout";
+            menu.appendChild(divider); menu.appendChild(logout);
+            fillMenu(menu);
+            holder.appendChild(toggle); holder.appendChild(menu);
+            if (replace) { spot.parentNode.replaceChild(holder, spot); } else { spot.parentNode.insertBefore(holder, spot.nextSibling); }
+        };
+        var addSignIn = function () {
+            var spot = cartSpot();
+            if (!spot || !spot.parentNode) { return; }
+            var holder = document.createElement(spot.tagName === "LI" ? "li" : "div");
+            holder.className = (spot.tagName === "LI" ? "nav-item " : "") + "o_liber_added_signin";
+            var link = document.createElement("a");
+            link.href = "/web/login"; link.className = "nav-link"; link.textContent = ES ? "Iniciar sesión" : "Sign in";
+            holder.appendChild(link);
+            spot.parentNode.insertBefore(holder, spot.nextSibling);
+        };
+        var accountMenus = function () {
+            if (window.__liberAccountMenu) { return; }
+            window.__liberAccountMenu = true;
+            var menus = document.querySelectorAll(".js_usermenu");
+            if (menus.length) { Array.prototype.forEach.call(menus, fillMenu); return; }
+            // no customer menu in this header: ask Odoo whether the visitor is signed in (a "Login" link in a site's
+            // own header or navigation shows even to signed-in customers, so its presence proves nothing)
+            // a link counts when it is part of the header, even if a collapsed mobile menu hides it for now
+            var shown = function (a) {
+                for (var e = a; e &amp;&amp; e.tagName !== "HEADER"; e = e.parentElement) {
+                    if (e.classList &amp;&amp; (e.classList.contains("collapse") || e.classList.contains("offcanvas"))) { continue; }
+                    if (window.getComputedStyle(e).display === "none") { return false; }
+                }
+                return true;
+            };
+            var loginLinks = Array.prototype.filter.call(document.querySelectorAll("header a[href*='/web/login']"), shown);
+            if (!loginLinks.length &amp;&amp; !document.querySelector("header a[href*='/shop/cart']")) { return; }
+            fetch("/web/session/get_session_info", {method: "POST", credentials: "same-origin",
+                headers: {"Content-Type": "application/json"}, body: JSON.stringify({jsonrpc: "2.0", method: "call", params: {}})})
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    var info = j &amp;&amp; j.result;
+                    if (info &amp;&amp; info.uid &amp;&amp; !info.is_public) {
+                        var name = info.name || (ES ? "Mi cuenta" : "My Account");
+                        if (loginLinks.length) {
+                            // the first visible Login link becomes the customer menu, any other one is hidden
+                            addAccountMenu(name, loginLinks[0].closest("li") || loginLinks[0]);
+                            loginLinks.slice(1).forEach(function (a) { (a.closest("li") || a).style.display = "none"; });
+                        } else {
+                            addAccountMenu(name);
+                        }
+                    } else if (!loginLinks.length) {
+                        addSignIn();
+                    }
+                })
+                .catch(function () {});
+        };
+        // 5. Make sure the account control can actually be SEEN: a header can carry it in the page yet hide it (custom CSS,
+        //    or the header row overflowing so the last item is clipped). If no account control is visible, show a compact
+        //    one pinned at the top right of the page: Sign in for visitors, the customer menu for signed-in users.
+        var visible = function (el) {
+            if (!el) { return false; }
+            var r = el.getBoundingClientRect(), cs = window.getComputedStyle(el);
+            return r.width &gt; 4 &amp;&amp; r.height &gt; 4 &amp;&amp; r.right &lt;= window.innerWidth + 1 &amp;&amp; r.left &gt;= -1 &amp;&amp;
+                cs.visibility !== "hidden" &amp;&amp; cs.opacity !== "0" &amp;&amp; el.offsetParent !== null;
+        };
+        var accountVisible = function () {
+            var toggles = Array.prototype.filter.call(document.querySelectorAll("a.dropdown-toggle"), function (t) {
+                return t.nextElementSibling &amp;&amp; t.nextElementSibling.classList.contains("js_usermenu");
+            });
+            var signins = document.querySelectorAll("a[href*='/web/login']");
+            return Array.prototype.some.call(toggles, visible) || Array.prototype.some.call(signins, function (x) { return x.closest("header") &amp;&amp; visible(x); });
+        };
+        // On small screens the header collapses its links (Sign in included) behind the menu button:
+        // they are reachable there, so nothing is pinned over the announcement bar or the logo.
+        var collapsed = function () {
+            return Array.prototype.some.call(document.querySelectorAll("header .navbar-toggler, header [data-bs-toggle='offcanvas']"), visible);
+        };
+        var pinAccount = function () {
+            if (document.querySelector(".o_liber_pinned_account") || accountVisible() || collapsed()) { return; }
+            var holder = document.createElement("div");
+            holder.className = "o_liber_pinned_account dropdown";
+            holder.style.cssText = "position:absolute;top:8px;right:16px;z-index:1060;font-size:.85rem;";
+            var menu = document.querySelector(".js_usermenu");
+            if (menu) {
+                var toggle = document.createElement("a");
+                toggle.href = "#"; toggle.className = "btn btn-sm btn-light dropdown-toggle shadow-sm"; toggle.setAttribute("role", "button");
+                toggle.setAttribute("data-bs-toggle", "dropdown"); toggle.setAttribute("aria-expanded", "false");
+                var prev = menu.previousElementSibling;
+                toggle.textContent = (prev &amp;&amp; prev.textContent.trim()) || (ES ? "Mi cuenta" : "My Account");
+                var copy = menu.cloneNode(true);
+                copy.classList.remove("show"); copy.classList.add("dropdown-menu-end");
+                holder.appendChild(toggle); holder.appendChild(copy);
+            } else {
+                var link = document.createElement("a");
+                link.href = "/web/login"; link.className = "btn btn-sm btn-light shadow-sm";
+                link.textContent = ES ? "Iniciar sesión" : "Sign in";
+                holder.appendChild(link);
+            }
+            document.body.appendChild(holder);
+        };
+        var run = function () {
+            accountMenus();
+            // after the customer menu is built (it may need a server answer), check what the visitor can see
+            setTimeout(pinAccount, 1200);
+            window.addEventListener("resize", function () {
+                var pinned = document.querySelector(".o_liber_pinned_account");
+                if (pinned &amp;&amp; (accountVisible() || collapsed())) { pinned.remove(); } else if (!pinned) { pinAccount(); }
+            });
+        };
+        if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", run); } else { run(); }
+    } catch (e) { /* never block the page */ }
+})();</script>
+        </xpath>
+    </template>
+</odoo>

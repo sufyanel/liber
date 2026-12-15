@@ -1,13 +1,13 @@
 {
     "license": "LGPL-3",
     "name": 'Threshold Report',
-    'version': '17.0.1.0.2',
+    'version': '20.0.1.0.1',
     'category': 'Accounting',
     'summary': 'Financial Security Threshold Report',
-    'author': 'Your Company',
+    'author': 'Axiom World',
     'depends': ['account', 'base', 'purchase', 'sale', 'sale_purchase'],
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'security/threshold_report_rules.xml',
         'views/threshold_report_wizard_view.xml',
         'views/threshold_report_account_mapping_views.xml',

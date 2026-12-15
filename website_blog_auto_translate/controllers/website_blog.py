@@ -1,6 +1,5 @@
 from odoo import http, tools
-
-from odoo.addons.http_routing.models.ir_http import url_for
+from odoo.http import request
 
 from odoo.addons.website_blog.controllers.main import WebsiteBlog
 
@@ -17,9 +16,16 @@ class WebsiteBlogAutoTranslate(WebsiteBlog):
         values = super()._prepare_blog_values(*args, **kwargs)
         if not isinstance(values, dict):
             return values  # a redirect, e.g. when a tag slug went stale
-        (values["first_post"] | values["posts"])._auto_translate()
-        values["blogs"]._auto_translate()
+        # Odoo 20 no longer returns a separate "first_post" (it is part of "posts").
+        posts = values.get("posts") or request.env["blog.post"]
+        if values.get("first_post"):
+            posts |= values["first_post"]
+        posts._auto_translate()
+        if values.get("blogs"):
+            values["blogs"]._auto_translate()
         for key in ("other_tags", "tag_category"):
+            if key not in values:
+                continue
             # these are lazy on purpose in the core controller: only translate
             # them if the template really asks for them
             values[key] = tools.lazy(
@@ -41,7 +47,7 @@ class WebsiteBlogAutoTranslate(WebsiteBlog):
             # visitor's language on the redirect (/es_MX/... stays /es_MX/...).
             location = getattr(response, "headers", {}).get("Location")
             if location and location.startswith("/") and getattr(response, "status_code", 0) in (301, 302, 303):
-                response.headers["Location"] = url_for(location)
+                response.headers["Location"] = request.env["ir.http"]._url_for(location)
             return response
         post_record._auto_translate()
         if qcontext.get("blog"):

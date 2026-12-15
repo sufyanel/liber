@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Texas HUB: the state replaced the program with VetHUB on 2 Dec 2025 and revoked the earlier certification
+         classes (Dale, 20 Nov 2026), so no Liber group page may claim it. The English text is corrected by the
+         templates and data/content_corrections.xml; this step also removes the claim from every translation
+         (Odoo keeps an old translation for slightly changed text, so a Spanish page could still show it).
+         Globe Electric is left alone: its certification row is behind its own "certification issued" switch. -->
+    <record id="action_remove_tx_hub_all_languages" model="ir.actions.server">
+        <field name="name">Liber: remove the Texas HUB claim in every language</field>
+        <field name="model_id" ref="base.model_ir_ui_view"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+VARIANTS = [' · TX HUB', ' · HUB TX', ' · Texas HUB', ' · HUB de Texas', ' · Certificación HUB de Texas']
+View = env['ir.ui.view'].sudo().with_context(active_test=False)
+globe_sites = env['website'].sudo().search([]).filtered(lambda w: 'x_globe_theme_active' in w._fields and w.x_globe_theme_active)
+langs = [l for l in env['res.lang'].sudo().search([('active', '=', True)]).mapped('code') if l != 'en_US']
+fixed = []
+for view in View.search([('type', '=', 'qweb')]):
+    if (view.key or '').startswith('globe_electric_theme.') or (view.website_id and view.website_id in globe_sites):
+        continue
+    en = view.with_context(lang='en_US').arch_db or ''
+    if any(v in en for v in VARIANTS):
+        new = en
+        for v in VARIANTS:
+            new = new.replace(v, '')
+        view.with_context(lang='en_US').write({'arch_db': new})
+        fixed.append('%s en' % view.id)
+    if not langs:
+        continue
+    translations = view.get_field_translations('arch_db', langs=langs)[0]
+    updates = {}
+    for row in translations:
+        value = row.get('value') or ''
+        if any(v in value for v in VARIANTS):
+            clean = value
+            for v in VARIANTS:
+                clean = clean.replace(v, '')
+            # keyed by the term as it reads in that language (Odoo maps each translated term to its new text)
+            updates.setdefault(row['lang'], {})[value] = clean
+    if updates:
+        view.update_field_translations('arch_db', updates)
+        fixed.append('%s %s' % (view.id, ','.join(updates)))
+if fixed:
+    log('Liber: Texas HUB removed from views %s' % ', '.join(fixed))
+]]></field>
+    </record>
+</odoo>

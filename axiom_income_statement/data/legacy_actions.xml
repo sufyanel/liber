@@ -115,7 +115,7 @@ for company in env['res.company'].sudo().search([]):
     for row_key in CODES:
         if env['x_isr_mapping'].sudo().search_count([('x_company_id', '=', company.id), ('x_row_key', '=', row_key)]):
             continue
-        accounts = env['account.account'].sudo().search([('company_id', '=', company.id), ('code', 'in', CODES[row_key])])
+        accounts = env['account.account'].sudo().with_company(company).search([('company_ids', 'in', company.id), ('code', 'in', CODES[row_key])])
         if accounts:
             env['x_isr_mapping'].sudo().create({'x_company_id': company.id, 'x_row_key': row_key, 'x_account_ids': [(6, 0, accounts.ids)]})
             created += 1
@@ -286,14 +286,14 @@ for row_key in ACCOUNT_CODE_MAP:
     if row_key in mapping_lookup:
         ids = mapping_lookup[row_key]
     else:
-        ids = set(Account.search([('company_id', 'in', company_ids), ('code', 'in', ACCOUNT_CODE_MAP[row_key])]).ids)
+        ids = set(a for c in company_ids for a in Account.with_company(c).search([('company_ids', 'in', [c]), ('code', 'in', ACCOUNT_CODE_MAP[row_key])]).ids)
     row_account_ids[row_key] = ids
     all_ids |= ids
-sga = set(Account.search([('company_id', 'in', company_ids), ('account_type', '=', 'expense'),
+sga = set(Account.search([('company_ids', 'in', company_ids), ('account_type', '=', 'expense'),
                           ('id', 'not in', list(all_ids))]).ids)
 row_account_ids['selling_general_administrative'] = sga
 all_ids |= sga
-other = set(Account.search([('company_id', 'in', company_ids), ('account_type', '=', 'income_other')]).ids)
+other = set(Account.search([('company_ids', 'in', company_ids), ('account_type', '=', 'income_other')]).ids)
 row_account_ids['other_income_expense'] = other
 all_ids |= other
 income_ids = set(Account.search([('id', 'in', list(all_ids)), ('account_type', 'in', ['income', 'income_other'])]).ids)
@@ -311,8 +311,8 @@ if all_ids:
                     # within the companies ticked
                     [('account_id', 'in', list(all_ids)),
                      ('date', '>=', start), ('date', '<=', end), ('parent_state', '=', 'posted')],
-                    ['balance'], ['account_id'], lazy=False):
-                balances[(group['account_id'][0], yr, q)] = group['balance'] or 0.0
+                    ['account_id'], ['balance:sum']):
+                balances[(group[0], yr, q)] = group[1] or 0.0
 
 actuals = {}
 for row_key in row_account_ids:

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Record today's results right away so the trend, "As of date" and history start on install day -->
+        <function model="ir.actions.server" name="run" eval="[ref('action_compliance_snapshot')]" context="{'cg_silent': True}"/>
+    </data>
+</odoo>

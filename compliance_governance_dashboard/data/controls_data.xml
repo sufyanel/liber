@@ -1,0 +1,1446 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- control library (57 controls). noupdate: tuned thresholds survive re-import -->
+<odoo>
+    <data noupdate="1">
+        <!-- Inventory and Valuation -->
+        <record id="control_inv_neg_stock" model="x_compliance_audit_card">
+            <field name="x_code">INV_NEG_STOCK</field>
+            <field name="x_sequence" eval="10"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_inventory"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control'), ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Negative stock on hand</field>
+            <field name="x_category">inventory</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">stock.quant</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_quant</field>
+            <field name="x_metric_label">Internal location quantity below zero</field>
+            <field name="x_description">Stock was issued before it was received or counted. Valuation, COGS and availability are misstated.</field>
+            <field name="x_remediation">Count the location, post the missing receipt or correct the move, then apply the adjustment.</field>
+            <field name="x_reference">COSO Control Activities · IAS 2</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_inv_zero_cost" model="x_compliance_audit_card">
+            <field name="x_code">INV_ZERO_COST</field>
+            <field name="x_sequence" eval="20"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_inventory"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Storable stock valued at zero cost</field>
+            <field name="x_category">inventory</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">stock.quant</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_quant</field>
+            <field name="x_metric_label">Positive on-hand quantity with product cost = 0</field>
+            <field name="x_description">Inventory exists physically but carries no value on the balance sheet; margins on sale are overstated.</field>
+            <field name="x_remediation">Set the product cost (or landed cost) and revalue the on-hand quantity.</field>
+            <field name="x_reference">IAS 2 Measurement</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_inv_late_transfers" model="x_compliance_audit_card">
+            <field name="x_code">INV_LATE_TRANSFERS</field>
+            <field name="x_sequence" eval="30"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_inventory"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Overdue warehouse transfers</field>
+            <field name="x_category">inventory</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">stock.picking</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_picking</field>
+            <field name="x_metric_label">Ready/waiting transfer past its scheduled date</field>
+            <field name="x_description">Customer service levels and cut-off are at risk; stock is promised but not moved.</field>
+            <field name="x_remediation">Process or reschedule the transfer and cancel obsolete ones.</field>
+            <field name="x_reference">Operational SLA</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label">Grace period (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_inv_scrap" model="x_compliance_audit_card">
+            <field name="x_code">INV_SCRAP</field>
+            <field name="x_sequence" eval="40"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_inventory"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Scrap &amp; write-offs (recent)</field>
+            <field name="x_category">inventory</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">stock.move</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_scrap</field>
+            <field name="x_metric_label">Validated scrap orders within the look-back window</field>
+            <field name="x_description">Unusual scrap volumes can hide shrinkage or theft.</field>
+            <field name="x_remediation">Review scrap reasons and approvals; investigate repeated items or locations.</field>
+            <field name="x_reference">Asset safeguarding</field>
+            <field name="x_threshold" eval="30.0"/>
+            <field name="x_threshold_label">Look-back period (days)</field>
+            <field name="x_tolerance" eval="10"/>
+        </record>
+        <record id="control_inv_pending_count" model="x_compliance_audit_card">
+            <field name="x_code">INV_PENDING_COUNT</field>
+            <field name="x_sequence" eval="50"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_inventory"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Counted but unapplied adjustments</field>
+            <field name="x_category">inventory</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">stock.quant</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_quant</field>
+            <field name="x_metric_label">Inventory count entered but not applied</field>
+            <field name="x_description">Known stock differences remain unposted, so the ledger and the shelf disagree.</field>
+            <field name="x_remediation">Review the counted quantities and click Apply, or clear the count.</field>
+            <field name="x_reference">Period-end inventory</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_inv_count_overdue" model="x_compliance_audit_card">
+            <field name="x_code">INV_COUNT_OVERDUE</field>
+            <field name="x_sequence" eval="60"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_inventory"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Cycle counts overdue</field>
+            <field name="x_category">inventory</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">stock.quant</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_quant</field>
+            <field name="x_metric_label">Scheduled count date has passed for stocked quants</field>
+            <field name="x_description">Stock records are not periodically verified against physical quantities.</field>
+            <field name="x_remediation">Plan the counts (Inventory &gt; Physical Inventory) and apply results.</field>
+            <field name="x_reference">Asset existence assertion</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label">Grace period (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Manufacturing -->
+        <record id="control_mrp_late_mo" model="x_compliance_audit_card">
+            <field name="x_code">MRP_LATE_MO</field>
+            <field name="x_sequence" eval="80"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_manufacturing"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Late manufacturing orders</field>
+            <field name="x_category">manufacturing</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">mrp.production</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_production</field>
+            <field name="x_metric_label">Open manufacturing order past its deadline (or past its planned end when it has no deadline)</field>
+            <field name="x_description">Late orders delay customer deliveries, keep components reserved and hide capacity problems on the shop floor.</field>
+            <field name="x_remediation">Find the cause (missing components, busy work centre, quality hold), then finish, reschedule or cancel the order and tell the customer if needed.</field>
+            <field name="x_reference">Operational SLA</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label">Grace period (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_mrp_cost_variance" model="x_compliance_audit_card">
+            <field name="x_code">MRP_COST_VARIANCE</field>
+            <field name="x_sequence" eval="81"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_manufacturing"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs'), ref('fw_internal_control')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Manufacturing cost swings</field>
+            <field name="x_category">manufacturing</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">mrp.production</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_production</field>
+            <field name="x_metric_label">Order finished in the last 90 days whose real cost per unit differs from the usual cost of that product (the middle value of its recent orders) by more than the set %</field>
+            <field name="x_description">A product should cost about the same every time it is made. A big swing points to extra or wasted components, longer operations, wrong component costs or a bill of materials that is out of date, and it flows straight into stock value and margins.</field>
+            <field name="x_remediation">Open the order and compare it with the bill of materials (Overview button): look for over-consumed or added components, scrap and long operations. Fix the cause, or update the bill of materials and costs if the change is permanent.</field>
+            <field name="x_reference">IAS 2 Cost of conversion</field>
+            <field name="x_threshold" eval="10.0"/>
+            <field name="x_threshold_label">Allowed difference (%)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_mrp_oee" model="x_compliance_audit_card">
+            <field name="x_code">MRP_OEE_TARGET</field>
+            <field name="x_sequence" eval="82"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_manufacturing"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Work centres below their efficiency target</field>
+            <field name="x_category">manufacturing</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">mrp.workcenter</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_workcenter</field>
+            <field name="x_metric_label">Work centre whose efficiency (OEE, last 30 days) is below the target set on the work centre</field>
+            <field name="x_description">OEE is the share of logged time that was productive. Time lost to breakdowns, waiting for material or quality problems costs money and capacity, and makes delivery dates unreliable.</field>
+            <field name="x_remediation">Open the work centre and look at its time losses: fix the main cause (maintenance, material shortages, set-up time) or set a realistic target.</field>
+            <field name="x_reference">OEE (Overall Equipment Effectiveness)</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Sales and Revenue -->
+        <record id="control_sal_unbilled" model="x_compliance_audit_card">
+            <field name="x_code">SAL_UNBILLED</field>
+            <field name="x_sequence" eval="70"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_sales"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Delivered but not invoiced</field>
+            <field name="x_category">sales</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">sale.order.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_sale_line</field>
+            <field name="x_metric_label">Delivered quantity greater than invoiced quantity on confirmed orders</field>
+            <field name="x_description">Revenue leakage and cut-off errors: goods left the building but no receivable exists.</field>
+            <field name="x_remediation">Create the invoices from the sales orders; investigate long-standing items.</field>
+            <field name="x_reference">IFRS 15 · Revenue completeness</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_sal_zero_price" model="x_compliance_audit_card">
+            <field name="x_code">SAL_ZERO_PRICE</field>
+            <field name="x_sequence" eval="80"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_sales"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Zero-price sales lines</field>
+            <field name="x_category">sales</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">sale.order.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_sale_line</field>
+            <field name="x_metric_label">Confirmed product line with unit price 0</field>
+            <field name="x_description">Free goods without approval give away margin and may be used to hide fraud.</field>
+            <field name="x_remediation">Confirm commercial approval or correct the price before invoicing.</field>
+            <field name="x_reference">Pricing authority</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_sal_discount" model="x_compliance_audit_card">
+            <field name="x_code">SAL_DISCOUNT</field>
+            <field name="x_sequence" eval="90"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_sales"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Discounts above policy</field>
+            <field name="x_category">sales</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">sale.order.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_sale_line</field>
+            <field name="x_metric_label">Confirmed line discount above the policy limit</field>
+            <field name="x_description">Discretionary discounts erode margin and bypass delegation of authority.</field>
+            <field name="x_remediation">Obtain written approval or correct the discount.</field>
+            <field name="x_reference">Delegation of authority</field>
+            <field name="x_threshold" eval="20.0"/>
+            <field name="x_threshold_label">Maximum discount (%)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_sal_no_vat" model="x_compliance_audit_card">
+            <field name="x_code">SAL_NO_VAT</field>
+            <field name="x_sequence" eval="100"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_sales"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_tax')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">B2B orders without customer tax ID</field>
+            <field name="x_category">sales</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">sale.order</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_sale_order</field>
+            <field name="x_metric_label">Confirmed order for a company customer without VAT/Tax ID</field>
+            <field name="x_description">Invoices may be non-compliant for tax / e-invoicing and input-tax recovery by the customer.</field>
+            <field name="x_remediation">Capture the tax ID on the customer before invoicing.</field>
+            <field name="x_reference">Tax compliance</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_sal_stale_quotes" model="x_compliance_audit_card">
+            <field name="x_code">SAL_STALE_QUOTES</field>
+            <field name="x_sequence" eval="110"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_sales"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Stale quotations</field>
+            <field name="x_category">sales</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">sale.order</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_sale_order</field>
+            <field name="x_metric_label">Draft or sent quotation older than the limit</field>
+            <field name="x_description">Pipeline and reservations are inflated by quotes nobody is working.</field>
+            <field name="x_remediation">Follow up, re-quote or cancel.</field>
+            <field name="x_reference">Pipeline hygiene</field>
+            <field name="x_threshold" eval="30.0"/>
+            <field name="x_threshold_label">Older than (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_sal_below_cost" model="x_compliance_audit_card">
+            <field name="x_code">SAL_BELOW_COST</field>
+            <field name="x_sequence" eval="120"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_sales"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Sold below cost</field>
+            <field name="x_category">sales</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">sale.order.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_sale_line</field>
+            <field name="x_metric_label">Line subtotal lower than quantity × product cost</field>
+            <field name="x_description">Negative-margin sales indicate pricing errors, unauthorised deals or wrong costs.</field>
+            <field name="x_remediation">Validate the cost and the price; obtain approval for loss-making deals.</field>
+            <field name="x_reference">Margin assurance</field>
+            <field name="x_threshold" eval="90.0"/>
+            <field name="x_threshold_label">Look-back period (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_sal_invoiced_not_delivered" model="x_compliance_audit_card">
+            <field name="x_code">SAL_INVOICED_NOT_DELIVERED</field>
+            <field name="x_sequence" eval="130"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_sales"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control'), ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Invoiced but not delivered</field>
+            <field name="x_category">sales</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">sale.order.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_sale_line</field>
+            <field name="x_metric_label">Invoiced quantity greater than delivered quantity (storable products)</field>
+            <field name="x_description">Revenue recognised before transfer of control; refunds and disputes likely.</field>
+            <field name="x_remediation">Deliver the goods or issue a credit note; review invoicing policy on products.</field>
+            <field name="x_reference">IFRS 15 · Cut-off</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Procurement and Accruals -->
+        <record id="control_pur_grni" model="x_compliance_audit_card">
+            <field name="x_code">PUR_GRNI</field>
+            <field name="x_sequence" eval="140"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_purchase"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Goods received not invoiced (GRNI)</field>
+            <field name="x_category">purchasing</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">purchase.order.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_purchase_line</field>
+            <field name="x_metric_label">Received quantity greater than billed quantity</field>
+            <field name="x_description">Unrecorded liabilities: expenses and payables are understated at period end.</field>
+            <field name="x_remediation">Chase vendor bills and book the accrual at month end.</field>
+            <field name="x_reference">Liability completeness</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_pur_zero_cost" model="x_compliance_audit_card">
+            <field name="x_code">PUR_ZERO_COST</field>
+            <field name="x_sequence" eval="150"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_purchase"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Zero-cost purchase lines</field>
+            <field name="x_category">purchasing</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">purchase.order.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_purchase_line</field>
+            <field name="x_metric_label">Confirmed PO line with unit price 0</field>
+            <field name="x_description">Stock received at zero cost corrupts valuation and margin.</field>
+            <field name="x_remediation">Correct the price from the vendor agreement before receipt/billing.</field>
+            <field name="x_reference">Valuation accuracy</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_pur_late_receipt" model="x_compliance_audit_card">
+            <field name="x_code">PUR_LATE_RECEIPT</field>
+            <field name="x_sequence" eval="160"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_purchase"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Late vendor deliveries</field>
+            <field name="x_category">purchasing</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">purchase.order</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_purchase_order</field>
+            <field name="x_metric_label">Confirmed PO not fully received after the expected date</field>
+            <field name="x_description">Supply risk and vendor SLA breaches; downstream sales delays.</field>
+            <field name="x_remediation">Expedite with the vendor or update the expected date.</field>
+            <field name="x_reference">Supplier performance</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label">Grace period (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_pur_billed_not_received" model="x_compliance_audit_card">
+            <field name="x_code">PUR_BILLED_NOT_RECEIVED</field>
+            <field name="x_sequence" eval="170"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_purchase"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_fraud')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Billed but not received</field>
+            <field name="x_category">purchasing</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">purchase.order.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_purchase_line</field>
+            <field name="x_metric_label">Billed quantity greater than received quantity (storable products)</field>
+            <field name="x_description">Paying for goods that never arrived: a classic overpayment and fraud pattern.</field>
+            <field name="x_remediation">Block payment until receipt (3-way match) or request a vendor credit.</field>
+            <field name="x_reference">3-way match</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_pur_stale_rfq" model="x_compliance_audit_card">
+            <field name="x_code">PUR_STALE_RFQ</field>
+            <field name="x_sequence" eval="180"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_purchase"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Stale RFQs / pending approvals</field>
+            <field name="x_category">purchasing</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">purchase.order</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_purchase_order</field>
+            <field name="x_metric_label">RFQ or PO awaiting approval older than the limit</field>
+            <field name="x_description">Unprocessed requests delay supply and clutter commitments reporting.</field>
+            <field name="x_remediation">Confirm, approve or cancel.</field>
+            <field name="x_reference">Procurement hygiene</field>
+            <field name="x_threshold" eval="30.0"/>
+            <field name="x_threshold_label">Older than (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Finance and Ledgers -->
+        <record id="control_fin_ar_overdue" model="x_compliance_audit_card">
+            <field name="x_code">FIN_AR_OVERDUE</field>
+            <field name="x_sequence" eval="190"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Overdue customer receivables</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">account.move.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_move_line</field>
+            <field name="x_metric_label">Open receivable item past its due date</field>
+            <field name="x_description">Cash-flow and credit-loss risk; may require expected-credit-loss provisioning.</field>
+            <field name="x_remediation">Run follow-up / dunning, agree payment plans, escalate long-overdue items.</field>
+            <field name="x_reference">IFRS 9 · Credit risk</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label">Grace period (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_ap_overdue" model="x_compliance_audit_card">
+            <field name="x_code">FIN_AP_OVERDUE</field>
+            <field name="x_sequence" eval="200"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Overdue vendor payables</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.move.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_move_line</field>
+            <field name="x_metric_label">Open payable item past its due date</field>
+            <field name="x_description">Late-payment penalties, supplier holds and damaged relationships.</field>
+            <field name="x_remediation">Schedule payments or agree revised terms with the vendor.</field>
+            <field name="x_reference">Working capital</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label">Grace period (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_draft_inv" model="x_compliance_audit_card">
+            <field name="x_code">FIN_DRAFT_INV</field>
+            <field name="x_sequence" eval="210"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Stale draft customer invoices</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_out_invoice_tree</field>
+            <field name="x_metric_label">Customer invoice or credit note in draft longer than the limit</field>
+            <field name="x_description">Revenue and receivables are not recorded; customers are not billed.</field>
+            <field name="x_remediation">Post or delete the drafts.</field>
+            <field name="x_reference">Revenue completeness</field>
+            <field name="x_threshold" eval="7.0"/>
+            <field name="x_threshold_label">Older than (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_draft_bill" model="x_compliance_audit_card">
+            <field name="x_code">FIN_DRAFT_BILL</field>
+            <field name="x_sequence" eval="220"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Stale draft vendor bills</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_in_invoice_bill_tree</field>
+            <field name="x_metric_label">Vendor bill or refund in draft longer than the limit</field>
+            <field name="x_description">Liabilities and expenses are not recorded in the period.</field>
+            <field name="x_remediation">Validate or delete the drafts.</field>
+            <field name="x_reference">Liability completeness</field>
+            <field name="x_threshold" eval="7.0"/>
+            <field name="x_threshold_label">Older than (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_open_credit_notes" model="x_compliance_audit_card">
+            <field name="x_code">FIN_OPEN_CREDIT_NOTES</field>
+            <field name="x_sequence" eval="230"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Unapplied customer credit notes</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_out_invoice_tree</field>
+            <field name="x_metric_label">Posted credit note not (fully) reconciled</field>
+            <field name="x_description">Customer balances are overstated and refunds may be paid twice.</field>
+            <field name="x_remediation">Reconcile the credit note with open invoices or refund it.</field>
+            <field name="x_reference">Receivable accuracy</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_dup_bills" model="x_compliance_audit_card">
+            <field name="x_code">FIN_DUP_BILLS</field>
+            <field name="x_sequence" eval="240"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_fraud')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Possible duplicate vendor bills</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_in_invoice_bill_tree</field>
+            <field name="x_metric_label">Same vendor and same bill reference on more than one bill</field>
+            <field name="x_description">Duplicate payments are the most common AP loss.</field>
+            <field name="x_remediation">Cancel the duplicate before payment or request a refund.</field>
+            <field name="x_reference">AP fraud detection</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_non_po_bills" model="x_compliance_audit_card">
+            <field name="x_code">FIN_NON_PO_BILLS</field>
+            <field name="x_sequence" eval="250"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Vendor bills without purchase order</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_in_invoice_bill_tree</field>
+            <field name="x_metric_label">Posted bill above the amount with no line linked to a PO</field>
+            <field name="x_description">Maverick spend bypasses procurement approval and budget checks.</field>
+            <field name="x_remediation">Require a PO for this spend category or document the exception.</field>
+            <field name="x_reference">Procure-to-pay</field>
+            <field name="x_threshold" eval="1000.0"/>
+            <field name="x_threshold_label">Untaxed amount above</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_future_entries" model="x_compliance_audit_card">
+            <field name="x_code">FIN_FUTURE_ENTRIES</field>
+            <field name="x_sequence" eval="260"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Posted entries dated in the future</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_move_tree</field>
+            <field name="x_metric_label">Posted journal entry with accounting date after today</field>
+            <field name="x_description">Cut-off manipulation risk; reports for the current period are incomplete.</field>
+            <field name="x_remediation">Verify the date and reverse/repost in the correct period.</field>
+            <field name="x_reference">Cut-off assertion</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_unreconciled_bank" model="x_compliance_audit_card">
+            <field name="x_code">FIN_UNRECONCILED_BANK</field>
+            <field name="x_sequence" eval="270"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Unreconciled bank transactions</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.bank.statement.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_bank_line</field>
+            <field name="x_metric_label">Bank statement line not reconciled after the limit</field>
+            <field name="x_description">Cash in the ledger does not match the bank; errors and fraud go undetected.</field>
+            <field name="x_remediation">Reconcile in the bank reconciliation widget.</field>
+            <field name="x_reference">Cash reconciliation</field>
+            <field name="x_threshold" eval="30.0"/>
+            <field name="x_threshold_label">Older than (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_lock_date" model="x_compliance_audit_card">
+            <field name="x_code">FIN_LOCK_DATE</field>
+            <field name="x_sequence" eval="280"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Books not locked after period end</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">res.company</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_company</field>
+            <field name="x_metric_label">Company fiscal lock date missing or older than the limit</field>
+            <field name="x_description">Closed periods can still be changed, undermining reported figures.</field>
+            <field name="x_remediation">Set the lock date after each month-end close (Accounting &gt; Lock Dates).</field>
+            <field name="x_reference">Period-end close · SOX ITGC</field>
+            <field name="x_threshold" eval="45.0"/>
+            <field name="x_threshold_label">Max days since lock date</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_fin_credit_limit" model="x_compliance_audit_card">
+            <field name="x_code">FIN_CREDIT_LIMIT</field>
+            <field name="x_sequence" eval="290"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Customers above credit limit</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">res.partner</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_partner</field>
+            <field name="x_metric_label">Receivable balance higher than the customer credit limit</field>
+            <field name="x_description">Credit exposure exceeds approved limits.</field>
+            <field name="x_remediation">Hold new orders, collect, or have the limit re-approved.</field>
+            <field name="x_reference">Credit control</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Master Data -->
+        <record id="control_md_no_vat" model="x_compliance_audit_card">
+            <field name="x_code">MD_NO_VAT</field>
+            <field name="x_sequence" eval="300"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_tax'), ref('fw_data')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Business partners without tax ID</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">res.partner</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_partner</field>
+            <field name="x_metric_label">Company customer/vendor with empty VAT/Tax ID</field>
+            <field name="x_description">Tax documents and withholding obligations cannot be met.</field>
+            <field name="x_remediation">Collect the tax certificate and record the ID.</field>
+            <field name="x_reference">Tax compliance</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_md_no_sku" model="x_compliance_audit_card">
+            <field name="x_code">MD_NO_SKU</field>
+            <field name="x_sequence" eval="310"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_data')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Products without internal reference</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">product.product</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_product</field>
+            <field name="x_metric_label">Saleable or purchasable goods without SKU</field>
+            <field name="x_description">Picking, reporting and integrations rely on unique references.</field>
+            <field name="x_remediation">Assign an internal reference following the SKU convention.</field>
+            <field name="x_reference">Data quality</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_md_no_cost" model="x_compliance_audit_card">
+            <field name="x_code">MD_NO_COST</field>
+            <field name="x_sequence" eval="320"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs'), ref('fw_data')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Storable products without cost</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">product.product</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_product</field>
+            <field name="x_metric_label">Storable product with cost = 0</field>
+            <field name="x_description">Any movement of this product posts zero value.</field>
+            <field name="x_remediation">Set the standard/average cost from the latest purchase.</field>
+            <field name="x_reference">IAS 2 Measurement</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_md_no_contact" model="x_compliance_audit_card">
+            <field name="x_code">MD_NO_CONTACT</field>
+            <field name="x_sequence" eval="330"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_data')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Customers without email or phone</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">res.partner</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_partner</field>
+            <field name="x_metric_label">Company customer with neither email nor phone</field>
+            <field name="x_description">Invoices, reminders and statements cannot be delivered.</field>
+            <field name="x_remediation">Complete the contact details.</field>
+            <field name="x_reference">Data quality</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_md_dup_vat" model="x_compliance_audit_card">
+            <field name="x_code">MD_DUP_VAT</field>
+            <field name="x_sequence" eval="340"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_fraud'), ref('fw_tax')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Duplicate tax IDs (possible duplicate partners)</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">res.partner</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_partner</field>
+            <field name="x_metric_label">Same VAT/Tax ID on more than one commercial partner</field>
+            <field name="x_description">Duplicate vendors enable duplicate payments; duplicate customers split credit exposure.</field>
+            <field name="x_remediation">Merge the partners (Action &gt; Merge) or correct the tax ID.</field>
+            <field name="x_reference">Vendor master control</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_md_shared_bank" model="x_compliance_audit_card">
+            <field name="x_code">MD_SHARED_BANK</field>
+            <field name="x_sequence" eval="350"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_fraud'), ref('fw_data')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Bank account shared by different partners</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">res.partner.bank</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_partner_bank</field>
+            <field name="x_metric_label">One bank account number registered on two or more partners</field>
+            <field name="x_description">Strong fraud indicator (fictitious vendor or employee/vendor collusion).</field>
+            <field name="x_remediation">Verify ownership with the bank details on file and remove the wrong record.</field>
+            <field name="x_reference">AP fraud detection</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_md_price_below_cost" model="x_compliance_audit_card">
+            <field name="x_code">MD_PRICE_BELOW_COST</field>
+            <field name="x_sequence" eval="360"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_data')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Sales price below cost</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">product.product</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_product</field>
+            <field name="x_metric_label">Saleable product whose list price is lower than its cost</field>
+            <field name="x_description">Every sale at list price loses money.</field>
+            <field name="x_remediation">Review pricing or cost.</field>
+            <field name="x_reference">Margin assurance</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_md_no_barcode" model="x_compliance_audit_card">
+            <field name="x_code">MD_NO_BARCODE</field>
+            <field name="x_sequence" eval="370"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_data')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Stocked products without barcode</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">product.product</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_product</field>
+            <field name="x_metric_label">Storable saleable product with no barcode</field>
+            <field name="x_description">Manual picking and counting increases error rates.</field>
+            <field name="x_remediation">Assign GTIN/EAN or an internal barcode.</field>
+            <field name="x_reference">Operational accuracy</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Access and SoD -->
+        <record id="control_acc_admins" model="x_compliance_audit_card">
+            <field name="x_code">ACC_ADMINS</field>
+            <field name="x_sequence" eval="380"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_access"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control'), ref('fw_access')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Users with administrator rights</field>
+            <field name="x_category">access</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">res.users</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_users</field>
+            <field name="x_metric_label">Internal users in Settings / Administration (fails above tolerance)</field>
+            <field name="x_description">Every administrator can change configuration, rights and audit settings.</field>
+            <field name="x_remediation">Keep administrators to the minimum; use functional roles for daily work.</field>
+            <field name="x_reference">SOX ITGC · Least privilege</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="2"/>
+        </record>
+        <record id="control_acc_sod_p2p" model="x_compliance_audit_card">
+            <field name="x_code">ACC_SOD_P2P</field>
+            <field name="x_sequence" eval="390"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_access"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control'), ref('fw_access')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">SoD: can purchase and pay</field>
+            <field name="x_category">access</field>
+            <field name="x_severity">critical</field>
+            <field name="x_model">res.users</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_users</field>
+            <field name="x_metric_label">User is Purchase Administrator and Accounting Administrator</field>
+            <field name="x_description">One person can create a vendor order, approve the bill and release payment.</field>
+            <field name="x_remediation">Split the roles or document a compensating review.</field>
+            <field name="x_reference">Segregation of duties</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="1"/>
+        </record>
+        <record id="control_acc_sod_o2c" model="x_compliance_audit_card">
+            <field name="x_code">ACC_SOD_O2C</field>
+            <field name="x_sequence" eval="400"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_access"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control'), ref('fw_access')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">SoD: can sell and credit</field>
+            <field name="x_category">access</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">res.users</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_users</field>
+            <field name="x_metric_label">User is Sales Administrator and Accounting Administrator</field>
+            <field name="x_description">One person can grant discounts, invoice and issue credit notes.</field>
+            <field name="x_remediation">Split the roles or document a compensating review.</field>
+            <field name="x_reference">Segregation of duties</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="1"/>
+        </record>
+        <record id="control_acc_dormant" model="x_compliance_audit_card">
+            <field name="x_code">ACC_DORMANT</field>
+            <field name="x_sequence" eval="410"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_access"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_access')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Dormant user accounts</field>
+            <field name="x_category">access</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">res.users</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_users</field>
+            <field name="x_metric_label">Active internal user without login in the period</field>
+            <field name="x_description">Unused accounts are a common entry point and licence waste.</field>
+            <field name="x_remediation">Archive the user or confirm the business need.</field>
+            <field name="x_reference">Access review</field>
+            <field name="x_threshold" eval="90.0"/>
+            <field name="x_threshold_label">Inactive for (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_acc_no_2fa" model="x_compliance_audit_card">
+            <field name="x_code">ACC_NO_2FA</field>
+            <field name="x_sequence" eval="420"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_access"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_access')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Users without two-factor authentication</field>
+            <field name="x_category">access</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">res.users</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_users</field>
+            <field name="x_metric_label">Internal user with 2FA not enabled</field>
+            <field name="x_description">Password-only access to financial data.</field>
+            <field name="x_remediation">Enforce 2FA (Settings &gt; Permissions &gt; Enforce two-factor authentication).</field>
+            <field name="x_reference">Access security</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Finance and Ledgers -->
+        <record id="control_lib_round_bills" model="x_compliance_audit_card">
+            <field name="x_code">LIB_ROUND_BILLS</field>
+            <field name="x_sequence" eval="430"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_fraud')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Round-amount vendor bills</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_move</field>
+            <field name="x_metric_label">Vendor bills in the last 90 days whose total is an exact multiple of 100</field>
+            <field name="x_description">Round amounts are a classic sign of estimated, fictitious or split invoices.</field>
+            <field name="x_remediation">Check the bill against the purchase order, delivery and the vendor statement.</field>
+            <field name="x_reference">Fraud indicator</field>
+            <field name="x_threshold" eval="1000.0"/>
+            <field name="x_threshold_label">Minimum bill total</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_lib_weekend_posting" model="x_compliance_audit_card">
+            <field name="x_code">LIB_WEEKEND_POSTING</field>
+            <field name="x_sequence" eval="440"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Entries dated on weekends</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_move_tree</field>
+            <field name="x_metric_label">Posted entries with an accounting date on Saturday or Sunday</field>
+            <field name="x_description">Unusual timing can indicate back-dating or postings outside normal review.</field>
+            <field name="x_remediation">Confirm the business reason; check who posted them.</field>
+            <field name="x_reference">Journal entry testing</field>
+            <field name="x_threshold" eval="90.0"/>
+            <field name="x_threshold_label">Look-back period (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_lib_large_manual_je" model="x_compliance_audit_card">
+            <field name="x_code">LIB_LARGE_MANUAL_JE</field>
+            <field name="x_sequence" eval="450"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Large manual journal entries</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_move_tree</field>
+            <field name="x_metric_label">Posted miscellaneous entries above the amount (last 90 days)</field>
+            <field name="x_description">Manual entries bypass the sales/purchase workflow and are the main channel for management override.</field>
+            <field name="x_remediation">Make sure each entry has support and a second reviewer.</field>
+            <field name="x_reference">Management override</field>
+            <field name="x_threshold" eval="10000.0"/>
+            <field name="x_threshold_label">Minimum amount</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Sales and Revenue -->
+        <record id="control_lib_large_credit_notes" model="x_compliance_audit_card">
+            <field name="x_code">LIB_LARGE_CREDIT_NOTES</field>
+            <field name="x_sequence" eval="460"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_sales"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Large customer credit notes</field>
+            <field name="x_category">sales</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_out_invoice_tree</field>
+            <field name="x_metric_label">Customer credit notes above the amount in the last 90 days</field>
+            <field name="x_description">Large credits can reverse real revenue or hide collusion with customers.</field>
+            <field name="x_remediation">Check approval and the reason for each credit note.</field>
+            <field name="x_reference">Revenue integrity</field>
+            <field name="x_threshold" eval="5000.0"/>
+            <field name="x_threshold_label">Minimum untaxed amount</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Procurement and Accruals -->
+        <record id="control_lib_price_variance" model="x_compliance_audit_card">
+            <field name="x_code">LIB_PRICE_VARIANCE</field>
+            <field name="x_sequence" eval="470"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_purchase"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_fraud')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Bill price differs from PO price</field>
+            <field name="x_category">purchasing</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.move.line</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_move_line</field>
+            <field name="x_metric_label">Vendor bill line price differs from the purchase order price by more than the allowed %</field>
+            <field name="x_description">Paying more than agreed; the 3-way match price check is not working.</field>
+            <field name="x_remediation">Ask the vendor for a credit or get the price change approved.</field>
+            <field name="x_reference">3-way match</field>
+            <field name="x_threshold" eval="5.0"/>
+            <field name="x_threshold_label">Allowed difference (%)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Master Data -->
+        <record id="control_lib_new_bank_accounts" model="x_compliance_audit_card">
+            <field name="x_code">LIB_NEW_BANK_ACCOUNTS</field>
+            <field name="x_sequence" eval="480"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_fraud'), ref('fw_data')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Recently changed bank accounts</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">res.partner.bank</field>
+            <field name="x_list_view"></field>
+            <field name="x_metric_label">Partner bank accounts created or modified recently</field>
+            <field name="x_description">Bank-detail change requests are the most common payment-fraud trick.</field>
+            <field name="x_remediation">Call the partner on a known number to confirm before paying.</field>
+            <field name="x_reference">Payment fraud</field>
+            <field name="x_threshold" eval="30.0"/>
+            <field name="x_threshold_label">Changed in the last (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_lib_vendor_no_bank" model="x_compliance_audit_card">
+            <field name="x_code">LIB_VENDOR_NO_BANK</field>
+            <field name="x_sequence" eval="490"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_master_data"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_fraud'), ref('fw_data')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Active vendors without bank account</field>
+            <field name="x_category">master</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">res.partner</field>
+            <field name="x_list_view"></field>
+            <field name="x_metric_label">Vendors with bills in the last 90 days but no bank account on file</field>
+            <field name="x_description">Payments get delayed or are made to details typed in at payment time.</field>
+            <field name="x_remediation">Collect and verify the vendor bank details.</field>
+            <field name="x_reference">Vendor master</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Sales and Revenue -->
+        <record id="control_lib_so_no_terms" model="x_compliance_audit_card">
+            <field name="x_code">LIB_SO_NO_TERMS</field>
+            <field name="x_sequence" eval="500"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_sales"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Confirmed orders without payment terms</field>
+            <field name="x_category">sales</field>
+            <field name="x_severity">advisory</field>
+            <field name="x_model">sale.order</field>
+            <field name="x_list_view"></field>
+            <field name="x_metric_label">Confirmed sales orders with no payment terms</field>
+            <field name="x_description">Invoices fall due immediately or terms are agreed verbally, weakening collection.</field>
+            <field name="x_remediation">Set the customer payment terms.</field>
+            <field name="x_reference">Credit control</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Inventory and Valuation -->
+        <record id="control_lib_slow_moving" model="x_compliance_audit_card">
+            <field name="x_code">INV_SLOW_MOVING</field>
+            <field name="x_sequence" eval="65"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_library" eval="False"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_inventory"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_ifrs')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Slow-moving &amp; dead stock</field>
+            <field name="x_category">inventory</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">stock.quant</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_quant</field>
+            <field name="x_metric_label">Stock that has not been sold, consumed or shipped out for longer than the set number of days</field>
+            <field name="x_description">Stock that does not move ties up cash and storage, and may be worth less than its book value (obsolete, expired, out of fashion). Stock idle for over a year is usually called dead stock.</field>
+            <field name="x_remediation">Decide per product: sell off or discount, return to the vendor, use it in production, or write it down. Stop re-ordering it.</field>
+            <field name="x_reference">IAS 2 Net realisable value</field>
+            <field name="x_threshold" eval="180.0"/>
+            <field name="x_threshold_label">No movement for (days)</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <record id="control_lib_expired_lots" model="x_compliance_audit_card">
+            <field name="x_code">LIB_EXPIRED_LOTS</field>
+            <field name="x_sequence" eval="520"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_inventory"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_policy')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Expired lots still in stock</field>
+            <field name="x_category">inventory</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">stock.quant</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_quant</field>
+            <field name="x_metric_label">Lots past their expiration date with quantity on hand</field>
+            <field name="x_description">Expired goods may be shipped to customers or are overvalued.</field>
+            <field name="x_remediation">Quarantine and scrap or return the lots.</field>
+            <field name="x_reference">Product safety</field>
+            <field name="x_threshold" eval="0.0"/>
+            <field name="x_threshold_label"></field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Finance and Ledgers -->
+        <record id="control_lib_backdated_entries" model="x_compliance_audit_card">
+            <field name="x_code">LIB_BACKDATED_ENTRIES</field>
+            <field name="x_sequence" eval="530"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_accounting"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Back-dated entries</field>
+            <field name="x_category">finance</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">account.move</field>
+            <field name="x_list_view">account.view_move_tree</field>
+            <field name="x_metric_label">Entries created in the last 30 days but dated far in the past</field>
+            <field name="x_description">Back-dating changes closed periods and can manipulate reported results.</field>
+            <field name="x_remediation">Confirm approval; lock periods after closing.</field>
+            <field name="x_reference">Cut-off</field>
+            <field name="x_threshold" eval="30.0"/>
+            <field name="x_threshold_label">Days between entry and accounting date</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+        <!-- Procurement and Accruals -->
+        <record id="control_lib_po_approval" model="x_compliance_audit_card">
+            <field name="x_code">LIB_PO_APPROVAL</field>
+            <field name="x_sequence" eval="540"/>
+            <field name="x_active" eval="False"/>
+            <field name="x_library" eval="True"/>
+            <field name="x_risk_mode">fixed</field>
+            <field name="x_rule_type">standard</field>
+            <field name="x_qty_basis">on_hand</field>
+            <field name="x_dashboard_id" ref="record_compliance_dashboard_purchase"/>
+            <field name="x_framework_ids" eval="[(6, 0, [ref('fw_internal_control')])]"/>
+            <field name="x_medium_count" eval="10"/>
+            <field name="x_high_count" eval="50"/>
+            <field name="x_name">Large POs without second approval</field>
+            <field name="x_category">purchasing</field>
+            <field name="x_severity">warning</field>
+            <field name="x_model">purchase.order</field>
+            <field name="x_list_view">compliance_governance_dashboard.cg_list_purchase_order</field>
+            <field name="x_metric_label">Confirmed POs above the amount while two-step approval is off or set higher</field>
+            <field name="x_description">Large spend is committed by one person.</field>
+            <field name="x_remediation">Enable Purchase &gt; Settings &gt; Purchase Order Approval at this amount.</field>
+            <field name="x_reference">Delegation of authority</field>
+            <field name="x_threshold" eval="10000.0"/>
+            <field name="x_threshold_label">Amount needing approval</field>
+            <field name="x_tolerance" eval="0"/>
+        </record>
+    </data>
+</odoo>

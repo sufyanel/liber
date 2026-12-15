@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- starter frameworks (editable under Configuration) -->
+<odoo>
+    <data noupdate="1">
+        <record id="fw_internal_control" model="x_compliance_framework">
+            <field name="x_name">SOX / COSO internal control</field>
+            <field name="x_description">Classic internal-control checks auditors expect: approvals, segregation of duties, cut-off, period close.</field>
+            <field name="x_color" eval="1"/>
+        </record>
+        <record id="fw_ifrs" model="x_compliance_framework">
+            <field name="x_name">IFRS / IAS accounting</field>
+            <field name="x_description">Checks that protect correct accounting: revenue, inventory valuation, receivables, liabilities.</field>
+            <field name="x_color" eval="2"/>
+        </record>
+        <record id="fw_fraud" model="x_compliance_framework">
+            <field name="x_name">Fraud prevention</field>
+            <field name="x_description">Red flags for fraud or loss: duplicate payments, shared bank accounts, suspicious amounts.</field>
+            <field name="x_color" eval="3"/>
+        </record>
+        <record id="fw_tax" model="x_compliance_framework">
+            <field name="x_name">Tax compliance</field>
+            <field name="x_description">Data needed for correct tax documents and e-invoicing.</field>
+            <field name="x_color" eval="4"/>
+        </record>
+        <record id="fw_data" model="x_compliance_framework">
+            <field name="x_name">Data quality</field>
+            <field name="x_description">Master data that must be complete and unique for the ERP to work well.</field>
+            <field name="x_color" eval="5"/>
+        </record>
+        <record id="fw_access" model="x_compliance_framework">
+            <field name="x_name">Access security</field>
+            <field name="x_description">Who can do what in Odoo: administrators, two-factor login, dormant accounts.</field>
+            <field name="x_color" eval="6"/>
+        </record>
+        <record id="fw_policy" model="x_compliance_framework">
+            <field name="x_name">Internal policy</field>
+            <field name="x_description">Company rules: discounts, pricing, follow-up, service levels.</field>
+            <field name="x_color" eval="7"/>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Transfers: "Customer of" (customer of the sales order) under Source Document (Studio) -->
+    <record id="stock_picking_form" model="ir.ui.view">
+        <field name="name">Liber: transfer form (customer of)</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="priority">160</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="x_customer_of"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Stock moves and move lines: unit price / sale price columns (Studio) -->
+    <record id="stock_move_list" model="ir.ui.view">
+        <field name="name">Liber: stock move list (unit price)</field>
+        <field name="model">stock.move</field>
+        <field name="inherit_id" ref="stock.view_move_tree"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location_dest_id']" position="after">
+                <field name="price_unit" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="stock_move_line_list" model="ir.ui.view">
+        <field name="name">Liber: stock move line list (sale price)</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_move_line_tree"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location_dest_id']" position="after">
+                <field name="sale_price" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

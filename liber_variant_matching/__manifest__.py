@@ -1,6 +1,6 @@
 {
     'name': 'Liber Variant Matching',
-    'version': '17.0.1.1.0',
+    'version': '20.0.1.0.0',
     'summary': 'Orders and the website always resolve to the real stocked variant',
     'description': """
 Odoo finds the variant for a chosen brand by comparing internal attribute-value

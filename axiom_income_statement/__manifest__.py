@@ -1,6 +1,6 @@
 {
     "name": "Income Statement - Dashboard",
-    "version": "17.0.6.1.0",
+    "version": "20.0.1.1.0",
     "category": "Accounting",
     "summary": "Margin income statement with budget, % of sales, custom range and spreadsheet "
                "(frontend-importable, built like the Threshold Dashboard)",
@@ -13,7 +13,7 @@
         "data/legacy_models.xml",
         "data/legacy_defaults.xml",
         "data/defaults.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "security/rules.xml",
         "data/server_actions.xml",
         "data/extra_actions.xml",
@@ -21,7 +21,7 @@
         "data/legacy_actions.xml",
         "views/legacy_views.xml",
         "data/cron.xml",
-        "data/setup.xml", "data/refresh_on_upgrade.xml",
+        "data/setup.xml",
     ],
     "assets": {
         "web.assets_backend": [

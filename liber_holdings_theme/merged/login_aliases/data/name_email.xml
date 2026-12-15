@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Keeps "Name (email)" on every user who has alternate logins, so the email shows wherever Odoo shows the
+         person: chatter, metadata (created / modified by), assignees, followers, documents. The address is the main
+         login unless another one was chosen with "Show in name". Users without alternate logins get their name
+         back without brackets. A manual rename is respected: the new name becomes the base and the email is added. -->
+    <record id="action_sync_name_email" model="ir.actions.server">
+        <field name="name">Liber Login Aliases: show email in user names</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# The logic lives in Python (res.users._liber_sync_name_email); this action is kept for the buttons and as a tool.
+ids = env.context.get('liber_user_ids')
+changed = (env['res.users'].sudo().browse(ids) if ids else env['res.users'].browse())._liber_sync_name_email()
+if not env.context.get('liber_quiet'):
+    action = {'type': 'ir.actions.client', 'tag': 'reload'} if ids else {'type': 'ir.actions.client', 'tag': 'display_notification',
+              'params': {'title': 'Names with email', 'message': '%s user name(s) updated.' % changed, 'sticky': False}}
+]]></field>
+    </record>
+
+    <record id="cron_sync_name_email" model="ir.cron">
+        <field name="name">Liber Login Aliases: names with email, attempts log clean-up</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="state">code</field>
+        <field name="code">model._liber_alias_housekeeping()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <!-- "Show in name" on an alternate login: that address is shown in brackets -->
+    <record id="action_show_alias_in_name" model="ir.actions.server">
+        <field name="name">Show in name</field>
+        <field name="model_id" ref="model_x_login_alias"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+alias = record.sudo()
+alias.x_user_id.sudo().write({'x_name_email': (alias.x_name or '').strip()})
+action = {'type': 'ir.actions.client', 'tag': 'reload'}
+]]></field>
+    </record>
+    <!-- On the user: show the main login, or no email -->
+    <record id="action_show_main_in_name" model="ir.actions.server">
+        <field name="name">Show main login in name</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+record.sudo().write({'x_name_email': False})
+action = {'type': 'ir.actions.client', 'tag': 'reload'}
+]]></field>
+    </record>
+    <record id="action_hide_email_in_name" model="ir.actions.server">
+        <field name="name">No email in name</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+record.sudo().write({'x_name_email': '-'})
+action = {'type': 'ir.actions.client', 'tag': 'reload'}
+]]></field>
+    </record>
+</odoo>

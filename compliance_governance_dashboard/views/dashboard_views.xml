@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Settings (managers) -->
+
+        <record id="view_compliance_dashboard_settings_form" model="ir.ui.view">
+            <field name="name">x.compliance.dashboard.settings</field>
+            <field name="model">x_compliance_dashboard</field>
+            <field name="priority">50</field>
+            <field name="arch" type="xml">
+                <form string="Dashboard Settings">
+                    <sheet>
+                        <div class="oe_title">
+                            <label for="x_name" string="Dashboard name"/>
+                            <h1><field name="x_name" placeholder="e.g. Month-end close"/></h1>
+                        </div>
+                        <group>
+                            <group string="What it shows">
+                                <field name="x_scope" readonly="id" string="Shows" help="An area dashboard shows the controls assigned to that area (each control has an Area field). A custom dashboard shows the controls you pick below."/>
+                                <field name="x_short_name" string="Tab label"/>
+                                <field name="x_icon" string="Icon" help="Font Awesome icon name, e.g. fa-bolt, fa-calendar, fa-truck"/>
+                                <field name="x_requires" placeholder="e.g. stock" groups="base.group_no_one"/>
+                                <field name="x_sequence" string="Position"/>
+                                <field name="x_menu_hidden" widget="boolean_toggle" groups="base.group_no_one"/>
+                            </group>
+                            <group string="Goal &amp; responsibility">
+                                <field name="x_target_score" string="Target score (%)"/>
+                                <field name="x_lead_auditor" string="Responsible person"/>
+                                <field name="x_review_period" string="Review frequency"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Controls" name="controls" invisible="x_scope != 'custom'">
+                                <field name="x_custom_card_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Pick the controls to show..."/>
+                            </page>
+                            <page string="Who can see it" name="access">
+                                <p class="text-muted">Leave both empty and every Compliance user sees this dashboard. Fill one or both to restrict it.
+                                    Area dashboards also restrict the controls of that area everywhere (overview, register, reports, Excel).
+                                    Compliance Managers always see everything.</p>
+                                <group>
+                                    <field name="x_user_ids" widget="many2many_tags" string="Users" options="{'no_create': True}"/>
+                                    <field name="x_group_ids" widget="many2many_tags" string="Groups" options="{'no_create': True}"/>
+                                </group>
+                            </page>
+                            <page string="Policy note" name="policy">
+                                <field name="x_audit_notes" placeholder="The rule your team follows, shown on the dashboard..."/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_compliance_dashboard_list" model="ir.ui.view">
+            <field name="name">x.compliance.dashboard.list</field>
+            <field name="model">x_compliance_dashboard</field>
+            <field name="arch" type="xml">
+                <list string="Dashboards">
+                    <field name="x_sequence" widget="handle"/>
+                    <field name="x_name"/>
+                    <field name="x_scope" string="Shows"/>
+                    <field name="x_score" string="Score (%)"/>
+                    <field name="x_target_score" string="Target (%)"/>
+                    <field name="x_failing" string="Failing"/>
+                    <field name="x_lead_auditor" string="Responsible"/>
+                    <field name="x_user_ids" widget="many2many_tags" string="Visible to users" optional="show"/>
+                    <field name="x_group_ids" widget="many2many_tags" string="Visible to groups" optional="show"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="action_compliance_manage_dashboards" model="ir.actions.act_window">
+            <field name="name">Areas &amp; Dashboards</field>
+            <field name="res_model">x_compliance_dashboard</field>
+            <field name="view_mode">list,form</field>
+            <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_compliance_dashboard_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_compliance_dashboard_settings_form')})]"/>
+            <field name="context">{'default_x_scope': 'area', 'default_x_target_score': 90.0, 'default_x_icon': 'fa-folder-open', 'default_x_sequence': 80, 'default_x_review_period': 'monthly'}</field>
+            <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Create a dashboard</p><p>An <b>area</b> groups controls (e.g. Treasury, HR, Quality): create it here, then pick it as Area on any control. A <b>custom</b> dashboard shows a hand-picked selection.</p></field>
+        </record>
+
+        <record id="action_compliance_dashboard_settings" model="ir.actions.server">
+            <field name="name">Dashboard Settings</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_manager'))]"/>
+            <field name="code">action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Settings: %s' % record.x_name,
+    'res_model': 'x_compliance_dashboard',
+    'res_id': record.id,
+    'views': [[env.ref('compliance_governance_dashboard.view_compliance_dashboard_settings_form').id, 'form']],
+    'target': 'new',
+}</field>
+        </record>
+
+        <!-- "As of date" dialog -->
+        <record id="view_compliance_view_pref_form" model="ir.ui.view">
+            <field name="name">x.compliance.view.pref.form</field>
+            <field name="model">x_compliance_view_pref</field>
+            <field name="arch" type="xml">
+                <form string="Show compliance as of a date">
+                    <p>Pick a past date to see the dashboards, control register, discrepancy lists, Excel export and report
+                        exactly as they were recorded that day. Leave empty (or press <b>Back to today</b>) for live figures.</p>
+                    <p class="text-muted">History is recorded automatically once a day from the day the module was installed.</p>
+                    <group>
+                        <field name="x_as_of_date" string="Show compliance as of" options="{'max_date': 'today'}"/>
+                    </group>
+                    <footer>
+                        <button name="%(action_cg_apply_date)d" type="action" string="Show" class="btn-primary"/>
+                        <button name="%(action_cg_apply_date)d" type="action" string="Back to today" class="btn-secondary" context="{'cg_clear': True}"/>
+                        <button special="cancel" string="Cancel" class="btn-secondary"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+
+        <!-- "Filters" dialog -->
+        <record id="view_compliance_view_pref_filters" model="ir.ui.view">
+            <field name="name">x.compliance.view.pref.filters</field>
+            <field name="model">x_compliance_view_pref</field>
+            <field name="priority">20</field>
+            <field name="arch" type="xml">
+                <form string="Filter the dashboards">
+                    <p>The dashboards always check the companies selected in the company switcher (top right). Narrow them down further
+                        here: every score, count, list, chart, Excel export and report follows these filters until you clear them.</p>
+                    <group>
+                        <group string="Documents">
+                            <field name="x_period"/>
+                            <field name="x_date_from" invisible="x_period != 'custom'" options="{'max_date': 'today'}"/>
+                            <field name="x_date_to" invisible="x_period != 'custom'"/>
+                            <field name="x_partner_id" options="{'no_create': True}"/>
+                            <field name="x_doc_user_id" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Controls">
+                            <field name="x_search" placeholder="e.g. stock, invoice, late"/>
+                            <field name="x_level_filter"/>
+                            <field name="x_owner_id" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">A document filter narrows the controls whose documents carry that information (for example a
+                        warehouse narrows stock, transfers, orders and manufacturing, not invoices). Master data and user checks are
+                        not narrowed by period, partner or warehouse.</p>
+                    <footer>
+                        <button name="%(action_cg_apply_filters)d" type="action" string="Apply" class="btn-primary"/>
+                        <button name="%(action_cg_apply_filters)d" type="action" string="Clear all" class="btn-secondary" context="{'cg_clear': True}"/>
+                        <button special="cancel" string="Cancel" class="btn-secondary"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- Live dashboard (one form view for every dashboard) -->
+
+        <record id="view_compliance_dashboard_form" model="ir.ui.view">
+            <field name="name">x.compliance.dashboard.live</field>
+            <field name="model">x_compliance_dashboard</field>
+            <field name="priority">1</field>
+            <field name="arch" type="xml">
+                <form string="Compliance Dashboard" create="0" delete="0" edit="0" duplicate="0" class="o_cg_form">
+                    <field name="x_scope" invisible="1"/>
+                    <field name="x_is_historic" invisible="1"/>
+                    <field name="x_ai_on" invisible="1"/>
+                    <div class="o_cg_toolbar">
+                        <button name="%(action_compliance_refresh)d" type="action" string="Refresh" icon="refresh" class="btn btn-primary"/>
+                        <button name="%(action_cg_back_today)d" type="action" string="Back to today" icon="history" class="btn btn-warning" invisible="not x_is_historic"/>
+                        <button name="%(action_cg_pick_filters)d" type="action" string="Filters" icon="filter_alt" icon_class="oi-filled" class="btn btn-light"/>
+                        <button name="%(action_cg_pick_date)d" type="action" string="As of date" icon="calendar_today" icon_class="oi-filled" class="btn btn-light"/>
+                        <button name="%(action_cg_export_excel)d" type="action" string="Export to Excel" icon="table_chart" class="btn btn-light"/>
+                        <button name="%(action_report_compliance_governance)d" type="action" string="Print report" icon="picture_as_pdf" class="btn btn-light"/>
+                        <button name="%(action_cg_advisor)d" type="action" string="Advisor" icon="lightbulb" class="btn btn-light"/>
+                        <button name="%(action_cg_ai_prepare)d" type="action" string="Suggest with AI" icon="wand_stars" class="btn btn-light" invisible="not x_ai_on"/>
+                        <button name="%(action_compliance_dashboard_settings)d" type="action" string="Settings" icon="settings" icon_class="oi-filled" class="btn btn-light" groups="compliance_governance_dashboard.group_compliance_manager"/>
+                    </div>
+                    <field name="x_dashboard_html" nolabel="1" readonly="1" class="o_cg_html"/>
+                    <div class="o_cg_register_title" invisible="x_scope != 'all'">Needs attention now <small>failing controls, highest risk first · 10 per page · click a row for details</small></div>
+                    <field name="x_attention_ids" nolabel="1" readonly="1" class="o_cg_attention" invisible="x_scope != 'all'">
+                        <list limit="10" create="0" delete="0">
+                            <field name="x_level" string="Risk" widget="badge" decoration-danger="x_level == 'critical'" decoration-warning="x_level == 'warning'" decoration-info="x_level == 'advisory'"/>
+                            <field name="x_name" string="Control"/>
+                            <field name="x_metric_label" string="What it checks" optional="show"/>
+                            <field name="x_category" string="Area"/>
+                            <field name="x_owner_id" string="Responsible" widget="many2one_avatar_user"/>
+                            <field name="x_count" string="Flagged"/>
+                            <field name="x_amount_label" string="Value at risk"/>
+                            <button name="%(action_compliance_drill)d" type="action" string="Open records" icon="arrow_forward" class="btn-link"/>
+                        </list>
+                    </field>
+                    <div class="o_cg_register_title" invisible="x_scope == 'all'">Controls on this dashboard <small>click a card to open the flagged records · failing first · 12 per page</small></div>
+                    <field name="x_card_ids" mode="kanban" nolabel="1" readonly="1" class="o_cg_cards" invisible="x_scope == 'all'">
+                        <kanban create="0" action="%(action_compliance_drill)d" type="action" limit="12">
+                            <field name="x_name"/>
+                            <field name="x_status"/>
+                            <field name="x_level"/>
+                            <field name="x_category"/>
+                            <field name="x_count"/>
+                            <field name="x_tolerance"/>
+                            <field name="x_amount"/>
+                            <field name="x_amount_label"/>
+                            <field name="x_message"/>
+                            <templates>
+                                <t t-name="card">
+                                    <div t-attf-class="cg-kcard cg-k-#{record.x_status.raw_value} cg-ks-#{record.x_level.raw_value}">
+                                        <div class="cg-k-top">
+                                            <span t-attf-class="cg-k-sev cg-sev-#{record.x_level.raw_value}"><field name="x_level"/> risk</span>
+                                            <span t-if="record.x_status.raw_value == 'fail'" class="cg-k-status cg-k-status-fail"><i class="oi oi-filled" data-icon="cancel" title="Failing"/> Needs action</span>
+                                            <span t-elif="record.x_status.raw_value == 'pass'" class="cg-k-status cg-k-status-pass"><i class="oi oi-filled" data-icon="check_circle" title="OK"/> OK</span>
+                                            <span t-else="" class="cg-k-status cg-k-status-na"><i class="oi oi-filled" data-icon="remove_circle" title="Not checked"/> Not checked</span>
+                                        </div>
+                                        <div class="cg-k-name"><field name="x_name"/></div>
+                                        <div class="cg-k-rule"><field name="x_metric_label"/></div>
+                                        <div t-if="record.x_status.raw_value != 'na'" class="cg-k-metrics">
+                                            <div><span class="cg-k-num"><field name="x_count"/></span><span class="cg-k-unit">flagged <t t-if="record.x_tolerance.raw_value">(allowed <t t-out="record.x_tolerance.raw_value"/>)</t></span></div>
+                                            <div t-if="record.x_amount.raw_value" class="cg-k-amt"><field name="x_amount_label"/></div>
+                                        </div>
+                                        <div t-else="" class="cg-k-msg"><field name="x_message"/></div>
+                                        <div class="cg-k-foot">
+                                            <field name="x_owner_id" widget="many2one_avatar_user"/>
+                                            <span class="cg-k-ref">Open records <i class="oi" data-icon="arrow_forward" title="Open"/></span>
+                                        </div>
+                                    </div>
+                                </t>
+                            </templates>
+                        </kanban>
+                    </field>
+                </form>
+            </field>
+        </record>
+
+        <!-- One window action per dashboard (also used by the tab bar links) -->
+        <record id="action_dashboard_all" model="ir.actions.act_window">
+            <field name="name">Executive Overview</field>
+            <field name="path">compliance-dashboard</field>
+            <field name="res_model">x_compliance_dashboard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_compliance_dashboard_form"/>
+            <field name="res_id" ref="record_compliance_dashboard_master"/>
+        </record>
+        <record id="action_dashboard_inventory" model="ir.actions.act_window">
+            <field name="name">Inventory &amp; Valuation</field>
+            <field name="res_model">x_compliance_dashboard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_compliance_dashboard_form"/>
+            <field name="res_id" ref="record_compliance_dashboard_inventory"/>
+        </record>
+        <record id="action_dashboard_sales" model="ir.actions.act_window">
+            <field name="name">Sales &amp; Revenue</field>
+            <field name="res_model">x_compliance_dashboard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_compliance_dashboard_form"/>
+            <field name="res_id" ref="record_compliance_dashboard_sales"/>
+        </record>
+        <record id="action_dashboard_purchasing" model="ir.actions.act_window">
+            <field name="name">Procurement &amp; Accruals</field>
+            <field name="res_model">x_compliance_dashboard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_compliance_dashboard_form"/>
+            <field name="res_id" ref="record_compliance_dashboard_purchase"/>
+        </record>
+        <record id="action_dashboard_finance" model="ir.actions.act_window">
+            <field name="name">Finance &amp; Ledgers</field>
+            <field name="res_model">x_compliance_dashboard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_compliance_dashboard_form"/>
+            <field name="res_id" ref="record_compliance_dashboard_accounting"/>
+        </record>
+        <record id="action_dashboard_master" model="ir.actions.act_window">
+            <field name="name">Master Data</field>
+            <field name="res_model">x_compliance_dashboard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_compliance_dashboard_form"/>
+            <field name="res_id" ref="record_compliance_dashboard_master_data"/>
+        </record>
+        <record id="action_dashboard_access" model="ir.actions.act_window">
+            <field name="name">Access &amp; SoD</field>
+            <field name="res_model">x_compliance_dashboard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_compliance_dashboard_form"/>
+            <field name="res_id" ref="record_compliance_dashboard_access"/>
+        </record>
+    </data>
+</odoo>

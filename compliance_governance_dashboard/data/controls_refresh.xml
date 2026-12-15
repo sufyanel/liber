@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- refresh rule wiring of existing controls (keeps threshold, tolerance, severity, owner, enabled) -->
+<odoo>
+    <data>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_inv_neg_stock')], {'x_code': 'INV_NEG_STOCK', 'x_category': 'inventory', 'x_model': 'stock.quant', 'x_list_view': 'compliance_governance_dashboard.cg_list_quant', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_inv_zero_cost')], {'x_code': 'INV_ZERO_COST', 'x_category': 'inventory', 'x_model': 'stock.quant', 'x_list_view': 'compliance_governance_dashboard.cg_list_quant', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_inv_late_transfers')], {'x_code': 'INV_LATE_TRANSFERS', 'x_category': 'inventory', 'x_model': 'stock.picking', 'x_list_view': 'compliance_governance_dashboard.cg_list_picking', 'x_threshold_label': 'Grace period (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_inv_scrap')], {'x_code': 'INV_SCRAP', 'x_category': 'inventory', 'x_model': 'stock.move', 'x_list_view': 'compliance_governance_dashboard.cg_list_scrap', 'x_threshold_label': 'Look-back period (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_inv_pending_count')], {'x_code': 'INV_PENDING_COUNT', 'x_category': 'inventory', 'x_model': 'stock.quant', 'x_list_view': 'compliance_governance_dashboard.cg_list_quant', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_inv_count_overdue')], {'x_code': 'INV_COUNT_OVERDUE', 'x_category': 'inventory', 'x_model': 'stock.quant', 'x_list_view': 'compliance_governance_dashboard.cg_list_quant', 'x_threshold_label': 'Grace period (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_mrp_late_mo')], {'x_code': 'MRP_LATE_MO', 'x_category': 'manufacturing', 'x_model': 'mrp.production', 'x_list_view': 'compliance_governance_dashboard.cg_list_production', 'x_threshold_label': 'Grace period (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_mrp_cost_variance')], {'x_code': 'MRP_COST_VARIANCE', 'x_category': 'manufacturing', 'x_model': 'mrp.production', 'x_list_view': 'compliance_governance_dashboard.cg_list_production', 'x_threshold_label': 'Allowed difference (%)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_mrp_oee')], {'x_code': 'MRP_OEE_TARGET', 'x_category': 'manufacturing', 'x_model': 'mrp.workcenter', 'x_list_view': 'compliance_governance_dashboard.cg_list_workcenter', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_sal_unbilled')], {'x_code': 'SAL_UNBILLED', 'x_category': 'sales', 'x_model': 'sale.order.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_sale_line', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_sal_zero_price')], {'x_code': 'SAL_ZERO_PRICE', 'x_category': 'sales', 'x_model': 'sale.order.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_sale_line', 'x_threshold_label': '', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_sal_discount')], {'x_code': 'SAL_DISCOUNT', 'x_category': 'sales', 'x_model': 'sale.order.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_sale_line', 'x_threshold_label': 'Maximum discount (%)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_sal_no_vat')], {'x_code': 'SAL_NO_VAT', 'x_category': 'sales', 'x_model': 'sale.order', 'x_list_view': 'compliance_governance_dashboard.cg_list_sale_order', 'x_threshold_label': '', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_sal_stale_quotes')], {'x_code': 'SAL_STALE_QUOTES', 'x_category': 'sales', 'x_model': 'sale.order', 'x_list_view': 'compliance_governance_dashboard.cg_list_sale_order', 'x_threshold_label': 'Older than (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_sal_below_cost')], {'x_code': 'SAL_BELOW_COST', 'x_category': 'sales', 'x_model': 'sale.order.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_sale_line', 'x_threshold_label': 'Look-back period (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_sal_invoiced_not_delivered')], {'x_code': 'SAL_INVOICED_NOT_DELIVERED', 'x_category': 'sales', 'x_model': 'sale.order.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_sale_line', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_pur_grni')], {'x_code': 'PUR_GRNI', 'x_category': 'purchasing', 'x_model': 'purchase.order.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_purchase_line', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_pur_zero_cost')], {'x_code': 'PUR_ZERO_COST', 'x_category': 'purchasing', 'x_model': 'purchase.order.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_purchase_line', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_pur_late_receipt')], {'x_code': 'PUR_LATE_RECEIPT', 'x_category': 'purchasing', 'x_model': 'purchase.order', 'x_list_view': 'compliance_governance_dashboard.cg_list_purchase_order', 'x_threshold_label': 'Grace period (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_pur_billed_not_received')], {'x_code': 'PUR_BILLED_NOT_RECEIVED', 'x_category': 'purchasing', 'x_model': 'purchase.order.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_purchase_line', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_pur_stale_rfq')], {'x_code': 'PUR_STALE_RFQ', 'x_category': 'purchasing', 'x_model': 'purchase.order', 'x_list_view': 'compliance_governance_dashboard.cg_list_purchase_order', 'x_threshold_label': 'Older than (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_ar_overdue')], {'x_code': 'FIN_AR_OVERDUE', 'x_category': 'finance', 'x_model': 'account.move.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_move_line', 'x_threshold_label': 'Grace period (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_ap_overdue')], {'x_code': 'FIN_AP_OVERDUE', 'x_category': 'finance', 'x_model': 'account.move.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_move_line', 'x_threshold_label': 'Grace period (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_draft_inv')], {'x_code': 'FIN_DRAFT_INV', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'account.view_out_invoice_tree', 'x_threshold_label': 'Older than (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_draft_bill')], {'x_code': 'FIN_DRAFT_BILL', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'account.view_in_invoice_bill_tree', 'x_threshold_label': 'Older than (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_open_credit_notes')], {'x_code': 'FIN_OPEN_CREDIT_NOTES', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'account.view_out_invoice_tree', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_dup_bills')], {'x_code': 'FIN_DUP_BILLS', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'account.view_in_invoice_bill_tree', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_non_po_bills')], {'x_code': 'FIN_NON_PO_BILLS', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'account.view_in_invoice_bill_tree', 'x_threshold_label': 'Untaxed amount above', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_future_entries')], {'x_code': 'FIN_FUTURE_ENTRIES', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'account.view_move_tree', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_unreconciled_bank')], {'x_code': 'FIN_UNRECONCILED_BANK', 'x_category': 'finance', 'x_model': 'account.bank.statement.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_bank_line', 'x_threshold_label': 'Older than (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_lock_date')], {'x_code': 'FIN_LOCK_DATE', 'x_category': 'finance', 'x_model': 'res.company', 'x_list_view': 'compliance_governance_dashboard.cg_list_company', 'x_threshold_label': 'Max days since lock date', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_fin_credit_limit')], {'x_code': 'FIN_CREDIT_LIMIT', 'x_category': 'finance', 'x_model': 'res.partner', 'x_list_view': 'compliance_governance_dashboard.cg_list_partner', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_md_no_vat')], {'x_code': 'MD_NO_VAT', 'x_category': 'master', 'x_model': 'res.partner', 'x_list_view': 'compliance_governance_dashboard.cg_list_partner', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_md_no_sku')], {'x_code': 'MD_NO_SKU', 'x_category': 'master', 'x_model': 'product.product', 'x_list_view': 'compliance_governance_dashboard.cg_list_product', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_md_no_cost')], {'x_code': 'MD_NO_COST', 'x_category': 'master', 'x_model': 'product.product', 'x_list_view': 'compliance_governance_dashboard.cg_list_product', 'x_threshold_label': '', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_md_no_contact')], {'x_code': 'MD_NO_CONTACT', 'x_category': 'master', 'x_model': 'res.partner', 'x_list_view': 'compliance_governance_dashboard.cg_list_partner', 'x_threshold_label': '', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_md_dup_vat')], {'x_code': 'MD_DUP_VAT', 'x_category': 'master', 'x_model': 'res.partner', 'x_list_view': 'compliance_governance_dashboard.cg_list_partner', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_md_shared_bank')], {'x_code': 'MD_SHARED_BANK', 'x_category': 'master', 'x_model': 'res.partner.bank', 'x_list_view': 'compliance_governance_dashboard.cg_list_partner_bank', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_md_price_below_cost')], {'x_code': 'MD_PRICE_BELOW_COST', 'x_category': 'master', 'x_model': 'product.product', 'x_list_view': 'compliance_governance_dashboard.cg_list_product', 'x_threshold_label': '', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_md_no_barcode')], {'x_code': 'MD_NO_BARCODE', 'x_category': 'master', 'x_model': 'product.product', 'x_list_view': 'compliance_governance_dashboard.cg_list_product', 'x_threshold_label': '', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_acc_admins')], {'x_code': 'ACC_ADMINS', 'x_category': 'access', 'x_model': 'res.users', 'x_list_view': 'compliance_governance_dashboard.cg_list_users', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_acc_sod_p2p')], {'x_code': 'ACC_SOD_P2P', 'x_category': 'access', 'x_model': 'res.users', 'x_list_view': 'compliance_governance_dashboard.cg_list_users', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_acc_sod_o2c')], {'x_code': 'ACC_SOD_O2C', 'x_category': 'access', 'x_model': 'res.users', 'x_list_view': 'compliance_governance_dashboard.cg_list_users', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_acc_dormant')], {'x_code': 'ACC_DORMANT', 'x_category': 'access', 'x_model': 'res.users', 'x_list_view': 'compliance_governance_dashboard.cg_list_users', 'x_threshold_label': 'Inactive for (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_acc_no_2fa')], {'x_code': 'ACC_NO_2FA', 'x_category': 'access', 'x_model': 'res.users', 'x_list_view': 'compliance_governance_dashboard.cg_list_users', 'x_threshold_label': '', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_round_bills')], {'x_code': 'LIB_ROUND_BILLS', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'compliance_governance_dashboard.cg_list_move', 'x_threshold_label': 'Minimum bill total', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_weekend_posting')], {'x_code': 'LIB_WEEKEND_POSTING', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'account.view_move_tree', 'x_threshold_label': 'Look-back period (days)', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_large_manual_je')], {'x_code': 'LIB_LARGE_MANUAL_JE', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'account.view_move_tree', 'x_threshold_label': 'Minimum amount', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_large_credit_notes')], {'x_code': 'LIB_LARGE_CREDIT_NOTES', 'x_category': 'sales', 'x_model': 'account.move', 'x_list_view': 'account.view_out_invoice_tree', 'x_threshold_label': 'Minimum untaxed amount', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_price_variance')], {'x_code': 'LIB_PRICE_VARIANCE', 'x_category': 'purchasing', 'x_model': 'account.move.line', 'x_list_view': 'compliance_governance_dashboard.cg_list_move_line', 'x_threshold_label': 'Allowed difference (%)', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_new_bank_accounts')], {'x_code': 'LIB_NEW_BANK_ACCOUNTS', 'x_category': 'master', 'x_model': 'res.partner.bank', 'x_list_view': '', 'x_threshold_label': 'Changed in the last (days)', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_vendor_no_bank')], {'x_code': 'LIB_VENDOR_NO_BANK', 'x_category': 'master', 'x_model': 'res.partner', 'x_list_view': '', 'x_threshold_label': '', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_so_no_terms')], {'x_code': 'LIB_SO_NO_TERMS', 'x_category': 'sales', 'x_model': 'sale.order', 'x_list_view': '', 'x_threshold_label': '', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_slow_moving')], {'x_code': 'INV_SLOW_MOVING', 'x_category': 'inventory', 'x_model': 'stock.quant', 'x_list_view': 'compliance_governance_dashboard.cg_list_quant', 'x_threshold_label': 'No movement for (days)', 'x_library': False, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_expired_lots')], {'x_code': 'LIB_EXPIRED_LOTS', 'x_category': 'inventory', 'x_model': 'stock.quant', 'x_list_view': 'compliance_governance_dashboard.cg_list_quant', 'x_threshold_label': '', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_backdated_entries')], {'x_code': 'LIB_BACKDATED_ENTRIES', 'x_category': 'finance', 'x_model': 'account.move', 'x_list_view': 'account.view_move_tree', 'x_threshold_label': 'Days between entry and accounting date', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <function model="x_compliance_audit_card" name="write" eval="[[ref('control_lib_po_approval')], {'x_code': 'LIB_PO_APPROVAL', 'x_category': 'purchasing', 'x_model': 'purchase.order', 'x_list_view': 'compliance_governance_dashboard.cg_list_purchase_order', 'x_threshold_label': 'Amount needing approval', 'x_library': True, 'x_rule_type': 'standard'}]"/>
+        <record id="action_upgrade_fill_controls" model="ir.actions.server">
+            <field name="name">Compliance: complete control settings (upgrade helper)</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[FILL = {'control_inv_neg_stock': ('record_compliance_dashboard_inventory', ['fw_internal_control', 'fw_ifrs']), 'control_inv_zero_cost': ('record_compliance_dashboard_inventory', ['fw_ifrs']), 'control_inv_late_transfers': ('record_compliance_dashboard_inventory', ['fw_policy']), 'control_inv_scrap': ('record_compliance_dashboard_inventory', ['fw_policy']), 'control_inv_pending_count': ('record_compliance_dashboard_inventory', ['fw_internal_control']), 'control_inv_count_overdue': ('record_compliance_dashboard_inventory', ['fw_policy']), 'control_sal_unbilled': ('record_compliance_dashboard_sales', ['fw_ifrs']), 'control_sal_zero_price': ('record_compliance_dashboard_sales', ['fw_policy']), 'control_sal_discount': ('record_compliance_dashboard_sales', ['fw_internal_control']), 'control_sal_no_vat': ('record_compliance_dashboard_sales', ['fw_tax']), 'control_sal_stale_quotes': ('record_compliance_dashboard_sales', ['fw_policy']), 'control_sal_below_cost': ('record_compliance_dashboard_sales', ['fw_policy']), 'control_sal_invoiced_not_delivered': ('record_compliance_dashboard_sales', ['fw_internal_control', 'fw_ifrs']), 'control_pur_grni': ('record_compliance_dashboard_purchase', ['fw_ifrs']), 'control_pur_zero_cost': ('record_compliance_dashboard_purchase', ['fw_ifrs']), 'control_pur_late_receipt': ('record_compliance_dashboard_purchase', ['fw_policy']), 'control_pur_billed_not_received': ('record_compliance_dashboard_purchase', ['fw_fraud']), 'control_pur_stale_rfq': ('record_compliance_dashboard_purchase', ['fw_internal_control']), 'control_fin_ar_overdue': ('record_compliance_dashboard_accounting', ['fw_ifrs']), 'control_fin_ap_overdue': ('record_compliance_dashboard_accounting', ['fw_policy']), 'control_fin_draft_inv': ('record_compliance_dashboard_accounting', ['fw_ifrs']), 'control_fin_draft_bill': ('record_compliance_dashboard_accounting', ['fw_ifrs']), 'control_fin_open_credit_notes': ('record_compliance_dashboard_accounting', ['fw_policy']), 'control_fin_dup_bills': ('record_compliance_dashboard_accounting', ['fw_fraud']), 'control_fin_non_po_bills': ('record_compliance_dashboard_accounting', ['fw_policy']), 'control_fin_future_entries': ('record_compliance_dashboard_accounting', ['fw_internal_control']), 'control_fin_unreconciled_bank': ('record_compliance_dashboard_accounting', ['fw_policy']), 'control_fin_lock_date': ('record_compliance_dashboard_accounting', ['fw_internal_control']), 'control_fin_credit_limit': ('record_compliance_dashboard_accounting', ['fw_policy']), 'control_md_no_vat': ('record_compliance_dashboard_master_data', ['fw_tax', 'fw_data']), 'control_md_no_sku': ('record_compliance_dashboard_master_data', ['fw_data']), 'control_md_no_cost': ('record_compliance_dashboard_master_data', ['fw_ifrs', 'fw_data']), 'control_md_no_contact': ('record_compliance_dashboard_master_data', ['fw_data']), 'control_md_dup_vat': ('record_compliance_dashboard_master_data', ['fw_fraud', 'fw_tax']), 'control_md_shared_bank': ('record_compliance_dashboard_master_data', ['fw_fraud', 'fw_data']), 'control_md_price_below_cost': ('record_compliance_dashboard_master_data', ['fw_data']), 'control_md_no_barcode': ('record_compliance_dashboard_master_data', ['fw_data']), 'control_acc_admins': ('record_compliance_dashboard_access', ['fw_internal_control', 'fw_access']), 'control_acc_sod_p2p': ('record_compliance_dashboard_access', ['fw_internal_control', 'fw_access']), 'control_acc_sod_o2c': ('record_compliance_dashboard_access', ['fw_internal_control', 'fw_access']), 'control_acc_dormant': ('record_compliance_dashboard_access', ['fw_access']), 'control_acc_no_2fa': ('record_compliance_dashboard_access', ['fw_access']), 'control_lib_round_bills': ('record_compliance_dashboard_accounting', ['fw_fraud']), 'control_lib_weekend_posting': ('record_compliance_dashboard_accounting', ['fw_policy']), 'control_lib_large_manual_je': ('record_compliance_dashboard_accounting', ['fw_internal_control']), 'control_lib_large_credit_notes': ('record_compliance_dashboard_sales', ['fw_ifrs']), 'control_lib_price_variance': ('record_compliance_dashboard_purchase', ['fw_fraud']), 'control_lib_new_bank_accounts': ('record_compliance_dashboard_master_data', ['fw_fraud', 'fw_data']), 'control_lib_vendor_no_bank': ('record_compliance_dashboard_master_data', ['fw_fraud', 'fw_data']), 'control_lib_so_no_terms': ('record_compliance_dashboard_sales', ['fw_policy']), 'control_lib_slow_moving': ('record_compliance_dashboard_inventory', ['fw_ifrs']), 'control_lib_expired_lots': ('record_compliance_dashboard_inventory', ['fw_policy']), 'control_lib_backdated_entries': ('record_compliance_dashboard_accounting', ['fw_internal_control']), 'control_lib_po_approval': ('record_compliance_dashboard_purchase', ['fw_internal_control'])}
+for xid in FILL:
+    card = env.ref('compliance_governance_dashboard.' + xid, raise_if_not_found=False)
+    if not card:
+        continue
+    vals = {}
+    if not card.x_dashboard_id:
+        vals['x_dashboard_id'] = env.ref('compliance_governance_dashboard.' + FILL[xid][0]).id
+    if not card.x_framework_ids:
+        vals['x_framework_ids'] = [(6, 0, [env.ref('compliance_governance_dashboard.' + f).id for f in FILL[xid][1]])]
+    if not card.x_qty_basis:
+        vals['x_qty_basis'] = 'on_hand'
+    if vals:
+        card.write(vals)
+]]></field>
+        </record>
+        <function model="ir.actions.server" name="run" eval="[ref('action_upgrade_fill_controls')]"/>
+        <record id="action_cg_apply_requirements" model="ir.actions.server">
+            <field name="name">Compliance: required apps of the standard areas and controls</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[MOD = 'compliance_governance_dashboard'
+REQ = dict([
+            ('ACC_ADMINS', ''),
+            ('ACC_DORMANT', ''),
+            ('ACC_NO_2FA', 'auth_totp'),
+            ('ACC_SOD_O2C', 'account,sale'),
+            ('ACC_SOD_P2P', 'account,purchase'),
+            ('FIN_AP_OVERDUE', 'account'),
+            ('FIN_AR_OVERDUE', 'account'),
+            ('FIN_CREDIT_LIMIT', 'account'),
+            ('FIN_DRAFT_BILL', 'account'),
+            ('FIN_DRAFT_INV', 'account'),
+            ('FIN_DUP_BILLS', 'account'),
+            ('FIN_FUTURE_ENTRIES', 'account'),
+            ('FIN_LOCK_DATE', 'account'),
+            ('FIN_NON_PO_BILLS', 'account,purchase'),
+            ('FIN_OPEN_CREDIT_NOTES', 'account'),
+            ('FIN_UNRECONCILED_BANK', 'account'),
+            ('INV_COUNT_OVERDUE', 'stock'),
+            ('INV_LATE_TRANSFERS', 'stock'),
+            ('INV_NEG_STOCK', 'stock'),
+            ('INV_PENDING_COUNT', 'stock'),
+            ('INV_SCRAP', 'stock'),
+            ('INV_ZERO_COST', 'stock'),
+            ('LIB_BACKDATED_ENTRIES', 'account'),
+            ('LIB_EXPIRED_LOTS', 'stock'),
+            ('LIB_LARGE_CREDIT_NOTES', 'account'),
+            ('LIB_LARGE_MANUAL_JE', 'account'),
+            ('LIB_NEW_BANK_ACCOUNTS', ''),
+            ('LIB_PO_APPROVAL', 'purchase'),
+            ('LIB_PRICE_VARIANCE', 'account,purchase'),
+            ('LIB_ROUND_BILLS', 'account'),
+            ('INV_SLOW_MOVING', 'stock'),
+            ('LIB_SLOW_MOVING', 'stock'),
+            ('MRP_COST_VARIANCE', 'mrp'),
+            ('MRP_LATE_MO', 'mrp'),
+            ('MRP_OEE_TARGET', 'mrp'),
+            ('LIB_SO_NO_TERMS', 'sale'),
+            ('LIB_VENDOR_NO_BANK', 'account'),
+            ('LIB_WEEKEND_POSTING', 'account'),
+            ('MD_DUP_VAT', ''),
+            ('MD_NO_BARCODE', 'stock'),
+            ('MD_NO_CONTACT', 'account'),
+            ('MD_NO_COST', 'stock'),
+            ('MD_NO_SKU', 'product'),
+            ('MD_NO_VAT', 'account'),
+            ('MD_PRICE_BELOW_COST', 'product'),
+            ('MD_SHARED_BANK', ''),
+            ('PUR_BILLED_NOT_RECEIVED', 'purchase'),
+            ('PUR_GRNI', 'purchase'),
+            ('PUR_LATE_RECEIPT', 'purchase_stock'),
+            ('PUR_STALE_RFQ', 'purchase'),
+            ('PUR_ZERO_COST', 'purchase'),
+            ('SAL_BELOW_COST', 'sale'),
+            ('SAL_DISCOUNT', 'sale'),
+            ('SAL_INVOICED_NOT_DELIVERED', 'sale'),
+            ('SAL_NO_VAT', 'sale'),
+            ('SAL_STALE_QUOTES', 'sale'),
+            ('SAL_UNBILLED', 'sale'),
+            ('SAL_ZERO_PRICE', 'sale'),
+])
+AREAS = {'record_compliance_dashboard_inventory': 'stock', 'record_compliance_dashboard_manufacturing': 'mrp', 'record_compliance_dashboard_sales': 'sale', 'record_compliance_dashboard_purchase': 'purchase', 'record_compliance_dashboard_accounting': 'account'}
+for card in env['x_compliance_audit_card'].sudo().with_context(active_test=False).search([('x_code', 'in', list(REQ))]):
+    if not card.x_requires and REQ[card.x_code]:
+        card.write({'x_requires': REQ[card.x_code]})
+for xid, req in AREAS.items():
+    area = env.ref(MOD + '.' + xid, raise_if_not_found=False)
+    if area and not area.sudo().x_requires:
+        area.sudo().write({'x_requires': req})
+]]></field>
+        </record>
+        <function model="ir.actions.server" name="run" eval="[ref('action_cg_apply_requirements')]"/>
+    </data>
+</odoo>

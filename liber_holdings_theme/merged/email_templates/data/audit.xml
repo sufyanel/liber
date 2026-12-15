@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Settings > Technical > Server Actions > "Liber: email template audit" > Run. Read only. Run after every template
+         change and before every module upgrade (Dale's standing audit, handoff section 7). -->
+    <record id="action_email_template_audit" model="ir.actions.server">
+        <field name="name">Liber: email template audit</field>
+        <field name="model_id" ref="mail.model_mail_template"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+Template = env['mail.template'].sudo().with_context(active_test=False)
+
+
+def literal_tag(body):
+    # {{ }} inside a t-attf-* attribute is legitimate QWeb (Odoo's own Calendar and Signup templates use it);
+    # anything left once those attributes are removed is emitted verbatim to the customer
+    text = body or ''
+    while 't-attf-' in text:
+        start = text.index('t-attf-')
+        quote = text.find('"', start)
+        end = text.find('"', quote + 1) if quote >= 0 else -1
+        if quote < 0 or end < 0:
+            break
+        text = text[:start] + text[end + 1:]
+    return '{{object.' in text
+
+
+bad_templates = Template.browse()
+for candidate in Template.search([('body_html', 'like', '{{object.')]):
+    if literal_tag(candidate.body_html):
+        bad_templates = bad_templates + candidate
+bad_mails = env['mail.mail'].sudo().search([('body_html', 'like', '{{object.'), ('state', 'in', ['outgoing', 'exception'])])
+details = []
+for mail in bad_mails[:10]:
+    details.append('%s "%s" %s %s/%s created %s' % (mail.id, (mail.subject or '')[:50], mail.state, mail.model or '-', mail.res_id or '-', mail.create_date))
+owned = env['ir.model.data'].sudo().search([('module', '=', 'liber_holdings_theme'), ('model', '=', 'mail.template')])
+no_sender = Template.browse(owned.mapped('res_id')).exists().filtered(lambda t: not t.email_from)
+no_recipient = Template.browse(owned.mapped('res_id')).exists().filtered(lambda t: not t.partner_to and not t.email_to)
+lines = [
+    'Templates that will emit a literal tag (must be 0): %s %s' % (len(bad_templates), bad_templates.ids),
+    'Unsent mails carrying a literal tag (investigate): %s %s' % (len(bad_mails), '; '.join(details) or '[]'),
+    'AR templates owned by this module: %s' % len(owned),
+    'AR templates without a sender: %s %s' % (len(no_sender), no_sender.ids),
+    'AR templates without a pinned recipient (partner_to / email_to, decision pending): %s' % len(no_recipient),
+]
+action = {'type': 'ir.actions.client', 'tag': 'display_notification',
+          'params': {'title': 'Email template audit', 'message': ' | '.join(lines), 'sticky': True,
+                     'type': 'success' if not bad_templates and not bad_mails else 'warning'}}
+]]></field>
+    </record>
+</odoo>

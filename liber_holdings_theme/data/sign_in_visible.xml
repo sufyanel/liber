@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- "Sign in" in the header is a Website Builder option (portal.user_sign_in, switched per website). When it is
+         off on a shop website, visitors cannot sign in there and customers never reach their account menu.
+         This switches it back on for the shop websites (RBC, Tooling Components, Globe); the Liber Holdings and
+         Liber Industrial websites are left as they are (use the menu action to switch any site on). -->
+    <record id="action_sign_in_visible" model="ir.actions.server">
+        <field name="name">Liber: show Sign in on the shop websites</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+View = env['ir.ui.view'].sudo().with_context(active_test=False)
+generic = env.ref('portal.user_sign_in', raise_if_not_found=False)
+done = []
+everywhere = env.context.get('liber_all_sites')
+for site in env['website'].sudo().search([]):
+    shop_site = any(f in site._fields and site[f] for f in ('x_rbc_theme_active', 'x_tc_theme_active', 'x_globe_theme_active'))
+    if not (shop_site or everywhere):
+        continue
+    copy = View.search([('key', '=', 'portal.user_sign_in'), ('website_id', '=', site.id)], limit=1)
+    if copy and not copy.active:
+        copy.write({'active': True})
+        done.append(site.name)
+    elif not copy and generic and not generic.active:
+        View.create({'name': generic.name, 'key': generic.key, 'type': 'qweb', 'mode': 'extension', 'inherit_id': generic.inherit_id.id,
+                     'website_id': site.id, 'arch_db': generic.arch_db, 'active': True, 'priority': generic.priority})
+        done.append(site.name)
+if done:
+    _logger.info('Liber: Sign in switched back on for ' + ', '.join(done))
+action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {'title': 'Sign in', 'sticky': True,
+          'type': 'success' if done else 'info', 'message': ('Sign in now shown on: ' + ', '.join(done)) if done else 'Sign in was already shown on the shop websites.'}}
+]]></field>
+    </record>
+    <record id="action_sign_in_visible_all" model="ir.actions.server">
+        <field name="name">Liber: show Sign in on every website</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('liber_holdings_theme.action_sign_in_visible').with_context(liber_all_sites=True).run()</field>
+    </record>
+    <menuitem id="menu_sign_in_visible_all" name="Liber: show Sign in on every website" parent="menu_liber_tools"
+              action="action_sign_in_visible_all" sequence="106" groups="base.group_system"/>
+</odoo>

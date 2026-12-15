@@ -53,13 +53,10 @@ class ThresholdReportAccountMapping(models.Model):
         check_company=True,
     )
 
-    _sql_constraints = [
-        (
-            "company_row_key_uniq",
-            "UNIQUE(company_id, row_key)",
-            "Each row type can only have one mapping per company.",
-        ),
-    ]
+    _company_row_key_uniq = models.Constraint(
+        'UNIQUE(company_id, row_key)',
+        'Each row type can only have one mapping per company.',
+    )
 
     @api.onchange("row_key")
     def _onchange_row_key_default_balance_change(self):
@@ -102,13 +99,10 @@ class ThresholdReportAccountMappingLine(models.Model):
         digits=(16, 2),
     )
 
-    _sql_constraints = [
-        (
-            "mapping_account_uniq",
-            "UNIQUE(mapping_id, account_id)",
-            "An account can only appear once per mapping row.",
-        ),
-    ]
+    _mapping_account_uniq = models.Constraint(
+        'UNIQUE(mapping_id, account_id)',
+        'An account can only appear once per mapping row.',
+    )
 
     @api.constrains("percentage")
     def _check_percentage(self):

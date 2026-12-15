@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tiers -->
+    <record id="view_tier_tree" model="ir.ui.view">
+        <field name="name">x_pricelist_tier.tree</field>
+        <field name="model">x_pricelist_tier</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="x_sequence" widget="handle"/>
+                <field name="x_name"/>
+                <field name="x_code"/>
+                <field name="x_margin"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_tiers" model="ir.actions.act_window">
+        <field name="name">Pricelist Tiers</field>
+        <field name="res_model">x_pricelist_tier</field>
+        <field name="view_mode">list</field>
+    </record>
+    <menuitem id="menu_tiers" name="Pricelist Tiers" parent="sale.menu_sale_config" action="action_tiers" sequence="60"/>
+
+    <!-- Contacts -->
+    <record id="view_partner_tier" model="ir.ui.view">
+        <field name="name">res.partner.form.pricelist.tier</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="x_tier_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Pricelist form: button, cost settings, cost columns -->
+    <record id="view_pricelist_vendor_cost" model="ir.ui.view">
+        <field name="name">product.pricelist.form.vendor.cost</field>
+        <field name="model">product.pricelist</field>
+        <field name="inherit_id" ref="product.product_pricelist_view"/>
+        <field name="active" eval="True"/><!-- switched off by the Odoo 20 upgrade (old fixed_price anchor); fixed -->
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header>
+                    <button name="%(liber_holdings_theme.action_sync_vendor_prices)d" type="action" string="Sync Vendor Prices" class="btn-primary"
+                            help="Update vendor costs (vendor price list, then latest posted vendor bill, then average cost) and apply the gross margin."/>
+                </header>
+            </xpath>
+            <xpath expr="//field[@name='company_id']" position="after">
+                <field name="x_is_cost_pricelist"/>
+                <field name="x_cost_rule" invisible="not x_is_cost_pricelist"/>
+                <field name="x_cost_pricelist_id" invisible="x_is_cost_pricelist" domain="[('x_is_cost_pricelist', '=', True)]"/>
+                <field name="x_tier_id" invisible="x_is_cost_pricelist"/>
+                <field name="x_margin" invisible="x_is_cost_pricelist"/>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='price']" position="after">
+                <field name="x_cost_source" optional="show"/>
+                <field name="x_cost_vendor_id" optional="show"/>
+                <field name="x_gross_margin" optional="show" column_invisible="parent.x_is_cost_pricelist"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_pricelist_item_form_margin" model="ir.ui.view">
+        <field name="name">product.pricelist.item.form.margin</field>
+        <field name="model">product.pricelist.item</field>
+        <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='compute_price']" position="after">
+                <field name="x_gross_margin"/>
+                <field name="x_cost_source"/>
+                <field name="x_cost_vendor_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Vendor price list lines: Preferred Vendor -->
+    <record id="view_supplierinfo_tree_preferred" model="ir.ui.view">
+        <field name="name">product.supplierinfo.tree.preferred</field>
+        <field name="model">product.supplierinfo</field>
+        <field name="inherit_id" ref="product.product_supplierinfo_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="x_preferred" widget="boolean_toggle" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_supplierinfo_form_preferred" model="ir.ui.view">
+        <field name="name">product.supplierinfo.form.preferred</field>
+        <field name="model">product.supplierinfo</field>
+        <field name="inherit_id" ref="product.product_supplierinfo_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="x_preferred"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Variant form: Variant Sales Description (requested by Dale, 7 and 9 Oct 2026) -->
+    <record id="product_product_form_variant_description" model="ir.ui.view">
+        <field name="name">Liber: Variant Sales Description</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Variant Sales Description">
+                    <field name="x_variant_description" nolabel="1" colspan="2"
+                           placeholder="Brand-specific text for this variant. Printed on the delivery slip and shown on the website under the Sales Description."/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Product form: "Published" next to the optional products (Studio) -->
+    <record id="product_template_form" model="ir.ui.view">
+        <field name="name">Liber: product form (published)</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="priority">160</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='optional_product_ids']" position="after">
+                <field name="website_published"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- The plain "SEO Description" text field added by liber_website_customizations is retired (Dale, 9 Oct
+         2026): it stays in the database but is hidden on the product form. -->
+    <record id="product_template_form_hide_seo" model="ir.ui.view">
+        <field name="name">Liber: SEO Description removed</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="liber_website_customizations.product_template_form_view_seo_description"/>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='seo_description']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Products list: On Hand moved next to the name (Studio) -->
+    <record id="product_template_list" model="ir.ui.view">
+        <field name="name">Liber: products list (on hand first)</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="priority">160</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <xpath expr="//field[@name='qty_available']" position="move"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

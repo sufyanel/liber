@@ -3,7 +3,7 @@
 {
     'name': 'Liber customization',
     'description': """Liber Customization""",
-    'version': '17.0.0.0.0',
+    'version': '20.0.1.2.1',
     'author': 'Adnan khan/Axiom World Team',
     'company': 'Axiom World Pvt. Ltd.',
     'maintainer': 'Axiom World Pvt. Ltd.',
@@ -16,9 +16,12 @@
         'sale_management',
         'contacts',
         'account',
+        # Odoo 20 go-live: installed automatically by the update of this module
+        'liber_account_hierarchy',
+        'liber_studio_customizations',
+        'liber_report_company',
     ],
     'data': [
-        'security/ir.model.access.csv',
         'security/security.xml',
         'report/sale_report_templates_ext.xml',
         'report/delivery_slip_inventory.xml',

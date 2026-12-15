@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_liber_rebuild_assets" model="ir.actions.server">
+        <field name="name">Liber: rebuild the website stylesheet</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="group_ids" eval="[(4, ref('website.group_website_designer'))]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+
+def safe_cleanup():
+    # cached frontend assets are rebuilt by Odoo on demand: clearing them is housekeeping and must never stop an import
+    sp = env.cr.savepoint()
+    try:
+        env["ir.attachment"].sudo().search([("name", "like", "web.assets_frontend%")]).unlink()
+        sp.close(rollback=False)
+    except Exception as e:
+        sp.close(rollback=True)
+        _logger.warning("Liber: asset cache not cleared (%s)" % str(e)[:200])
+
+
+
+# Force the frontend stylesheet and script bundles to be rebuilt.
+# hooks.py does this too, but Apps > Import Module strips Python, so without
+# this the browser keeps being served the previous stylesheet and none of the
+# theme's changes appear.
+count = env["ir.attachment"].sudo().search_count([("name", "like", "web.assets_frontend%")])
+safe_cleanup()
+action = {
+    "type": "ir.actions.client",
+    "tag": "display_notification",
+    "params": {"title": "Liber theme assets", "type": "success", "sticky": False,
+               "message": "%s cached asset file(s) cleared. Reload the website with Ctrl+Shift+R." % count},
+}
+]]></field>
+    </record>
+
+    <!-- last data file, so it runs after everything else on install and upgrade -->
+
+    <menuitem id="menu_liber_rebuild_assets" name="Liber: rebuild stylesheet"
+              parent="menu_liber_tools" action="action_liber_rebuild_assets"
+              groups="website.group_website_designer" sequence="98"/>
+</odoo>

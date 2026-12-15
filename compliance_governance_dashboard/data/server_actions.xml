@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_compliance_drill" model="ir.actions.server">
+            <field name="name">Investigate Exceptions</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Opens the live records behind a control. The domain is produced by the rule engine.
+card = record
+if not card and env.context.get('active_id') and env.context.get('active_model') in (None, False, 'x_compliance_audit_card'):
+    card = env['x_compliance_audit_card'].browse(int(env.context['active_id'])).exists()
+if card:
+    views = [[False, 'list'], [False, 'form']]
+    v = env.ref(card.x_list_view, raise_if_not_found=False) if card.x_list_view else None
+    if not v:
+        v = env['ir.ui.view'].search([('model', '=', card.x_model_name), ('type', '=', 'list'),
+                                      ('name', '=like', 'compliance.discrepancy.%')], limit=1)
+    if v:
+        views = [[v.id, 'list'], [False, 'form']]
+    if card.x_status == 'na':
+        # nothing to open: say why in a message instead of an error window
+        action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+            'title': card.x_name, 'type': 'warning', 'sticky': False,
+            'message': 'Not checked: %s' % (card.x_message or 'unknown reason')}}
+    else:
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': '%s (%d)' % (card.x_name, card.x_count),
+            'res_model': card.x_model_name,
+            'views': views,
+            'domain': card.x_drill_domain or '[]',
+            'context': {'create': False},
+            'target': 'current',
+            'useSampleModel': False,
+            'help': '<p class="o_view_nocontent_smiling_face">No exceptions</p><p>%s</p>' % (card.x_remediation or ''),
+        }
+]]></field>
+        </record>
+
+        <record id="action_compliance_refresh" model="ir.actions.server">
+            <field name="name">Refresh Dashboard</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Re-applies menus of added controls and areas, then reloads (a full reload only when menus changed).
+res = env.ref('compliance_governance_dashboard.action_cg_sync_menus').sudo().run()
+action = res or {'type': 'ir.actions.client', 'tag': 'soft_reload'}
+]]></field>
+        </record>
+
+        <record id="action_compliance_snapshot" model="ir.actions.server">
+            <field name="name">Record Score Snapshot</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_manager'))]"/>
+            <field name="code"># Daily job: stores each control's result per company (control history) and each dashboard's score.
+today = datetime.date.today()
+day_start = datetime.datetime.combine(today, datetime.time.min).strftime('%Y-%m-%d %H:%M:%S')
+Hist = env['x_compliance_history'].sudo()
+Snap = env['x_compliance_snapshot'].sudo()
+rows = 0
+for co in env['res.company'].sudo().search([]):
+    cenv = env(context=dict(env.context, allowed_company_ids=[co.id], cg_live=True))
+    Hist.search([('x_date', '=', today.strftime('%Y-%m-%d')), ('x_company_id', '=', co.id)]).unlink()
+    Snap.search([('x_date', '&gt;=', day_start), ('x_company_id', '=', co.id)]).unlink()
+    hvals = []
+    for c in cenv['x_compliance_audit_card'].sudo().search([]):
+        hvals.append({
+            'x_name': '%s %s' % (c.x_code, today.strftime('%Y-%m-%d')),
+            'x_date': today, 'x_card_id': c.id, 'x_company_id': co.id, 'x_category': c.x_category, 'x_area_id': c.x_dashboard_id.id,
+            'x_count': c.x_count, 'x_amount': c.x_amount, 'x_status': c.x_status, 'x_level': c.x_level,
+            'x_exception_ids': c.x_exception_ids or '',
+        })
+    Hist.create(hvals)
+    rows += len(hvals)
+    svals = []
+    for dash in cenv['x_compliance_dashboard'].sudo().search([]):
+        k = (dash.x_kpi or '100.0|0|0|0|0.0|0|0').split('|')
+        svals.append({
+            'x_name': '%s - %s' % (dash.x_short_name or dash.x_name, today.strftime('%Y-%m-%d')),
+            'x_date': datetime.datetime.now(), 'x_scope': dash.x_scope, 'x_company_id': co.id,
+            'x_score': float(k[0]), 'x_failing': int(k[1]), 'x_controls': int(k[2]),
+            'x_exceptions': int(k[3]), 'x_exposure': float(k[4]), 'x_critical': int(k[5]),
+        })
+    Snap.create(svals)
+if not env.context.get('cg_silent'):
+    action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+        'title': 'History recorded', 'type': 'success', 'sticky': False,
+        'message': 'Saved today\'s result for %d control/company combinations.' % rows}}
+</field>
+        </record>
+
+        <record id="cron_compliance_snapshot" model="ir.cron">
+            <field name="name">Compliance: daily score snapshot</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="state">code</field>
+            <field name="code">env.ref('compliance_governance_dashboard.action_compliance_snapshot').with_context(cg_silent=True).sudo().run()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+        <record id="action_cg_rebuild_menus" model="ir.actions.server">
+            <field name="name">Rebuild menus now</field>
+            <field name="model_id" ref="model_x_compliance_settings"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_manager'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_cg_sync_menus').sudo().run() or {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {'title': 'Menus', 'message': 'Menus are up to date.', 'type': 'success'}}</field>
+        </record>
+    </data>
+</odoo>

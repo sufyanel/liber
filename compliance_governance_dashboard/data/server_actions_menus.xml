@@ -1,0 +1,1800 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_compliance_all_discrepancies" model="ir.actions.server">
+            <field name="name">All Discrepancies</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"># Rebuilds the current user's discrepancy register from the live control results, then opens it.
+uid = env.uid
+Exc = env['x_compliance_exception'].sudo()
+Exc.search([('x_user_id', '=', uid)]).unlink()
+now = datetime.datetime.now()
+vals = []
+scope = env.context.get('cg_scope')
+for c in env['x_compliance_audit_card'].search([]):
+    if c.x_status != 'fail' or not c.x_exception_ids:
+        continue
+    if scope and c.x_category != scope and c.x_dashboard_id.x_scope != scope:
+        continue
+    if env.context.get('cg_card_ids') and c.id not in env.context['cg_card_ids']:
+        continue
+    ids = [int(x) for x in c.x_exception_ids.split(',') if x]
+    for r in env[c.x_model_name].browse(ids).exists():
+        label = r.display_name or '%s,%s' % (c.x_model_name, r.id)
+        if c.x_model_name == 'stock.quant':
+            label = '%s @ %s (qty %s)' % (r.product_id.display_name, r.location_id.display_name, r.quantity)
+        vals.append({
+            'x_name': label[:250],
+            'x_card_id': c.id,
+            'x_category': c.x_category,
+            'x_area_id': c.x_dashboard_id.id,
+            'x_severity': c.x_level,
+            'x_res_model': c.x_model_name,
+            'x_res_id': r.id,
+            'x_user_id': uid,
+            'x_detected': now,
+            'x_company_id': r.company_id.id if 'company_id' in r._fields and r.company_id else False,
+            'x_model_label': r._description,
+        })
+Exc.create(vals)
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'All Discrepancies (%d)' % len(vals),
+    'res_model': 'x_compliance_exception',
+    'views': [[env.ref('compliance_governance_dashboard.view_compliance_exception_list').id, 'list'],
+              [env.ref('compliance_governance_dashboard.view_compliance_exception_form').id, 'form']],
+    'search_view_id': [env.ref('compliance_governance_dashboard.view_compliance_exception_search').id, 'search'],
+    'domain': [('x_user_id', '=', uid)],
+    'context': {'search_default_g_category': 1, 'search_default_g_card': 1, 'create': False},
+    'target': 'current',
+}
+</field>
+        </record>
+        <record id="action_cg_open_record" model="ir.actions.server">
+            <field name="name">Open document</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Clicking a row in a findings list opens the document people work on: the order behind an order
+# line, the invoice or entry behind a journal item or bank line, the product behind a stock line,
+# the control behind a history line. A score-history line opens its dashboard as of that day.
+PARENT = {'sale.order.line': 'order_id', 'purchase.order.line': 'order_id', 'account.move.line': 'move_id',
+          'account.bank.statement.line': 'move_id', 'stock.quant': 'product_id', 'stock.move': 'picking_id',
+          'stock.move.line': 'picking_id', 'x_compliance_history': 'x_card_id'}
+model = env.context.get('active_model')
+rid = env.context.get('active_id')
+rec = env[model].browse(int(rid)).exists() if (model in env and rid) else None
+if rec and model == 'x_compliance_exception':
+    rec = env[rec.x_res_model].browse(rec.x_res_id).exists() if rec.x_res_model in env else None
+if rec and rec._name == 'x_compliance_snapshot':
+    dash = env['x_compliance_dashboard'].search([('x_scope', '=', rec.x_scope)], limit=1) \
+        or env.ref('compliance_governance_dashboard.record_compliance_dashboard_master')
+    day = rec.x_date.date() if rec.x_date else datetime.date.today()
+    Pref = env['x_compliance_view_pref']
+    pref = Pref.search([('x_user_id', '=', env.uid)], limit=1) or Pref.create({'x_name': env.user.name, 'x_user_id': env.uid})
+    pref.write({'x_as_of_date': day if day < datetime.date.today() else False, 'x_set_on': datetime.datetime.now(),
+                'x_return_xmlid': str(dash.id)})
+    rec = dash
+if rec and rec._name in PARENT and rec[PARENT[rec._name]]:
+    rec = rec[PARENT[rec._name]]
+if not rec:
+    raise UserError('This record no longer exists. Refresh the dashboard to update the list.')
+action = {'type': 'ir.actions.act_window', 'name': rec.display_name, 'res_model': rec._name, 'res_id': rec.id,
+          'views': [[False, 'form']], 'target': 'current'}
+]]></field>
+        </record>
+        <record id="action_compliance_open_exception" model="ir.actions.server">
+            <field name="name">Open Document</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_cg_open_record').with_context(active_model='x_compliance_exception', active_id=record.id).run() if record else False</field>
+        </record>
+        <record id="action_compliance_print_executive" model="ir.actions.server">
+            <field name="name">Executive Audit Report</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_report_compliance_governance').report_action(env.ref('compliance_governance_dashboard.record_compliance_dashboard_master'), config=False)</field>
+        </record>
+        <record id="action_cg_export_excel" model="ir.actions.server">
+            <field name="name">Export to Excel</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Export the dashboard to Excel (.xlsx). Imported (data-only) modules cannot import libraries, so the
+dash = record
+if not dash and env.context.get('active_id'):
+    dash = env['x_compliance_dashboard'].browse(int(env.context['active_id'])).exists()
+if not dash:
+    dash = env.ref('compliance_governance_dashboard.record_compliance_dashboard_master')
+company = env.company
+today = datetime.date.today()
+LEVEL = {'critical': 'High', 'warning': 'Medium', 'advisory': 'Low'}
+STATUS = {'fail': 'Failing', 'pass': 'Passing', 'na': 'Not evaluated'}
+CFG = env.ref('compliance_governance_dashboard.compliance_settings', raise_if_not_found=False)
+CFG = CFG.sudo() if CFG else CFG
+W = {'critical': (CFG.x_w_high if CFG else 5) or 5, 'warning': (CFG.x_w_medium if CFG else 3) or 3, 'advisory': (CFG.x_w_low if CFG else 1) or 1}
+scope = dash.x_scope or 'all'
+SCOPE = env.ref('compliance_governance_dashboard.action_cg_scope').sudo().with_context(
+    active_id=False, active_ids=False, active_model=False, cg_cards=True).run() or {}
+SD = SCOPE.get('doms') or {}
+
+def SDOM(model, date_field=None, company_only=False):
+    return list(SD.get(model + '|' + ('company' if company_only else (date_field or ''))) or [])
+
+CARD_IDS = SCOPE.get('card_ids')
+COMPANIES = env.companies
+cards = env['x_compliance_audit_card'].search([], order='x_sequence, id')
+if CARD_IDS is not False and CARD_IDS is not None:
+    cards = cards.filtered(lambda c: c.id in CARD_IDS)
+if scope == 'custom':
+    cards = cards.filtered(lambda c: c.id in dash.x_custom_card_ids.ids)
+elif scope != 'all':
+    cards = cards.filtered(lambda c: c.x_dashboard_id.id == dash.id)
+AREAS = env['x_compliance_dashboard'].search([('x_scope', 'not in', ('all', 'custom'))], order='x_sequence, id')
+pref = env['x_compliance_view_pref'].search([('x_user_id', '=', env.uid)], limit=1)
+as_of = pref.x_effective_date if pref else False
+k = (dash.x_kpi or '100.0|0|0|0|0.0|0|0').split('|')
+
+def xesc(v):
+    return str(v).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+
+def colname(n):
+    out = ''
+    n += 1
+    while n:
+        n, r = divmod(n - 1, 26)
+        out = chr(65 + r) + out
+    return out
+
+def cell(ref, v, st):
+    if v is None or v == '':
+        return '<c r="%s" s="%d"/>' % (ref, st)
+    if isinstance(v, bool):
+        v = 'Yes' if v else 'No'
+    if isinstance(v, (int, float)):
+        return '<c r="%s" s="%d"><v>%s</v></c>' % (ref, st, repr(v))
+    return '<c r="%s" s="%d" t="inlineStr"><is><t xml:space="preserve">%s</t></is></c>' % (ref, st, xesc(v))
+
+def sheet(rows, widths, header_row, autofilter_cols, merges, heights, with_drawing, grid):
+    parts = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+             '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+             'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+             '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>']
+    parts.append('<sheetViews><sheetView workbookViewId="0"%s>' % ('' if grid else ' showGridLines="0"'))
+    if header_row:
+        parts.append('<pane ySplit="%d" topLeftCell="A%d" activePane="bottomLeft" state="frozen"/>' % (header_row, header_row + 1))
+    parts.append('</sheetView></sheetViews><cols>')
+    i = 0
+    for w in widths:
+        i += 1
+        parts.append('<col min="%d" max="%d" width="%s" customWidth="1"/>' % (i, i, w))
+    parts.append('</cols><sheetData>')
+    r = 0
+    for row in rows:
+        r += 1
+        if r in heights:
+            parts.append('<row r="%d" ht="%s" customHeight="1">' % (r, heights[r]))
+        else:
+            parts.append('<row r="%d">' % r)
+        c = 0
+        for v in row:
+            parts.append(cell('%s%d' % (colname(c), r), v[0], v[1]))
+            c += 1
+        parts.append('</row>')
+    parts.append('</sheetData>')
+    if header_row and autofilter_cols and r > header_row:
+        parts.append('<autoFilter ref="A%d:%s%d"/>' % (header_row, colname(autofilter_cols - 1), r))
+    if merges:
+        parts.append('<mergeCells count="%d">' % len(merges))
+        for m in merges:
+            parts.append('<mergeCell ref="%s"/>' % m)
+        parts.append('</mergeCells>')
+    parts.append('<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
+                 '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>')
+    if with_drawing:
+        parts.append('<drawing r:id="rId1"/>')
+    parts.append('</worksheet>')
+    return ''.join(parts)
+
+CRC_TABLE = []
+for n in range(256):
+    c = n
+    for _ in range(8):
+        c = (0xEDB88320 ^ (c >> 1)) if (c & 1) else (c >> 1)
+    CRC_TABLE.append(c)
+
+def crc32(data):
+    crc = 0xFFFFFFFF
+    for b in data:
+        crc = CRC_TABLE[(crc ^ b) & 0xFF] ^ (crc >> 8)
+    return crc ^ 0xFFFFFFFF
+
+def u16(v):
+    return int(v).to_bytes(2, 'little')
+
+def u32(v):
+    return int(v).to_bytes(4, 'little')
+
+def build_zip(files):
+    dt = datetime.datetime.now()
+    dtime = (dt.hour << 11) | (dt.minute << 5) | (dt.second // 2)
+    ddate = ((dt.year - 1980) << 9) | (dt.month << 5) | dt.day
+    body = []
+    central = []
+    offset = 0
+    for name, data in files:
+        fname = name.encode('utf-8')
+        crc = crc32(data)
+        local = (b'PK\x03\x04' + u16(20) + u16(0) + u16(0) + u16(dtime) + u16(ddate) + u32(crc) +
+                 u32(len(data)) + u32(len(data)) + u16(len(fname)) + u16(0) + fname)
+        body.append(local)
+        body.append(data)
+        central.append(b'PK\x01\x02' + u16(20) + u16(20) + u16(0) + u16(0) + u16(dtime) + u16(ddate) + u32(crc) +
+                       u32(len(data)) + u32(len(data)) + u16(len(fname)) + u16(0) + u16(0) + u16(0) + u16(0) +
+                       u32(0) + u32(offset) + fname)
+        offset += len(local) + len(data)
+    cd = b''.join(central)
+    end = b'PK\x05\x06' + u16(0) + u16(0) + u16(len(files)) + u16(len(files)) + u32(len(cd)) + u32(offset) + u16(0)
+    return b''.join(body) + cd + end
+
+FONTS = ['<font><sz val="10"/><name val="Calibri"/></font>',
+         '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>',
+         '<font><b/><sz val="10"/><name val="Calibri"/></font>',
+         '<font><b/><sz val="16"/><name val="Calibri"/></font>',
+         '<font><b/><sz val="10"/><color rgb="FFB42318"/><name val="Calibri"/></font>',
+         '<font><b/><sz val="10"/><color rgb="FF067647"/><name val="Calibri"/></font>',
+         '<font><sz val="9"/><color rgb="FF667085"/><name val="Calibri"/></font>',
+         '<font><b/><sz val="18"/><name val="Calibri"/></font>',
+         '<font><b/><sz val="18"/><color rgb="FFB42318"/><name val="Calibri"/></font>',
+         '<font><b/><sz val="12"/><name val="Calibri"/></font>',
+         '<font><b/><sz val="18"/><color rgb="FF067647"/><name val="Calibri"/></font>']
+FILL_COLORS = ['1D2939', 'F2F4F7', 'FEF3F2', 'FECDCA', 'F97066', 'D92D20', 'FFFAEB', 'FEDF89', 'FDB022', 'DC6803',
+               'EFF8FF', 'B2DDFF', '53B1FD', '1570EF', 'F9FAFB']
+fills = '<fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+for fc in FILL_COLORS:
+    fills += '<fill><patternFill patternType="solid"><fgColor rgb="FF%s"/><bgColor indexed="64"/></patternFill></fill>' % fc
+FILL = {}
+fi = 2
+for fc in FILL_COLORS:
+    FILL[fc] = fi
+    fi += 1
+XF = []
+
+def xf(numfmt, font, fill, border, align):
+    XF.append('<xf numFmtId="%d" fontId="%d" fillId="%d" borderId="%d" xfId="0" applyNumberFormat="1" applyFont="1" '
+              'applyFill="1" applyBorder="1"><alignment %s/></xf>' % (numfmt, font, fill, border, align))
+    return len(XF) - 1
+
+TOP = 'vertical="top"'
+S_N = xf(0, 0, 0, 1, TOP)
+S_H = xf(0, 1, FILL['1D2939'], 0, 'vertical="center" wrapText="1"')
+S_I = xf(3, 0, 0, 1, TOP)
+S_M = xf(164, 0, 0, 1, TOP)
+S_P = xf(165, 2, 0, 1, TOP)
+S_B = xf(0, 2, 0, 1, TOP)
+S_T = xf(0, 3, 0, 0, 'vertical="center"')
+S_W = xf(0, 0, 0, 1, 'vertical="top" wrapText="1"')
+S_RED = xf(0, 4, 0, 1, TOP)
+S_GRN = xf(0, 5, 0, 1, TOP)
+S_SUB = xf(0, 6, 0, 0, TOP)
+S_SEC = xf(0, 9, 0, 0, 'vertical="center"')
+S_KL = xf(0, 6, FILL['F2F4F7'], 0, 'horizontal="left" vertical="center" indent="1"')
+S_KV = xf(0, 7, FILL['F2F4F7'], 0, 'horizontal="left" vertical="center" indent="1"')
+S_KVR = xf(0, 8, FILL['F2F4F7'], 0, 'horizontal="left" vertical="center" indent="1"')
+S_KVG = xf(0, 10, FILL['F2F4F7'], 0, 'horizontal="left" vertical="center" indent="1"')
+S_KN = xf(0, 6, FILL['F2F4F7'], 0, 'horizontal="left" vertical="center" indent="1"')
+S_KMV = xf(164, 7, FILL['F2F4F7'], 0, 'horizontal="left" vertical="center" indent="1"')
+S_KPV = xf(165, 7, FILL['F2F4F7'], 0, 'horizontal="left" vertical="center" indent="1"')
+S_KPVR = xf(165, 8, FILL['F2F4F7'], 0, 'horizontal="left" vertical="center" indent="1"')
+S_KPVG = xf(165, 10, FILL['F2F4F7'], 0, 'horizontal="left" vertical="center" indent="1"')
+HEAT = {}
+for lv, cols in [('critical', ['FEF3F2', 'FECDCA', 'F97066', 'D92D20']), ('warning', ['FFFAEB', 'FEDF89', 'FDB022', 'DC6803']),
+                 ('advisory', ['EFF8FF', 'B2DDFF', '53B1FD', '1570EF'])]:
+    j = 0
+    for fc in cols:
+        j += 1
+        HEAT[(lv, j)] = xf(3, 1 if j >= 3 else 2, FILL[fc], 1, 'horizontal="center" vertical="center"')
+S_HEAT0 = xf(3, 6, FILL['F9FAFB'], 1, 'horizontal="center" vertical="center"')
+STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.0&quot;%%&quot;"/></numFmts>'
+          '<fonts count="%d">%s</fonts><fills count="%d">%s</fills>'
+          '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
+          '<border><left/><right/><top/><bottom style="thin"><color rgb="FFE4E7EC"/></bottom><diagonal/></border></borders>'
+          '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+          '<cellXfs count="%d">%s</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+          ) % (len(FONTS), ''.join(FONTS), len(FILL_COLORS) + 2, fills, len(XF), ''.join(XF))
+
+NS_C = 'http://schemas.openxmlformats.org/drawingml/2006/chart'
+NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main'
+
+def str_cache(ref, values):
+    out = '<c:strRef><c:f>%s</c:f><c:strCache><c:ptCount val="%d"/>' % (ref, len(values))
+    i = 0
+    for v in values:
+        out += '<c:pt idx="%d"><c:v>%s</c:v></c:pt>' % (i, xesc(v))
+        i += 1
+    return out + '</c:strCache></c:strRef>'
+
+def num_cache(ref, values):
+    out = '<c:numRef><c:f>%s</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="%d"/>' % (ref, len(values))
+    i = 0
+    for v in values:
+        out += '<c:pt idx="%d"><c:v>%s</c:v></c:pt>' % (i, repr(float(v)))
+        i += 1
+    return out + '</c:numCache></c:numRef>'
+
+def chart_xml(kind, title, cat_ref, cats, series, horizontal, max100):
+    ser = ''
+    i = 0
+    for name, ref, vals, colour in series:
+        ser += '<c:ser><c:idx val="%d"/><c:order val="%d"/><c:tx><c:v>%s</c:v></c:tx>' % (i, i, xesc(name))
+        if kind == 'line':
+            ser += ('<c:spPr><a:ln w="28575" cap="rnd"><a:solidFill><a:srgbClr val="%s"/></a:solidFill></a:ln></c:spPr>'
+                    '<c:marker><c:symbol val="circle"/><c:size val="5"/></c:marker>') % colour
+        else:
+            ser += '<c:spPr><a:solidFill><a:srgbClr val="%s"/></a:solidFill></c:spPr><c:invertIfNegative val="0"/>' % colour
+        ser += ('<c:dLbls><c:numFmt formatCode="#,##0" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>'
+                '<c:showLegendKey val="0"/><c:showVal val="%d"/><c:showCatName val="0"/><c:showSerName val="0"/>'
+                '<c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>') % (0 if kind == 'line' else 1)
+        ser += '<c:cat>%s</c:cat><c:val>%s</c:val>' % (str_cache(cat_ref, cats), num_cache(ref, vals))
+        if kind == 'line':
+            ser += '<c:smooth val="0"/>'
+        ser += '</c:ser>'
+        i += 1
+    if kind == 'line':
+        plot = '<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>%s<c:marker val="1"/><c:axId val="101"/><c:axId val="102"/></c:lineChart>' % ser
+    else:
+        plot = ('<c:barChart><c:barDir val="%s"/><c:grouping val="clustered"/><c:varyColors val="0"/>%s'
+                '<c:gapWidth val="60"/><c:axId val="101"/><c:axId val="102"/></c:barChart>') % ('bar' if horizontal else 'col', ser)
+    scaling = '<c:orientation val="minMax"/>' + ('<c:max val="100"/><c:min val="0"/>' if max100 else '')
+    legend = '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' if len(series) > 1 else ''
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<c:chartSpace xmlns:c="%s" xmlns:a="%s" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/>'
+            '<c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="1100" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="1100" b="1"/>'
+            '<a:t>%s</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>'
+            '<c:plotArea><c:layout/>%s'
+            '<c:catAx><c:axId val="101"/><c:scaling><c:orientation val="%s"/></c:scaling><c:delete val="0"/><c:axPos val="%s"/>'
+            '<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/>'
+            '<c:tickLblPos val="nextTo"/><c:crossAx val="102"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/>'
+            '<c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>'
+            '<c:valAx><c:axId val="102"/><c:scaling>%s</c:scaling><c:delete val="0"/><c:axPos val="%s"/>'
+            '<c:majorGridlines><c:spPr><a:ln><a:solidFill><a:srgbClr val="E4E7EC"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>'
+            '<c:numFmt formatCode="#,##0" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/>'
+            '<c:tickLblPos val="nextTo"/><c:crossAx val="101"/><c:crosses val="%s"/><c:crossBetween val="between"/></c:valAx>'
+            '</c:plotArea>%s<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>') % (
+        NS_C, NS_A, xesc(title), plot, 'maxMin' if horizontal else 'minMax', 'l' if horizontal else 'b', scaling,
+        'b' if horizontal else 'l', 'max' if horizontal else 'autoZero', legend)
+
+def anchor(idx, col1, row1, col2, row2):
+    return ('<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>%d</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>%d</xdr:row>'
+            '<xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>%d</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>%d</xdr:row>'
+            '<xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="%d" name="Chart %d"/>'
+            '<xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>'
+            '<a:graphic><a:graphicData uri="%s"><c:chart xmlns:c="%s" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId%d"/></a:graphicData></a:graphic>'
+            '</xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>') % (col1, row1, col2, row2, idx + 1, idx, NS_C, NS_C, idx)
+
+when = ('As recorded on %s' % as_of.strftime('%d %b %Y')) if as_of else ('Live, %s' % datetime.datetime.now().strftime('%d %b %Y %H:%M'))
+score = float(k[0])
+target = float(dash.x_target_score or 0)
+area_rows = []
+for ad in AREAS:
+    ac = cards.filtered(lambda c: c.x_dashboard_id.id == ad.id and c.x_status != 'na')
+    if not ac:
+        continue
+    wt = sum([W.get(c.x_level, 1) for c in ac])
+    wp = sum([W.get(c.x_level, 1) for c in ac if c.x_status == 'pass'])
+    af = ac.filtered(lambda c: c.x_status == 'fail')
+    heat = {}
+    for c in af:
+        heat[c.x_level] = heat.get(c.x_level, 0) + c.x_count
+    area_rows.append({'name': ad.x_short_name or ad.x_name, 'score': round(100.0 * wp / wt, 1) if wt else 100.0,
+                      'target': ad.x_target_score or 0.0, 'controls': len(ac), 'fail': len(af),
+                      'flagged': sum(af.mapped('x_count')), 'value': round(sum(af.mapped('x_amount')), 2), 'heat': heat})
+
+D = []
+merges = []
+heights = {1: 28, 5: 34}
+charts = []
+
+def blank(n):
+    D.append([])
+
+D.append([(dash.x_name, S_T)])
+D.append([('%s  |  %s  |  exported by %s' % (', '.join(COMPANIES.mapped('name')), when, env.user.name), S_SUB)])
+if SCOPE.get('chips'):
+    D.append([('Filters: ' + '  |  '.join(['%s: %s' % (c[1], c[2]) for c in SCOPE['chips']]), S_SUB)])
+blank(1)
+tiles = [('COMPLIANCE SCORE', score, S_KPVG if score >= target else S_KPVR, 'Target %.0f%%' % target),
+         ('FAILING CONTROLS', int(k[1]), S_KVR if int(k[1]) else S_KVG, 'of %s checked controls' % k[2]),
+         ('HIGH-RISK FAILING', int(k[5]), S_KVR if int(k[5]) else S_KVG, 'need action first'),
+         ('FLAGGED RECORDS', int(k[3]), S_KV, 'records breaking a control'),
+         ('VALUE AT RISK', float(k[4]), S_KMV, company.currency_id.name)]
+r4 = []
+r5 = []
+r6 = []
+ci = 0
+for lbl, val, st, note in tiles:
+    r4 += [(lbl, S_KL), ('', S_KL)]
+    r5 += [(val, st), ('', st)]
+    r6 += [(note, S_KN), ('', S_KN)]
+    for rr in (4, 5, 6):
+        merges.append('%s%d:%s%d' % (colname(ci), rr, colname(ci + 1), rr))
+    ci += 2
+D.append(r4)
+D.append(r5)
+D.append(r6)
+blank(1)
+D.append([('Score by area', S_SEC)])
+D.append([('Area', S_H), ('Score %', S_H), ('Target %', S_H), ('Failing', S_H), ('Flagged', S_H), ('Value at risk', S_H)])
+a_first = len(D) + 1
+for a in area_rows:
+    D.append([(a['name'], S_B), (a['score'], S_P), (a['target'], S_P), (a['fail'], S_I), (a['flagged'], S_I), (a['value'], S_M)])
+a_last = len(D)
+if area_rows:
+    charts.append((chart_xml('bar', 'Score by area (%)', "'Dashboard'!$A$%d:$A$%d" % (a_first, a_last), [a['name'] for a in area_rows],
+                             [('Score %', "'Dashboard'!$B$%d:$B$%d" % (a_first, a_last), [a['score'] for a in area_rows], '1570EF'),
+                              ('Target %', "'Dashboard'!$C$%d:$C$%d" % (a_first, a_last), [a['target'] for a in area_rows], 'D0D5DD')],
+                             True, True), a_first - 3, max(a_last + 2, a_first + 12)))
+blank(1)
+D.append([('Where the problems are (flagged records by area and risk level)', S_SEC)])
+D.append([('Area', S_H), ('High', S_H), ('Medium', S_H), ('Low', S_H)])
+tops = 1
+for a in area_rows:
+    for v in a['heat'].values():
+        tops = max(tops, v)
+for a in area_rows:
+    row = [(a['name'], S_B)]
+    for lv in ['critical', 'warning', 'advisory']:
+        v = a['heat'].get(lv, 0)
+        if not v:
+            row.append((0, S_HEAT0))
+        else:
+            lvl = min(4, 1 + int(3.0 * v / tops)) if v < tops else 4
+            row.append((v, HEAT[(lv, lvl)]))
+    D.append(row)
+blank(1)
+hist_all = env['x_compliance_history'].search([('x_card_id', 'in', cards.ids), ('x_company_id', 'in', COMPANIES.ids),
+                                               ('x_date', '<=', (as_of or today).strftime('%Y-%m-%d'))], order='x_date desc', limit=5000)
+byday = {}
+for h in hist_all:
+    if h.x_status == 'na':
+        continue
+    b = byday.setdefault(h.x_date, [0, 0, 0])
+    w = W.get(h.x_level, 1)
+    b[0] += w
+    if h.x_status == 'pass':
+        b[1] += w
+    else:
+        b[2] += h.x_count
+days = sorted(byday.keys())[-30:]
+D.append([('Score trend (daily history)', S_SEC)])
+D.append([('Date', S_H), ('Score %', S_H), ('Flagged', S_H)])
+t_first = len(D) + 1
+for dd in days:
+    D.append([(dd.strftime('%Y-%m-%d'), S_N), (round(100.0 * byday[dd][1] / byday[dd][0], 1) if byday[dd][0] else 100.0, S_P),
+              (byday[dd][2], S_I)])
+t_last = len(D)
+if days:
+    charts.append((chart_xml('line', 'Score trend (%)', "'Dashboard'!$A$%d:$A$%d" % (t_first, t_last), [d.strftime('%d %b') for d in days],
+                             [('Score %', "'Dashboard'!$B$%d:$B$%d" % (t_first, t_last),
+                               [round(100.0 * byday[d][1] / byday[d][0], 1) if byday[d][0] else 100.0 for d in days], '1570EF')],
+                             False, True), t_first - 3, max(t_last + 2, t_first + 12)))
+blank(1)
+if scope in ('all', 'finance') and 'account.move.line' in env and env['account.move.line'].has_access('read'):
+    labels = ['Not due', '1-30 days', '31-60 days', '61-90 days', '90+ days']
+    ages = {'asset_receivable': [0.0] * 5, 'liability_payable': [0.0] * 5}
+    for l in env['account.move.line'].search([('parent_state', '=', 'posted'), ('reconciled', '=', False),
+                                              ('account_id.account_type', 'in', ('asset_receivable', 'liability_payable')),
+                                              ('amount_residual', '!=', 0)] + SDOM('account.move.line')):
+        typ = l.account_id.account_type
+        amt = l.amount_residual if typ == 'asset_receivable' else -l.amount_residual
+        if l.company_currency_id != company.currency_id:
+            amt = l.company_currency_id._convert(amt, company.currency_id, company, today)
+        if amt <= 0:
+            continue
+        due = l.date_maturity or l.date
+        dd = (today - due).days if due else 0
+        bi = 0 if dd <= 0 else (1 if dd <= 30 else (2 if dd <= 60 else (3 if dd <= 90 else 4)))
+        ages[typ][bi] += amt
+    D.append([('Receivables and payables aging (%s)' % company.currency_id.name, S_SEC)])
+    D.append([('Bucket', S_H), ('Receivables', S_H), ('Payables', S_H)])
+    g_first = len(D) + 1
+    i = 0
+    for lb in labels:
+        D.append([(lb, S_B), (round(ages['asset_receivable'][i], 2), S_M), (round(ages['liability_payable'][i], 2), S_M)])
+        i += 1
+    g_last = len(D)
+    charts.append((chart_xml('col', 'Aging', "'Dashboard'!$A$%d:$A$%d" % (g_first, g_last), labels,
+                             [('Receivables', "'Dashboard'!$B$%d:$B$%d" % (g_first, g_last), [round(v, 2) for v in ages['asset_receivable']], '079455'),
+                              ('Payables', "'Dashboard'!$C$%d:$C$%d" % (g_first, g_last), [round(v, 2) for v in ages['liability_payable']], 'DC6803')],
+                             False, False), g_first - 3, max(g_last + 4, g_first + 12)))
+    blank(1)
+D.append([('Needs attention now (failing controls, highest risk first)', S_SEC)])
+D.append([('Control', S_H), ('Risk', S_H), ('Area', S_H), ('Responsible', S_H), ('Flagged', S_H), ('Value at risk', S_H), ('How to fix', S_H)])
+RANKX = {'critical': 0, 'warning': 1, 'advisory': 2}
+for c in cards.filtered(lambda c: c.x_status == 'fail').sorted(lambda c: (RANKX.get(c.x_level, 3), -c.x_amount, -c.x_count)):
+    D.append([(c.x_name, S_B), (LEVEL.get(c.x_level, ''), S_RED if c.x_level == 'critical' else S_B), (c.x_dashboard_id.x_short_name or '', S_N),
+              (c.x_owner_id.name or 'Unassigned', S_N), (c.x_count, S_I), (round(c.x_amount, 2), S_M), (c.x_remediation or '', S_W)])
+
+ctl = [[('Area', S_H), ('Control', S_H), ('Status', S_H), ('Risk level', S_H), ('Flagged records', S_H), ('Allowed', S_H),
+        ('Value at risk', S_H), ('Responsible', S_H), ('Frameworks', S_H), ('Rule', S_H), ('Why it matters', S_H), ('How to fix', S_H),
+        ('Setting', S_H), ('Setting meaning', S_H), ('Note', S_H)]]
+for c in cards:
+    ctl.append([(c.x_dashboard_id.x_short_name or '', S_N), (c.x_name, S_B),
+                (STATUS.get(c.x_status, ''), S_RED if c.x_status == 'fail' else (S_GRN if c.x_status == 'pass' else S_N)),
+                (LEVEL.get(c.x_level, ''), S_N), (c.x_count, S_I), (c.x_tolerance, S_I), (round(c.x_amount, 2), S_M),
+                (c.x_owner_id.name or '', S_N), (', '.join(c.x_framework_ids.mapped('x_name')), S_N),
+                ('My own rule on %s' % (c.x_model_id.name or '') if c.x_rule_type == 'custom' else (c.x_metric_label or ''), S_W),
+                (c.x_description or '', S_W), (c.x_remediation or '', S_W), (c.x_threshold if c.x_threshold_label else '', S_N),
+                (c.x_threshold_label or '', S_N), (c.x_message or '', S_W)])
+
+flag = [[('Area', S_H), ('Control', S_H), ('Risk level', S_H), ('Record', S_H), ('Document type', S_H), ('Company', S_H), ('Record ID', S_H)]]
+total = 0
+for c in cards:
+    mdl = c.x_model_name
+    if c.x_status != 'fail' or not c.x_exception_ids or not mdl or mdl not in env:
+        continue
+    rids = [int(i) for i in c.x_exception_ids.split(',') if i]
+    for r in env[mdl].browse(rids).exists():
+        if total >= 20000:
+            break
+        try:
+            label = r.display_name
+            if mdl == 'stock.quant':
+                label = '%s @ %s (qty %s)' % (r.product_id.display_name, r.location_id.display_name, r.quantity)
+        except Exception:
+            label = '%s #%s' % (env[mdl]._description, r.id)
+        flag.append([(c.x_dashboard_id.x_short_name or '', S_N), (c.x_name, S_N), (LEVEL.get(c.x_level, ''), S_N), (label, S_N),
+                     (env[mdl]._description, S_N), ((r.company_id.name or '') if 'company_id' in r._fields else '', S_N), (r.id, S_I)])
+        total += 1
+
+hist = [[('Date', S_H), ('Company', S_H), ('Area', S_H), ('Control', S_H), ('Status', S_H), ('Risk level', S_H), ('Flagged records', S_H),
+         ('Value at risk', S_H)]]
+start = ((as_of or today) - datetime.timedelta(days=90)).strftime('%Y-%m-%d')
+for h in env['x_compliance_history'].search([('x_card_id', 'in', cards.ids), ('x_company_id', 'in', COMPANIES.ids),
+                                             ('x_date', '>=', start), ('x_date', '<=', (as_of or today).strftime('%Y-%m-%d'))],
+                                            order='x_date desc, id', limit=20000):
+    hist.append([(h.x_date.strftime('%Y-%m-%d'), S_N), (h.x_company_id.name or '', S_N), (h.x_card_id.x_dashboard_id.x_short_name or '', S_N),
+                 (h.x_card_id.x_name, S_N),
+                 (STATUS.get(h.x_status, ''), S_RED if h.x_status == 'fail' else (S_GRN if h.x_status == 'pass' else S_N)),
+                 (LEVEL.get(h.x_level, ''), S_N), (h.x_count, S_I), (round(h.x_amount, 2), S_M)])
+
+sheets = [
+    ('Dashboard', sheet(D, [34, 13, 13, 16, 13, 16, 46, 12, 12, 12, 12, 12, 12, 12], 0, 0, merges, heights, bool(charts), False)),
+    ('Controls', sheet(ctl, [18, 36, 13, 11, 14, 10, 15, 20, 24, 45, 45, 45, 10, 26, 30], 1, 15, [], {}, False, True)),
+    ('Flagged records', sheet(flag, [18, 36, 11, 60, 26, 22, 11], 1, 7, [], {}, False, True)),
+    ('History', sheet(hist, [12, 22, 18, 36, 13, 11, 14, 15], 1, 8, [], {}, False, True)),
+]
+wb_sheets = ''
+wb_rels = ''
+ct = ''
+i = 0
+for name, xml in sheets:
+    i += 1
+    wb_sheets += '<sheet name="%s" sheetId="%d" r:id="rId%d"/>' % (name, i, i)
+    wb_rels += ('<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+                'Target="worksheets/sheet%d.xml"/>') % (i, i)
+    ct += ('<Override PartName="/xl/worksheets/sheet%d.xml" '
+           'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>') % i
+wb_rels += ('<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
+            'Target="styles.xml"/>') % (i + 1)
+files = []
+if charts:
+    ct += '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'
+    anchors = ''
+    drels = ''
+    n = 0
+    next_free = 0
+    for cxml, r1, r2 in charts:
+        n += 1
+        top = max(r1, next_free)
+        anchors += anchor(n, 7, top, 14, top + 17)
+        next_free = top + 18
+        drels += ('<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" '
+                  'Target="../charts/chart%d.xml"/>') % (n, n)
+        ct += '<Override PartName="/xl/charts/chart%d.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>' % n
+        files.append(('xl/charts/chart%d.xml' % n, cxml.encode('utf-8')))
+    files.append(('xl/drawings/drawing1.xml', ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                  '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="%s">%s</xdr:wsDr>'
+                  % (NS_A, anchors)).encode('utf-8')))
+    files.append(('xl/drawings/_rels/drawing1.xml.rels', ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>' % drels).encode('utf-8')))
+    files.append(('xl/worksheets/_rels/sheet1.xml.rels', ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                  '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" '
+                  'Target="../drawings/drawing1.xml"/></Relationships>').encode('utf-8')))
+files = [
+    ('[Content_Types].xml', ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                             '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                             '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                             '<Default Extension="xml" ContentType="application/xml"/>'
+                             '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                             '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+                             + ct + '</Types>').encode('utf-8')),
+    ('_rels/.rels', ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+                     'Target="xl/workbook.xml"/></Relationships>').encode('utf-8')),
+    ('xl/workbook.xml', ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                         '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                         'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+                         + wb_sheets + '</sheets></workbook>').encode('utf-8')),
+    ('xl/_rels/workbook.xml.rels', ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                                    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                                    + wb_rels + '</Relationships>').encode('utf-8')),
+    ('xl/styles.xml', STYLES.encode('utf-8')),
+] + files
+i = 0
+for name, xml in sheets:
+    i += 1
+    files.append(('xl/worksheets/sheet%d.xml' % i, xml.encode('utf-8')))
+data = build_zip(files)
+fname = 'Compliance - %s - %s.xlsx' % (dash.x_short_name or dash.x_name, (as_of or today).strftime('%Y-%m-%d'))
+att = env['ir.attachment'].sudo().create({
+    'name': fname, 'raw': data, 'res_model': 'x_compliance_dashboard', 'res_id': dash.id,
+    'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+})
+action = {'type': 'ir.actions.act_url', 'url': '/web/content/%d?download=true' % att.id, 'target': 'download'}
+]]></field>
+        </record>
+        <record id="action_cg_pick_date" model="ir.actions.server">
+            <field name="name">As of Date</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Opens the "As of date" dialog for the current user, remembering which dashboard to return to.
+Pref = env['x_compliance_view_pref']
+pref = Pref.search([('x_user_id', '=', env.uid)], limit=1)
+if not pref:
+    pref = Pref.create({'x_name': env.user.name, 'x_user_id': env.uid})
+dash = record or env['x_compliance_dashboard'].browse(env.context.get('active_id') or 0).exists()
+pref.write({'x_return_xmlid': str(dash.id) if dash else ''})
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Show compliance as of a date',
+    'res_model': 'x_compliance_view_pref',
+    'res_id': pref.id,
+    'views': [[env.ref('compliance_governance_dashboard.view_compliance_view_pref_form').id, 'form']],
+    'target': 'new',
+}
+]]></field>
+        </record>
+        <record id="action_cg_apply_date" model="ir.actions.server">
+            <field name="name">Apply Date</field>
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Applies (or clears) the "As of" date and re-opens the dashboard the user came from.
+pref = record or env['x_compliance_view_pref'].search([('x_user_id', '=', env.uid)], limit=1)
+today = datetime.date.today()
+if env.context.get('cg_clear') and pref:
+    pref.write({'x_as_of_date': False})
+elif pref and pref.x_as_of_date:
+    if pref.x_as_of_date >= today:
+        pref.write({'x_as_of_date': False})
+    else:
+        first = env['x_compliance_history'].sudo().search([('x_company_id', 'in', env.companies.ids)], order='x_date asc', limit=1)
+        if not first or pref.x_as_of_date < first.x_date:
+            start = first.x_date.strftime('%d %b %Y') if first else 'tomorrow'
+            pref.write({'x_as_of_date': False})
+            raise UserError('No daily record exists for that date yet. The history starts on %s (it is saved automatically '
+                            'once a day from the day the module was installed). Pick %s or a later date.' % (start, start))
+        pref.write({'x_set_on': datetime.datetime.now()})
+dash_id = int(pref.x_return_xmlid) if pref and (pref.x_return_xmlid or '').isdigit() else 0
+dash = env['x_compliance_dashboard'].browse(dash_id).exists() or env.ref('compliance_governance_dashboard.record_compliance_dashboard_master')
+action = {
+    'type': 'ir.actions.act_window',
+    'name': dash.x_name,
+    'res_model': 'x_compliance_dashboard',
+    'res_id': dash.id,
+    'views': [[env.ref('compliance_governance_dashboard.view_compliance_dashboard_form').id, 'form']],
+    'target': 'main',
+}
+]]></field>
+        </record>
+        <record id="action_cg_back_today" model="ir.actions.server">
+            <field name="name">Back to Today</field>
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# "Back to today": clears the user's As-of date and returns to the executive overview.
+pref = env['x_compliance_view_pref'].search([('x_user_id', '=', env.uid)], limit=1)
+if pref:
+    pref.write({'x_as_of_date': False})
+dash_id = int(pref.x_return_xmlid) if pref and (pref.x_return_xmlid or '').isdigit() else 0
+dash = env['x_compliance_dashboard'].browse(dash_id).exists() or env.ref('compliance_governance_dashboard.record_compliance_dashboard_master')
+action = {
+    'type': 'ir.actions.act_window', 'name': dash.x_name, 'res_model': 'x_compliance_dashboard', 'res_id': dash.id,
+    'views': [[env.ref('compliance_governance_dashboard.view_compliance_dashboard_form').id, 'form']], 'target': 'main',
+}
+]]></field>
+        </record>
+        <record id="action_cg_set_basis" model="ir.actions.server">
+            <field name="name">Measure Stock As</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_manager'))]"/>
+            <field name="code">inv = env.ref('compliance_governance_dashboard.record_compliance_dashboard_inventory')
+basis = env.context.get('cg_basis')
+if basis in ('on_hand', 'free', 'reserved'):
+    inv.write({'x_qty_basis': basis})
+action = {'type': 'ir.actions.client', 'tag': 'soft_reload'}</field>
+        </record>
+        <record id="action_cg_open" model="ir.actions.server">
+            <field name="name">Open</field>
+            <field name="model_id" ref="model_x_compliance_framework"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Opens what a number on the dashboard is made of. The link carries one integer:
+code = int(env.context.get('active_id') or 0)
+dash = env['x_compliance_dashboard'].browse(code // 100000).exists() or env.ref('compliance_governance_dashboard.record_compliance_dashboard_master')
+item = code % 100000
+SCOPE = env.ref('compliance_governance_dashboard.action_cg_scope').sudo().with_context(
+    active_id=False, active_ids=False, active_model=False, cg_cards=True).run() or {}
+SD = SCOPE.get('doms') or {}
+
+def SDOM(model, date_field=None, company_only=False):
+    return list(SD.get(model + '|' + ('company' if company_only else (date_field or ''))) or [])
+
+CARD_IDS = SCOPE.get('card_ids')
+cards = env['x_compliance_audit_card'].search([])
+if CARD_IDS is not False and CARD_IDS is not None:
+    cards = cards.filtered(lambda c: c.id in CARD_IDS)
+if dash.x_scope == 'custom':
+    cards = cards.filtered(lambda c: c.id in dash.x_custom_card_ids.ids)
+elif dash.x_scope != 'all':
+    cards = cards.filtered(lambda c: c.x_dashboard_id.id == dash.id)
+LEVELS = ['critical', 'warning', 'advisory']
+reg_views = [[env.ref('compliance_governance_dashboard.view_compliance_audit_card_list').id, 'list'],
+             [env.ref('compliance_governance_dashboard.view_compliance_audit_card_form').id, 'form']]
+
+def controls(ids, title):
+    return {'type': 'ir.actions.act_window', 'name': title, 'res_model': 'x_compliance_audit_card', 'views': reg_views,
+            'domain': [('id', 'in', ids)], 'target': 'current', 'context': {'create': False}}
+
+if item == 1:
+    action = controls(cards.ids, '%s: all controls' % dash.x_name)
+elif item == 2:
+    action = controls(cards.filtered(lambda c: c.x_status == 'fail').ids, 'Controls that need action')
+elif item == 3:
+    action = controls(cards.filtered(lambda c: c.x_status == 'fail' and c.x_level == 'critical').ids, 'High-risk controls that need action')
+elif item in (4, 5):
+    action = env.ref('compliance_governance_dashboard.action_compliance_all_discrepancies').with_context(cg_card_ids=cards.ids).run()
+elif item == 6:
+    action = controls(cards.filtered(lambda c: c.x_status == 'na').ids, 'Controls that could not be checked')
+elif item == 7:
+    action = {'type': 'ir.actions.act_window', 'name': 'Control history', 'res_model': 'x_compliance_history',
+              'views': [[False, 'graph'], [False, 'list'], [False, 'pivot']],
+              'domain': [('x_card_id', 'in', cards.ids), ('x_company_id', 'in', env.companies.ids)],
+              'context': {'search_default_last30': 1}, 'target': 'current'}
+elif 200 <= item <= 304:
+    rec = item < 300
+    b = item - (200 if rec else 300)
+    today = datetime.date.today()
+    dom = [('parent_state', '=', 'posted'), ('reconciled', '=', False),
+           ('account_id.account_type', '=', 'asset_receivable' if rec else 'liability_payable'),
+           ('amount_residual', '>' if rec else '<', 0)] + SDOM('account.move.line')
+    edges = [None, 0, 30, 60, 90]
+    if b == 0:
+        dom.append(('date_maturity', '>=', today.strftime('%Y-%m-%d')))
+    else:
+        dom.append(('date_maturity', '<', (today - datetime.timedelta(days=edges[b])).strftime('%Y-%m-%d')))
+        if b < 4:
+            dom.append(('date_maturity', '>=', (today - datetime.timedelta(days=edges[b + 1])).strftime('%Y-%m-%d')))
+    names = ['Not due', '1-30 days overdue', '31-60 days overdue', '61-90 days overdue', 'More than 90 days overdue']
+    action = {'type': 'ir.actions.act_window', 'name': '%s: %s' % ('Receivables' if rec else 'Payables', names[b]),
+              'res_model': 'account.move.line',
+              'views': [[(env.ref('compliance_governance_dashboard.cg_list_move_line', raise_if_not_found=False) or env['ir.ui.view']).id or False, 'list'], [False, 'form']],
+              'domain': dom, 'target': 'current', 'context': {'create': False}}
+elif 400 <= item <= 403:
+    # stock age buckets: same rule as the Stock age panel
+    now = datetime.datetime.now()
+    quants = env['stock.quant'].search([('location_id.usage', '=', 'internal'), ('quantity', '>', 0)] + SDOM('stock.quant'))
+    issued = {}
+    if quants:
+        for prod, last in env['stock.move']._read_group(
+                [('state', '=', 'done'), ('product_id', 'in', quants.product_id.ids),
+                 ('location_id.usage', '=', 'internal'), ('location_dest_id.usage', '!=', 'internal')] + SDOM('stock.move', company_only=True),
+                ['product_id'], ['date:max']):
+            issued[prod.id] = last
+    b = item - 400
+    ids = []
+    for q in quants:
+        dates = [d for d in (issued.get(q.product_id.id), q.in_date) if d]
+        days = (now - max(dates)).days if dates else 0
+        age = 0 if days <= 90 else (1 if days <= 180 else (2 if days <= 365 else 3))
+        if age == b:
+            ids.append(q.id)
+    names = ['Moving stock (0-90 days)', 'Slowing stock (91-180 days)', 'Slow-moving stock (181-365 days)', 'Dead stock (idle over 1 year)']
+    view = env.ref('compliance_governance_dashboard.cg_list_quant', raise_if_not_found=False)
+    action = {'type': 'ir.actions.act_window', 'name': names[b], 'res_model': 'stock.quant',
+              'views': [[view.id if view else False, 'list'], [False, 'form']], 'domain': [('id', 'in', ids)], 'target': 'current',
+              'context': {'create': False, 'search_default_productgroup': 1}}
+elif 50000 <= item < 100000:
+    action = {'type': 'ir.actions.act_window', 'name': 'Work centre', 'res_model': 'mrp.workcenter', 'res_id': item - 50000,
+              'views': [[False, 'form']], 'target': 'current'}
+elif item >= 10000:
+    area_id = (item - 10000) // 10
+    lvl = LEVELS[(item - 10000) % 10] if (item - 10000) % 10 < 3 else 'critical'
+    sel = cards.filtered(lambda c: c.x_status == 'fail' and c.x_dashboard_id.id == area_id and c.x_level == lvl)
+    action = controls(sel.ids, 'Controls that need action: %s, %s risk' % (
+        env['x_compliance_dashboard'].browse(area_id).x_name, {'critical': 'High', 'warning': 'Medium', 'advisory': 'Low'}[lvl]))
+]]></field>
+        </record>
+        <record id="action_cg_ai_prepare" model="ir.actions.server">
+            <field name="name">Suggest with AI</field>
+            <field name="model_id" ref="model_x_compliance_suggestion"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"># "Suggest with AI": builds the question for the AI from live control results and hands it to the browser,
+CFG = env.ref('compliance_governance_dashboard.compliance_settings').sudo()
+if not CFG.x_ai_enabled:
+    raise UserError('AI suggestions are switched off. A Compliance Manager can switch them on in Compliance &gt; Configuration &gt; Settings.')
+AIM = CFG.x_ai_model_id.sudo()
+PROVIDER = (AIM.x_provider if AIM else CFG.x_ai_provider) or 'odoo'
+ENDPOINT = (AIM.x_endpoint if AIM else CFG.x_ai_endpoint) or {
+    'openai': 'https://api.openai.com/v1/chat/completions', 'anthropic': 'https://api.anthropic.com/v1/messages',
+    'gemini': 'https://generativelanguage.googleapis.com/v1beta/models'}.get(PROVIDER, '')
+AI_MODEL = (AIM.x_model if AIM else CFG.x_ai_model) or ''
+AI_KEY = ((AIM.x_key if AIM else '') or CFG.x_ai_key or '') if PROVIDER != 'odoo' else ''
+if PROVIDER != 'odoo' and not (AI_KEY and ENDPOINT and AI_MODEL):
+    raise UserError('The AI model "%s" needs its API address, model ID and API key: Compliance &gt; Configuration &gt; Settings, open the AI model.' % (AIM.x_name if AIM else PROVIDER))
+LEVEL = {'critical': 'High', 'warning': 'Medium', 'advisory': 'Low'}
+amodel = env.context.get('active_model')
+aid = env.context.get('active_id')
+card = env['x_compliance_audit_card'].browse(aid).exists() if amodel == 'x_compliance_audit_card' and aid else False
+cards = env['x_compliance_audit_card'].with_context(cg_live=True).search([])
+if amodel == 'x_compliance_dashboard' and aid:
+    d = env['x_compliance_dashboard'].browse(aid)
+    if d.x_scope == 'custom':
+        cards = cards.filtered(lambda c: c.id in d.x_custom_card_ids.ids)
+    elif d.x_scope != 'all':
+        cards = cards.filtered(lambda c: c.x_dashboard_id.id == d.id)
+lines = ['Company: %s. Currency: %s. Date: %s.' % (env.company.name, env.company.currency_id.name, datetime.date.today())]
+lines.append('Areas: %s.' % ', '.join(env['x_compliance_dashboard'].search([('x_scope', 'not in', ('all', 'custom'))]).mapped('x_name')))
+if card:
+    lines.append('Control to review: "%s" (area %s, risk level now %s, switched %s).' % (
+        card.x_name, card.x_dashboard_id.x_name or '-', LEVEL.get(card.x_severity, ''), 'on' if card.x_active else 'off'))
+    lines.append('It flags: %s. Flagged now: %d record(s), value at risk %.2f, allowed %d.' % (
+        card.x_metric_label or '', card.x_count, card.x_amount, card.x_tolerance))
+    lines.append('Current "why it matters": %s. Current "how to fix": %s.' % (card.x_description or '-', card.x_remediation or '-'))
+    task = ('Suggest for this control only: the right risk level, a short "why it matters" and a practical "how to fix" '
+            '(types risk_level and next_step).')
+else:
+    lines.append('Controls (name | area | risk level | status | flagged | value at risk):')
+    for c in cards:
+        lines.append('- %s | %s | %s | %s | %d | %.2f' % (c.x_name, c.x_dashboard_id.x_name or '-', LEVEL.get(c.x_level, ''),
+                                                         {'fail': 'needs action', 'pass': 'ok', 'na': 'not checked'}.get(c.x_status, ''),
+                                                         c.x_count, c.x_amount))
+    apps = env['ir.module.module'].sudo().search([('state', '=', 'installed'), ('application', '=', True)]).mapped('shortdesc')
+    lines.append('Installed apps: %s.' % ', '.join(apps))
+    task = ('Suggest (1) new controls worth adding in this Odoo database (type control), (2) risk levels that should change '
+            '(type risk_level, use the exact existing control name) and (3) the most important next steps for failing controls '
+            '(type next_step, exact control name).')
+system = ('You are an internal-control and ERP compliance consultant for Odoo. Answer in %s. %s '
+          'Reply ONLY with a JSON array (no text around it) of at most %d objects with keys: '
+          '"type" (control | risk_level | next_step), "control" (control name), "area" (area name), '
+          '"risk_level" (High | Medium | Low), "why" (one or two sentences), "what_to_do" (one or two sentences), '
+          '"document_type" (Odoo document the control should check, for type control).') % (
+    CFG.x_ai_language or 'English', CFG.x_ai_instructions or '', CFG.x_ai_max or 8)
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'cg_ai_suggest',
+    'params': {
+        'provider': PROVIDER,
+        'endpoint': ENDPOINT,
+        'model': AI_MODEL,
+        'key': AI_KEY,
+        'model_label': AIM.x_name if AIM else PROVIDER,
+        'temperature': CFG.x_ai_temperature or 0.2,
+        'system': system,
+        'prompt': '\n'.join(lines) + '\n\nTask: ' + task,
+        'card_id': card.id if card else False,
+        'dash_id': aid if amodel == 'x_compliance_dashboard' else False,
+        'store_action': 'compliance_governance_dashboard.action_cg_ai_store',
+    },
+}
+</field>
+        </record>
+        <record id="action_cg_ai_store" model="ir.actions.server">
+            <field name="name">AI Suggestions</field>
+            <field name="model_id" ref="model_x_compliance_suggestion"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Receives the AI answer (already parsed by the browser) and files it as suggestions. Nothing else is changed.
+uid = env.uid
+items = env.context.get('cg_ai_items') or []
+card_id = env.context.get('cg_ai_card_id')
+LV = {'high': 'critical', 'medium': 'warning', 'low': 'advisory'}
+S = env['x_compliance_suggestion'].sudo()
+old = [('x_source', '=', 'ai'), ('x_done', '=', False), ('x_dismissed', '=', False)]
+old += [('x_card_id', '=', card_id)] if card_id else [('x_user_id', '=', uid)]
+def cg_close_message(s, verdict):
+    M = env['mail.message'].sudo()
+    msgs = M.browse(s.x_message_id).exists() if s.x_message_id else M
+    if not msgs:
+        msgs = M.search([('model', 'in', ['x_compliance_audit_card', 'x_compliance_dashboard']),
+                         ('body', 'ilike', '/%d/action-compliance_governance_dashboard.action_cg_accept_link' % s.id)])
+    for mm in msgs:
+        body = str(mm.body or '')
+        i = body.find('action_cg_accept_link')
+        if i < 0:
+            continue
+        start = body.rfind('<p', 0, i)
+        end = body.find('</p>', i)
+        if start < 0 or end < 0:
+            continue
+        stamp = '<p><i>%s by %s on %s.</i></p>' % (verdict, env.user.name, datetime.datetime.now().strftime('%d %b %Y %H:%M'))
+        mm.write({'body': body[:start] + stamp + body[end + 4:]})
+
+replaced = S.search(old)
+for r in replaced:
+    cg_close_message(r, 'Replaced by a newer AI answer')
+replaced.unlink()
+Card = env['x_compliance_audit_card'].with_context(active_test=False)
+areas = env['x_compliance_dashboard'].search([('x_scope', 'not in', ('all', 'custom'))])
+vals = []
+for it in items[:30]:
+    if not isinstance(it, dict):
+        continue
+    typ = str(it.get('type') or '').lower()
+    name = str(it.get('control') or '').strip()[:200]
+    lvl = LV.get(str(it.get('risk_level') or '').lower())
+    why = str(it.get('why') or '')[:1500]
+    todo = str(it.get('what_to_do') or '')[:1500]
+    card = Card.browse(card_id) if card_id else Card.search([('x_name', '=ilike', name)], limit=1)
+    area = areas.filtered(lambda a: a.x_name.lower() == str(it.get('area') or '').lower() or
+                          (a.x_short_name or '').lower() == str(it.get('area') or '').lower())[:1]
+    v = {'x_user_id': uid, 'x_source': 'ai', 'x_reason': ('%s %s' % (why, ('What to do: ' + todo) if todo else '')).strip(),
+         'x_why': why or False, 'x_todo': todo or False,
+         'x_priority': lvl or 'warning', 'x_suggested_level': lvl, 'x_area_id': area.id if area else False}
+    if typ == 'control' and not card_id:
+        v.update({'x_kind': 'ai_control', 'x_name': 'New control: %s%s' % (name, (' (checks %s)' % it.get('document_type')) if it.get('document_type') else '')})
+    elif typ in ('risk_level', 'level') and card and lvl:
+        if lvl == card.x_severity:
+            continue
+        v.update({'x_kind': 'level', 'x_card_id': card.id, 'x_current_level': card.x_severity,
+                  'x_name': 'AI: set "%s" to %s' % (card.x_name, str(it.get('risk_level')).capitalize())})
+    elif card:
+        v.update({'x_kind': 'action', 'x_card_id': card.id, 'x_current_level': card.x_level, 'x_suggested_level': False,
+                  'x_name': 'AI: how to fix "%s"' % card.x_name})
+    else:
+        continue
+    vals.append(v)
+since = datetime.datetime.now() - datetime.timedelta(days=30)
+seen = set()
+for d in S.search([('x_source', '=', 'ai'), '|', ('x_done', '=', True), ('x_dismissed', '=', True), ('write_date', '>=', since)]):
+    seen.add((d.x_kind, d.x_card_id.id, (d.x_todo or d.x_suggested_level or d.x_name or '').strip().lower()))
+vals = [v for v in vals if (v.get('x_kind'), v.get('x_card_id') or False, (v.get('x_todo') or v.get('x_suggested_level') or v.get('x_name') or '').strip().lower()) not in seen]
+created = S.create(vals)
+LBL = {'critical': 'High', 'warning': 'Medium', 'advisory': 'Low'}
+dash = env['x_compliance_dashboard'].browse(env.context.get('cg_ai_dash_id') or 0).exists() or \
+    env.ref('compliance_governance_dashboard.record_compliance_dashboard_master')
+MOD = 'compliance_governance_dashboard'
+
+def esc(t):
+    return str(t or '').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+
+for sg in created:
+    target = sg.x_card_id or dash
+    head = {'level': 'AI suggests a risk level', 'action': 'AI suggests how to fix it', 'ai_control': 'AI suggests a new control'}.get(sg.x_kind, 'AI suggestion')
+    lines = ['<p><b>%s</b>%s</p>' % (esc(head), (': <b>%s</b>' % LBL.get(sg.x_suggested_level)) if sg.x_kind == 'level' else '')]
+    if sg.x_kind == 'ai_control':
+        lines.append('<p>%s</p>' % esc(sg.x_name))
+    if sg.x_why:
+        lines.append('<p><i>Why:</i> %s</p>' % esc(sg.x_why))
+    if sg.x_todo:
+        lines.append('<p><i>What to do:</i> %s</p>' % esc(sg.x_todo))
+    if sg.x_card_id:
+        base = '/odoo/compliance-controls/%d/%d/action-%s.' % (sg.x_card_id.id, sg.id, MOD)
+        lines.append('<p><a href="%saction_cg_accept_link">&#10004; Accept</a> &#160;&#183;&#160; <a href="%saction_cg_dismiss_link">&#10006; Dismiss</a>'
+                     ' <span style="color:#667085">(Compliance Managers; or use the buttons on the control)</span></p>' % (base, base))
+    msg = target.sudo().message_post(email_from=env.user.email_formatted or env.company.email_formatted or env.user.name, body=''.join(lines), body_is_html=True, message_type='comment',
+                                     subtype_xmlid='mail.mt_note', author_id=env.user.partner_id.id)
+    if msg:
+        sg.write({'x_message_id': msg.id})
+dom = [('x_user_id', '=', uid), ('x_source', '=', 'ai')]
+if card_id:
+    action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+        'title': 'AI suggestions ready', 'type': 'success', 'sticky': False,
+        'message': '%d suggestion(s) added to this control. Accept or dismiss them below or in the chatter.' % len(created),
+        'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}}}
+else:
+    action = {
+        'type': 'ir.actions.act_window',
+        'name': 'AI suggestions (%d)' % len(vals),
+        'res_model': 'x_compliance_suggestion',
+        'views': [[env.ref('compliance_governance_dashboard.view_compliance_suggestion_list').id, 'list'],
+                  [env.ref('compliance_governance_dashboard.view_compliance_suggestion_form').id, 'form']],
+        'domain': dom,
+        'context': {'create': False},
+        'target': 'current',
+    }
+]]></field>
+        </record>
+        <record id="action_cg_advisor" model="ir.actions.server">
+            <field name="name">Advisor</field>
+            <field name="model_id" ref="model_x_compliance_suggestion"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"># Advisor: suggests only three kinds of things and never changes anything by itself:
+# switch on a ready-made control that finds something material, raise a risk level, escalate a control failing 7+ days.
+uid = env.uid
+today = datetime.date.today()
+S = env['x_compliance_suggestion'].sudo()
+S.search([('x_user_id', '=', uid), ('x_source', '!=', 'ai'), ('x_done', '=', False), ('x_dismissed', '=', False)]).unlink()
+since = datetime.datetime.now() - datetime.timedelta(days=30)
+DECIDED = set()
+for d in S.search([('x_source', '!=', 'ai'), '|', ('x_done', '=', True), ('x_dismissed', '=', True), ('write_date', '&gt;=', since)]):
+    DECIDED.add((d.x_kind, d.x_card_id.id, d.x_suggested_level or False))
+LEVEL = {'critical': 'High', 'warning': 'Medium', 'advisory': 'Low'}
+RANK = {'critical': 2, 'warning': 1, 'advisory': 0}
+cur = env.company.currency_id
+vals = []
+Card = env['x_compliance_audit_card']
+
+live = Card.with_context(cg_live=True).search([])
+hist = env['x_compliance_history'].sudo().search([('x_card_id', 'in', live.ids), ('x_company_id', 'in', env.companies.ids),
+                                                  ('x_date', '&gt;=', (today - datetime.timedelta(days=90)).strftime('%Y-%m-%d'))],
+                                                 order='x_date desc')
+streak = {}
+stopped = set()
+for h in hist:
+    cid = h.x_card_id.id
+    if cid in stopped:
+        continue
+    if h.x_status == 'fail':
+        streak[cid] = streak.get(cid, 0) + 1
+    else:
+        stopped.add(cid)
+
+CFG = env.ref('compliance_governance_dashboard.compliance_settings').sudo()
+TH = [CFG.x_adv_high_value or 10000, CFG.x_adv_high_count or 50, CFG.x_adv_high_days or 30,
+      CFG.x_adv_med_value or 1000, CFG.x_adv_med_count or 10, CFG.x_adv_med_days or 7]
+
+def suggest_level(count, amount, days):
+    if amount &gt;= TH[0] or count &gt;= TH[1] or days &gt;= TH[2]:
+        return 'critical'
+    if amount &gt;= TH[3] or count &gt;= TH[4] or days &gt;= TH[5]:
+        return 'warning'
+    return 'advisory'
+
+for c in Card.with_context(active_test=False, cg_preview=True, cg_live=True).search([('x_active', '=', False)]):
+    if c.x_status == 'na' or not c.x_count:
+        continue
+    lvl = suggest_level(c.x_count, c.x_amount, 0)
+    if lvl == 'advisory':
+        continue
+    vals.append({'x_name': 'Switch on "%s"' % c.x_name, 'x_kind': 'enable', 'x_priority': lvl, 'x_card_id': c.id,
+                 'x_suggested_level': lvl, 'x_current_level': c.x_severity,
+                 'x_count': c.x_count, 'x_amount': c.x_amount, 'x_user_id': uid, 'x_source': 'rules',
+                 'x_reason': 'A trial run on your data found %d record(s)%s. It checks: %s. %s Suggested risk level: %s.' % (
+                     c.x_count, (' worth %s' % cur.format(c.x_amount)) if c.x_amount else '', (c.x_metric_label or '').lower(),
+                     c.x_description or '', LEVEL[lvl])})
+
+for c in live:
+    if c.x_status != 'fail':
+        continue
+    days = streak.get(c.id, 0)
+    lvl = suggest_level(c.x_count, c.x_amount, days)
+    if RANK[lvl] &gt; RANK.get(c.x_severity or 'advisory', 0):
+        vals.append({'x_name': '%s "%s" from %s to %s' % ('Raise' if RANK[lvl] &gt; RANK.get(c.x_severity, 0) else 'Lower',
+                                                          c.x_name, LEVEL.get(c.x_severity, 'Low'), LEVEL[lvl]),
+                     'x_kind': 'level', 'x_priority': lvl if RANK[lvl] &gt; RANK.get(c.x_severity, 0) else 'advisory',
+                     'x_card_id': c.id, 'x_suggested_level': lvl, 'x_current_level': c.x_severity,
+                     'x_count': c.x_count, 'x_amount': c.x_amount, 'x_user_id': uid, 'x_source': 'rules',
+                     'x_reason': '%d flagged record(s)%s%s. Your rule (Settings): High from %s / %d records / %d days failing, '
+                                 'Medium from %s / %d records / %d days.' % (
+                                     c.x_count, (', value at risk %s' % cur.format(c.x_amount)) if c.x_amount else '',
+                                     (', failing for %d day(s) in a row' % days) if days else '', cur.format(TH[0]), TH[1], TH[2],
+                                     cur.format(TH[3]), TH[4], TH[5])})
+    if days &lt; 7:
+        continue
+    steps = []
+    if not c.x_owner_id:
+        steps.append('Give it a responsible person.')
+    steps.append(c.x_remediation or 'Open the flagged records and correct them.')
+    if days &gt;= 7:
+        steps.append('It has failed %d days in a row: escalate to %s.' % (days, c.x_owner_id.name or 'the area manager'))
+    if c.x_count &gt; 20:
+        steps.append('Start with the largest items; %d records are flagged.' % c.x_count)
+    vals.append({'x_name': 'Fix "%s"' % c.x_name, 'x_kind': 'action', 'x_priority': c.x_level, 'x_card_id': c.id,
+                 'x_count': c.x_count, 'x_amount': c.x_amount, 'x_user_id': uid, 'x_source': 'rules', 'x_current_level': c.x_level,
+                 'x_reason': ' '.join(steps)})
+
+ORDER = {'critical': 0, 'warning': 1, 'advisory': 2}
+KIND = {'action': 0, 'level': 1, 'enable': 2}
+vals = [v for v in vals if (v.get('x_kind'), v.get('x_card_id') or False, v.get('x_suggested_level') or False) not in DECIDED]
+vals = sorted(vals, key=lambda v: (ORDER.get(v.get('x_priority'), 3), KIND.get(v.get('x_kind'), 9), -(v.get('x_amount') or 0)))
+S.create(vals)
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Advisor: %d suggestion(s)' % len(vals),
+    'res_model': 'x_compliance_suggestion',
+    'views': [[env.ref('compliance_governance_dashboard.view_compliance_suggestion_list').id, 'list'],
+              [env.ref('compliance_governance_dashboard.view_compliance_suggestion_form').id, 'form']],
+    'search_view_id': [env.ref('compliance_governance_dashboard.view_compliance_suggestion_search').id, 'search'],
+    'domain': [('x_user_id', '=', uid)],
+    'context': {'create': False, 'search_default_open': 1, 'search_default_g_kind': 1},
+    'target': 'current',
+}
+</field>
+        </record>
+        <record id="action_cg_suggestion_open" model="ir.actions.server">
+            <field name="name">Open Flagged Records</field>
+            <field name="model_id" ref="model_x_compliance_suggestion"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = record.x_card_id
+if card:
+    action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(cg_preview=True, active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_cg_dismiss_suggestion" model="ir.actions.server">
+            <field name="name">Dismiss Suggestion</field>
+            <field name="model_id" ref="model_x_compliance_suggestion"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_manager'))]"/>
+            <field name="code"><![CDATA[def cg_close_message(s, verdict):
+    M = env['mail.message'].sudo()
+    msgs = M.browse(s.x_message_id).exists() if s.x_message_id else M
+    if not msgs:
+        msgs = M.search([('model', 'in', ['x_compliance_audit_card', 'x_compliance_dashboard']),
+                         ('body', 'ilike', '/%d/action-compliance_governance_dashboard.action_cg_accept_link' % s.id)])
+    for mm in msgs:
+        body = str(mm.body or '')
+        i = body.find('action_cg_accept_link')
+        if i < 0:
+            continue
+        start = body.rfind('<p', 0, i)
+        end = body.find('</p>', i)
+        if start < 0 or end < 0:
+            continue
+        stamp = '<p><i>%s by %s on %s.</i></p>' % (verdict, env.user.name, datetime.datetime.now().strftime('%d %b %Y %H:%M'))
+        mm.write({'body': body[:start] + stamp + body[end + 4:]})
+
+sugs = records
+if not sugs and env.context.get('active_id'):
+    sugs = env['x_compliance_suggestion'].sudo().browse(int(env.context['active_id'])).exists()
+pending = sugs.filtered(lambda x: not x.x_done and not x.x_dismissed)
+if not pending:
+    card0 = sugs[:1].x_card_id
+    if env.context.get('cg_from_link') and card0:
+        action = {'type': 'ir.actions.act_window', 'res_model': 'x_compliance_audit_card', 'res_id': card0.id, 'name': card0.x_name,
+                  'views': [[env.ref('compliance_governance_dashboard.view_compliance_audit_card_form').id, 'form']], 'target': 'main'}
+    else:
+        action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+            'title': 'Already decided', 'type': 'warning',
+            'message': 'This suggestion was already accepted, dismissed or replaced by a newer one.'}}
+sugs = pending
+for s in sugs.sudo():
+    if s.x_done or s.x_dismissed:
+        continue
+    s.write({'x_dismissed': True})
+    cg_close_message(s, 'Dismissed')
+    if s.x_card_id:
+        s.x_card_id.message_post(email_from=env.user.email_formatted or env.company.email_formatted or env.user.name, body='Suggestion dismissed by %s: %s' % (env.user.name, s.x_name),
+                                 message_type='comment', subtype_xmlid='mail.mt_note', author_id=env.user.partner_id.id)
+card = sugs[:1].x_card_id if sugs else False
+if not sugs:
+    pass
+elif env.context.get('cg_from_link') and card:
+    action = {'type': 'ir.actions.act_window', 'res_model': 'x_compliance_audit_card', 'res_id': card.id, 'name': card.x_name,
+              'views': [[env.ref('compliance_governance_dashboard.view_compliance_audit_card_form').id, 'form']], 'target': 'main'}
+else:
+    action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+        'title': 'Dismissed', 'type': 'info', 'message': 'Nothing was changed. The decision is noted in the chatter.',
+        'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}}}
+]]></field>
+        </record>
+        <record id="action_cg_accept_link" model="ir.actions.server">
+            <field name="name">Accept</field>
+            <field name="model_id" ref="model_x_compliance_suggestion"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_manager'))]"/>
+            <field name="code">sid = int(env.context.get('active_id') or 0)
+action = env.ref('compliance_governance_dashboard.action_cg_apply_suggestion').with_context(cg_from_link=True, active_model='x_compliance_suggestion', active_id=sid, active_ids=[sid]).run()</field>
+        </record>
+        <record id="action_cg_dismiss_link" model="ir.actions.server">
+            <field name="name">Dismiss</field>
+            <field name="model_id" ref="model_x_compliance_suggestion"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_manager'))]"/>
+            <field name="code">sid = int(env.context.get('active_id') or 0)
+action = env.ref('compliance_governance_dashboard.action_cg_dismiss_suggestion').with_context(cg_from_link=True, active_model='x_compliance_suggestion', active_id=sid, active_ids=[sid]).run()</field>
+        </record>
+        <record id="action_cg_apply_suggestion" model="ir.actions.server">
+            <field name="name">Accept Suggestion</field>
+            <field name="model_id" ref="model_x_compliance_suggestion"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_manager'))]"/>
+            <field name="code"><![CDATA[def cg_close_message(s, verdict):
+    M = env['mail.message'].sudo()
+    msgs = M.browse(s.x_message_id).exists() if s.x_message_id else M
+    if not msgs:
+        msgs = M.search([('model', 'in', ['x_compliance_audit_card', 'x_compliance_dashboard']),
+                         ('body', 'ilike', '/%d/action-compliance_governance_dashboard.action_cg_accept_link' % s.id)])
+    for mm in msgs:
+        body = str(mm.body or '')
+        i = body.find('action_cg_accept_link')
+        if i < 0:
+            continue
+        start = body.rfind('<p', 0, i)
+        end = body.find('</p>', i)
+        if start < 0 or end < 0:
+            continue
+        stamp = '<p><i>%s by %s on %s.</i></p>' % (verdict, env.user.name, datetime.datetime.now().strftime('%d %b %Y %H:%M'))
+        mm.write({'body': body[:start] + stamp + body[end + 4:]})
+
+sugs = records
+if not sugs and env.context.get('active_id'):
+    sugs = env['x_compliance_suggestion'].sudo().browse(int(env.context['active_id'])).exists()
+pending = sugs.filtered(lambda x: not x.x_done and not x.x_dismissed)
+if not pending:
+    card0 = sugs[:1].x_card_id
+    if env.context.get('cg_from_link') and card0:
+        action = {'type': 'ir.actions.act_window', 'res_model': 'x_compliance_audit_card', 'res_id': card0.id, 'name': card0.x_name,
+                  'views': [[env.ref('compliance_governance_dashboard.view_compliance_audit_card_form').id, 'form']], 'target': 'main'}
+    else:
+        action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+            'title': 'Already decided', 'type': 'warning',
+            'message': 'This suggestion was already accepted, dismissed or replaced by a newer one.'}}
+sugs = pending
+LBL = {'critical': 'High', 'warning': 'Medium', 'advisory': 'Low'}
+act = False
+for s in sugs.sudo():
+    if s.x_done or s.x_dismissed:
+        continue
+    card = s.x_card_id
+    note = ''
+    if s.x_kind == 'enable' and card:
+        vals = {'x_active': True}
+        if s.x_suggested_level:
+            vals['x_severity'] = s.x_suggested_level
+        card.write(vals)
+        note = 'switched on'
+    elif s.x_kind == 'level' and card and s.x_suggested_level:
+        card.write({'x_severity': s.x_suggested_level})
+        note = 'risk level set to %s' % LBL.get(s.x_suggested_level)
+    elif s.x_kind == 'action' and card:
+        vals = {}
+        if s.x_todo:
+            vals['x_remediation'] = s.x_todo
+        if s.x_why and not card.x_description:
+            vals['x_description'] = s.x_why
+        if vals:
+            card.write(vals)
+            note = '"How to fix" updated'
+        else:
+            note = 'next step acknowledged'
+    elif s.x_kind == 'ai_control':
+        area = s.x_area_id or env['x_compliance_dashboard'].search([('x_scope', 'not in', ('all', 'custom'))], limit=1)
+        name = (s.x_name or '').replace('New control: ', '', 1)
+        card = env['x_compliance_audit_card'].create({
+            'x_name': name[:120], 'x_rule_type': 'custom', 'x_active': False, 'x_dashboard_id': area.id,
+            'x_severity': s.x_suggested_level or 'warning', 'x_risk_mode': 'fixed', 'x_tolerance': 0,
+            'x_description': s.x_why or s.x_reason, 'x_remediation': s.x_todo or False, 'x_metric_label': name[:120]})
+        note = 'created as a switched-off draft rule: choose its document type and filter, then switch it on'
+        act = {'type': 'ir.actions.act_window', 'res_model': 'x_compliance_audit_card', 'res_id': card.id, 'name': card.x_name,
+               'views': [[False, 'form']], 'target': 'current'}
+    s.write({'x_done': True})
+    cg_close_message(s, 'Accepted')
+    if card:
+        card.message_post(email_from=env.user.email_formatted or env.company.email_formatted or env.user.name, body='Suggestion accepted by %s: %s (%s).' % (env.user.name, s.x_name, note),
+                          message_type='comment', subtype_xmlid='mail.mt_note', author_id=env.user.partner_id.id)
+first = sugs[:1].x_card_id if sugs else False
+if not sugs:
+    pass
+elif not act and env.context.get('cg_from_link') and first:
+    act = {'type': 'ir.actions.act_window', 'res_model': 'x_compliance_audit_card', 'res_id': first.id, 'name': first.x_name,
+           'views': [[env.ref('compliance_governance_dashboard.view_compliance_audit_card_form').id, 'form']], 'target': 'main'}
+fix = sugs.filtered(lambda x: x.x_kind == 'action' and x.x_card_id and x.x_card_id.x_status == 'fail')[:1]
+if sugs and fix and (not act or act.get('target') == 'main'):
+    drill = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(
+        active_model='x_compliance_audit_card', active_id=fix.x_card_id.id, active_ids=[fix.x_card_id.id]).run()
+    act = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+        'title': 'Accepted', 'type': 'success', 'sticky': False,
+        'message': '"How to fix" saved on the control. Opening the flagged records so you can fix them.',
+        'next': drill}}
+if sugs:
+    action = act or {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+    'title': 'Accepted', 'type': 'success', 'message': 'Done. The change is noted in the control\'s chatter.',
+    'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}}}
+]]></field>
+        </record>
+        <record id="action_discrepancies_inventory" model="ir.actions.server">
+            <field name="name">Inventory &amp; Valuation Discrepancies</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_compliance_all_discrepancies').with_context(cg_scope='inventory').run()
+action['name'] = 'Inventory &amp; Valuation: ' + action['name']</field>
+        </record>
+        <record id="action_discrepancies_manufacturing" model="ir.actions.server">
+            <field name="name">Manufacturing Discrepancies</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_compliance_all_discrepancies').with_context(cg_scope='manufacturing').run()
+action['name'] = 'Manufacturing: ' + action['name']</field>
+        </record>
+        <record id="action_discrepancies_sales" model="ir.actions.server">
+            <field name="name">Sales &amp; Revenue Discrepancies</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_compliance_all_discrepancies').with_context(cg_scope='sales').run()
+action['name'] = 'Sales &amp; Revenue: ' + action['name']</field>
+        </record>
+        <record id="action_discrepancies_purchasing" model="ir.actions.server">
+            <field name="name">Procurement &amp; Accruals Discrepancies</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_compliance_all_discrepancies').with_context(cg_scope='purchasing').run()
+action['name'] = 'Procurement &amp; Accruals: ' + action['name']</field>
+        </record>
+        <record id="action_discrepancies_finance" model="ir.actions.server">
+            <field name="name">Finance &amp; Ledgers Discrepancies</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_compliance_all_discrepancies').with_context(cg_scope='finance').run()
+action['name'] = 'Finance &amp; Ledgers: ' + action['name']</field>
+        </record>
+        <record id="action_discrepancies_master" model="ir.actions.server">
+            <field name="name">Master Data Discrepancies</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_compliance_all_discrepancies').with_context(cg_scope='master').run()
+action['name'] = 'Master Data: ' + action['name']</field>
+        </record>
+        <record id="action_discrepancies_access" model="ir.actions.server">
+            <field name="name">Access &amp; SoD Discrepancies</field>
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">action = env.ref('compliance_governance_dashboard.action_compliance_all_discrepancies').with_context(cg_scope='access').run()
+action['name'] = 'Access &amp; SoD: ' + action['name']</field>
+        </record>
+        <record id="action_ctl_inv_neg_stock" model="ir.actions.server">
+            <field name="name">Negative stock on hand</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_inv_neg_stock')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_inv_zero_cost" model="ir.actions.server">
+            <field name="name">Storable stock valued at zero cost</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_inv_zero_cost')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_inv_late_transfers" model="ir.actions.server">
+            <field name="name">Overdue warehouse transfers</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_inv_late_transfers')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_inv_scrap" model="ir.actions.server">
+            <field name="name">Scrap &amp; write-offs (recent)</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_inv_scrap')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_inv_pending_count" model="ir.actions.server">
+            <field name="name">Counted but unapplied adjustments</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_inv_pending_count')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_inv_count_overdue" model="ir.actions.server">
+            <field name="name">Cycle counts overdue</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_inv_count_overdue')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_sal_unbilled" model="ir.actions.server">
+            <field name="name">Delivered but not invoiced</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_sal_unbilled')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_sal_zero_price" model="ir.actions.server">
+            <field name="name">Zero-price sales lines</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_sal_zero_price')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_sal_discount" model="ir.actions.server">
+            <field name="name">Discounts above policy</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_sal_discount')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_sal_no_vat" model="ir.actions.server">
+            <field name="name">B2B orders without customer tax ID</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_sal_no_vat')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_sal_stale_quotes" model="ir.actions.server">
+            <field name="name">Stale quotations</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_sal_stale_quotes')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_sal_below_cost" model="ir.actions.server">
+            <field name="name">Sold below cost</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_sal_below_cost')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_sal_invoiced_not_delivered" model="ir.actions.server">
+            <field name="name">Invoiced but not delivered</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_sal_invoiced_not_delivered')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_pur_grni" model="ir.actions.server">
+            <field name="name">Goods received not invoiced (GRNI)</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_pur_grni')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_pur_zero_cost" model="ir.actions.server">
+            <field name="name">Zero-cost purchase lines</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_pur_zero_cost')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_pur_late_receipt" model="ir.actions.server">
+            <field name="name">Late vendor deliveries</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_pur_late_receipt')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_pur_billed_not_received" model="ir.actions.server">
+            <field name="name">Billed but not received</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_pur_billed_not_received')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_pur_stale_rfq" model="ir.actions.server">
+            <field name="name">Stale RFQs / pending approvals</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_pur_stale_rfq')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_ar_overdue" model="ir.actions.server">
+            <field name="name">Overdue customer receivables</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_ar_overdue')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_ap_overdue" model="ir.actions.server">
+            <field name="name">Overdue vendor payables</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_ap_overdue')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_draft_inv" model="ir.actions.server">
+            <field name="name">Stale draft customer invoices</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_draft_inv')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_draft_bill" model="ir.actions.server">
+            <field name="name">Stale draft vendor bills</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_draft_bill')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_open_credit_notes" model="ir.actions.server">
+            <field name="name">Unapplied customer credit notes</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_open_credit_notes')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_dup_bills" model="ir.actions.server">
+            <field name="name">Possible duplicate vendor bills</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_dup_bills')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_non_po_bills" model="ir.actions.server">
+            <field name="name">Vendor bills without purchase order</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_non_po_bills')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_future_entries" model="ir.actions.server">
+            <field name="name">Posted entries dated in the future</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_future_entries')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_unreconciled_bank" model="ir.actions.server">
+            <field name="name">Unreconciled bank transactions</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_unreconciled_bank')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_lock_date" model="ir.actions.server">
+            <field name="name">Books not locked after period end</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_lock_date')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_fin_credit_limit" model="ir.actions.server">
+            <field name="name">Customers above credit limit</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_fin_credit_limit')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_md_no_vat" model="ir.actions.server">
+            <field name="name">Business partners without tax ID</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_md_no_vat')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_md_no_sku" model="ir.actions.server">
+            <field name="name">Products without internal reference</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_md_no_sku')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_md_no_cost" model="ir.actions.server">
+            <field name="name">Storable products without cost</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_md_no_cost')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_md_no_contact" model="ir.actions.server">
+            <field name="name">Customers without email or phone</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_md_no_contact')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_md_dup_vat" model="ir.actions.server">
+            <field name="name">Duplicate tax IDs (possible duplicate partners)</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_md_dup_vat')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_md_shared_bank" model="ir.actions.server">
+            <field name="name">Bank account shared by different partners</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_md_shared_bank')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_md_price_below_cost" model="ir.actions.server">
+            <field name="name">Sales price below cost</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_md_price_below_cost')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_md_no_barcode" model="ir.actions.server">
+            <field name="name">Stocked products without barcode</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_md_no_barcode')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_acc_admins" model="ir.actions.server">
+            <field name="name">Users with administrator rights</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_acc_admins')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_acc_sod_p2p" model="ir.actions.server">
+            <field name="name">SoD: can purchase and pay</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_acc_sod_p2p')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_acc_sod_o2c" model="ir.actions.server">
+            <field name="name">SoD: can sell and credit</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_acc_sod_o2c')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_acc_dormant" model="ir.actions.server">
+            <field name="name">Dormant user accounts</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_acc_dormant')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_acc_no_2fa" model="ir.actions.server">
+            <field name="name">Users without two-factor authentication</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_acc_no_2fa')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_round_bills" model="ir.actions.server">
+            <field name="name">Round-amount vendor bills</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_round_bills')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_weekend_posting" model="ir.actions.server">
+            <field name="name">Entries dated on weekends</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_weekend_posting')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_large_manual_je" model="ir.actions.server">
+            <field name="name">Large manual journal entries</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_large_manual_je')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_large_credit_notes" model="ir.actions.server">
+            <field name="name">Large customer credit notes</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_large_credit_notes')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_price_variance" model="ir.actions.server">
+            <field name="name">Bill price differs from PO price</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_price_variance')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_new_bank_accounts" model="ir.actions.server">
+            <field name="name">Recently changed bank accounts</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_new_bank_accounts')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_vendor_no_bank" model="ir.actions.server">
+            <field name="name">Active vendors without bank account</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_vendor_no_bank')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_so_no_terms" model="ir.actions.server">
+            <field name="name">Confirmed orders without payment terms</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_so_no_terms')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_slow_moving" model="ir.actions.server">
+            <field name="name">Slow-moving stock</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_slow_moving')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_expired_lots" model="ir.actions.server">
+            <field name="name">Expired lots still in stock</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_expired_lots')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_backdated_entries" model="ir.actions.server">
+            <field name="name">Back-dated entries</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_backdated_entries')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+        <record id="action_ctl_lib_po_approval" model="ir.actions.server">
+            <field name="name">Large POs without second approval</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code">card = env.ref('compliance_governance_dashboard.control_lib_po_approval')
+action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(active_model='x_compliance_audit_card', active_id=card.id, active_ids=[card.id]).run()</field>
+        </record>
+    </data>
+</odoo>

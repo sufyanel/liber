@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+      Replacement for the script of the RBC Part Interchange pilot (view 7451, /part-interchange).
+      data/actions.xml copies this script into the pilot page on import; nothing else uses it.
+
+      Kept exactly: the Check part lookup (same matches, same texts), the RFQ details text, the one-submission
+      flow and its messages ("Odoo confirmed test lead #N.", "Not confirmed: ... Check CRM before retrying.").
+
+      Changed:
+      - Google's check runs first in a hidden frame of a plain page from this same site, where only Google's script
+        runs, so other scripts on the page (tag manager, chat widgets, a second reCAPTCHA) cannot interfere.
+        Odoo's own reCAPTCHA service on the page is kept as the second way. Up to three tries; Odoo checks the
+        token before it creates anything, so tries can never create two leads.
+      - If every try is refused, the message ends with technical details (scripts found, reasons) for diagnosis.
+      - The lead title follows the part number: "QA — RBC Interchange — <part>".
+      - The security token is read at submit, so saving the page in the website editor cannot break the form.
+      - If Google's script is blocked, the page says so and sends nothing.
+      - After success, an "Open in CRM" link opens the lead with the RBC company selected.
+      Written without the characters ampersand, less-than and greater-than so the page code stays plain.
+    -->
+    <template id="pilot_script" name="RBC Part Interchange pilot script (source)">
+<script type="text/javascript">
+/* rbc-interchange-rfq-fix v3 */
+(function () {
+  function el(id) { return document.getElementById(id); }
+  var form = el('pilot-rfq'), button = el('pilot-submit'), status = el('pilot-status');
+  if (!form) { return; }
+  var LABEL = 'QA — RBC Interchange — ';
+  var AMP = String.fromCharCode(38);
+  var CLEAN_PAGES = ['/web_unsplash/static/description/index.html', '/google_calendar/static/description/index.html'];
+  var titleInput = form.querySelector('[name="name"]');
+  var notes = [];
+
+  function lookup() {
+    var part = el('pilot-part').value.trim().slice(0, 80);
+    var key = part.toUpperCase();
+    var exact = key === '2BK100QT';
+    var ambiguous = key === '2BK100';
+    var outcome = exact ? 'Candidate: Martin 2BK100-H (shared Martin cross-reference; verify mounting fit).' : ambiguous ? 'More than one fit: confirm bore or bushing style. Quote review only.' : 'No match in this limited pilot. Quote review only.';
+    el('pilot-result').textContent = part ? outcome : 'Enter a part number.';
+    el('pilot-description').value = part ? ['INTERNAL QA ONLY — DO NOT CONTACT OR QUOTE', 'Original part: ' + part, outcome, 'Quantity: 2', 'Application: labeled internal pilot test'].join('\n') : '';
+    if (titleInput) { titleInput.value = part ? LABEL + part : ''; }
+    button.disabled = !part;
+  }
+
+  function odooModule(name) {
+    var o = window.odoo;
+    if (!o) { return null; }
+    if (!o.loader) { return null; }
+    return o.loader.modules.get(name) || null;
+  }
+  function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
+  function withTimeout(promise, ms, label) {
+    return Promise.race([promise, wait(ms).then(function () { throw new Error(label + ' timed out'); })]);
+  }
+  var modulesReady = new Promise(function (resolve) {
+    (function poll(n) {
+      if (odooModule('@google_recaptcha/js/recaptcha')) { resolve(true); return; }
+      if (n === 0) { resolve(false); return; }
+      setTimeout(function () { poll(n - 1); }, 100);
+    })(100);
+  });
+  function siteKey() {
+    var sm = odooModule('@web/session');
+    return sm ? (sm.session || {}).recaptcha_public_key : null;
+  }
+
+  /* Method 1: Google's check in a hidden frame of a plain page from this same site. Only Google's script runs
+     there, so other scripts on the page (tag manager, chat widgets, a second reCAPTCHA) cannot interfere. */
+  var cleanFrame = modulesReady.then(function () {
+    var key = siteKey();
+    if (!key) { throw new Error('no site key'); }
+    return new Promise(function (resolve, reject) {
+      var pageIndex = 0;
+      var frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.tabIndex = -1;
+      frame.style.cssText = 'position:absolute;width:1px;height:1px;border:0;left:-9999px;top:0;';
+      function tryPage() {
+        if (pageIndex === CLEAN_PAGES.length) { reject(new Error('no plain page available')); return; }
+        frame.src = CLEAN_PAGES[pageIndex];
+        pageIndex += 1;
+      }
+      frame.addEventListener('load', function () {
+        if (!frame.getAttribute('src')) { return; }
+        var doc = null;
+        try { doc = frame.contentDocument; } catch (e) { doc = null; }
+        if (!doc) { tryPage(); return; }
+        if (!doc.body) { tryPage(); return; }
+        if (!doc.querySelector('.oe_container')) { tryPage(); return; }
+        if (frame.dataset.loaded) { return; }
+        frame.dataset.loaded = '1';
+        var s = doc.createElement('script');
+        s.src = 'https://www.recaptcha.net/recaptcha/api.js?render=' + encodeURIComponent(key);
+        s.onerror = function () { reject(new Error('Google script blocked in the clean frame')); };
+        s.onload = function () {
+          var w = frame.contentWindow;
+          if (!w.grecaptcha) { reject(new Error('Google script did not start in the clean frame')); return; }
+          w.grecaptcha.ready(function () { resolve({ win: w, key: key }); });
+        };
+        (doc.head || doc.body).appendChild(s);
+      });
+      tryPage();
+      document.body.appendChild(frame);
+    });
+  });
+  cleanFrame.catch(function (e) { notes.push('clean frame: ' + e.message); });
+  async function cleanToken() {
+    var c = await withTimeout(cleanFrame, 15000, 'clean frame');
+    return await withTimeout(c.win.grecaptcha.execute(c.key, { action: 'website_form' }), 15000, 'clean frame check');
+  }
+
+  /* Method 2: Odoo's own reCAPTCHA service on this page (the standard way). */
+  var pageService = modulesReady.then(function (ok) {
+    if (!ok) { throw new Error('Odoo verification module unavailable'); }
+    var m = odooModule('@google_recaptcha/js/recaptcha');
+    var rc = new m.ReCaptcha();
+    return Promise.resolve(rc.loadLibs()).then(function () { return rc; });
+  });
+  pageService.catch(function (e) { notes.push('page service: ' + (e.message || e)); });
+  async function pageToken() {
+    var rc = await withTimeout(pageService, 15000, 'page service');
+    var t = await withTimeout(rc.getToken('website_form'), 15000, 'page check');
+    if (t.error) { throw new Error(t.error); }
+    if (!t.token) { throw new Error(t.message || 'no token'); }
+    return t.token;
+  }
+
+  async function send(token) {
+    var data = new FormData(form);
+    var o = window.odoo;
+    if (o) { if (o.csrf_token) { data.set('csrf_token', o.csrf_token); } }
+    data.set('recaptcha_token_response', token);
+    var response = await fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin' });
+    var payload = null;
+    try { payload = await response.json(); } catch (e) { payload = null; }
+    if (!response.ok) { throw new Error(response.status === 400 ? 'Session expired: reload the page.' : 'Server error (HTTP ' + response.status + ').'); }
+    return payload || {};
+  }
+
+  function diagnostics() {
+    var scripts = Array.prototype.map.call(document.querySelectorAll('script[src]'), function (x) { return x.src; })
+      .filter(function (x) { return x.indexOf('recaptcha') !== -1; });
+    var g = window.grecaptcha;
+    return 'Details: recaptcha scripts on page ' + scripts.length + ' (' + scripts.map(function (x) { return x.split('?')[0].split('/').pop(); }).join(', ') + ')'
+      + '; enterprise ' + (g ? (g.enterprise ? 'yes' : 'no') : 'n/a')
+      + '; badges ' + document.querySelectorAll('.grecaptcha-badge').length
+      + '; ' + notes.filter(function (n, k) { return notes.indexOf(n) === k; }).join('; ');
+  }
+
+  el('pilot-lookup').addEventListener('click', lookup);
+  el('pilot-part').addEventListener('input', lookup);
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (button.disabled) { return; }
+    button.disabled = true;
+    el('pilot-part').disabled = true;
+    el('pilot-lookup').disabled = true;
+    status.textContent = 'Submitting test RFQ…';
+    var methods = [['clean frame', cleanToken], ['page service', pageToken], ['clean frame (retry)', cleanToken]];
+    var lastError = '';
+    var id = null;
+    try {
+      for (var i = 0; i !== methods.length; i++) {
+        var token;
+        try { token = await methods[i][1](); } catch (e) { notes.push(methods[i][0] + ': ' + e.message); continue; }
+        if (i) { status.textContent = 'Verification did not complete; trying another way (' + (i + 1) + ' of 3)…'; await wait(1000); }
+        var payload = await send(token);
+        if (Number.isInteger(payload.id)) { if (Math.sign(payload.id) === 1) { id = payload.id; break; } }
+        lastError = typeof payload.error === 'string' ? payload.error : 'Odoo did not confirm a lead ID.';
+        notes.push(methods[i][0] + ': ' + lastError);
+        /* Odoo checks the token before creating anything, so trying again cannot create a second lead. */
+      }
+      if (!id) {
+        throw new Error((lastError || 'Google verification could not run in this browser.') + ' ' + diagnostics());
+      }
+      status.textContent = 'Odoo confirmed test lead #' + id + '. ';
+      var sm = odooModule('@web/session');
+      var info = (sm ? sm.session : null) || {};
+      var link = document.createElement('a');
+      link.target = '_blank';
+      link.href = '/web#model=crm.lead' + AMP + 'view_type=form' + AMP + 'id=' + id + (info.website_company_id ? AMP + 'cids=' + info.website_company_id : '');
+      link.textContent = 'Open in CRM';
+      status.appendChild(link);
+    } catch (error) {
+      status.textContent = 'Not confirmed: ' + error.message + ' Check CRM before retrying.';
+      if (window.console) { console.warn('RBC pilot:', error.message); }
+    }
+  });
+  var urlPart = new URLSearchParams(window.location.search).get('part');
+  if (urlPart) { el('pilot-part').value = urlPart; }
+  lookup();
+})();
+</script>
+    </template>
+</odoo>

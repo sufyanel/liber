@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Variant brand (attribute named Brand / Manufacturer / Marca) and Variant Sales Description under the product on
+         printed documents (Dale, 7 and 9 Oct 2026). In 17 these were created by a theme script; the calls used the
+         17.0 "t-set inside t-call" style, which Odoo 20 no longer passes to the called template, so the lines had
+         silently disappeared from every document. Parameters are now passed on the t-call itself. -->
+    <template id="variant_lines" name="Liber: variant brand and description (documents)">
+        <t t-if="vd_product">
+            <t t-set="vd_brands" t-value="vd_product.product_template_attribute_value_ids.filtered(lambda v: 'brand' in (v.attribute_id.name or '').lower() or 'manufacturer' in (v.attribute_id.name or '').lower() or 'marca' in (v.attribute_id.name or '').lower())"/>
+            <t t-if="vd_skip_text" t-set="vd_brands" t-value="vd_brands.filtered(lambda v: (v.name or '') not in vd_skip_text)"/>
+            <div t-foreach="vd_brands" t-as="vd_b" class="o_variant_brand"><strong t-out="vd_b.attribute_id.name"/>: <t t-out="vd_b.name"/></div>
+            <t t-set="vd_desc" t-value="vd_with_desc and vd_product.x_variant_description"/>
+            <div t-if="vd_desc" class="o_variant_desc text-muted"><t t-out="vd_desc" t-options="{'widget': 'text'}"/></div>
+        </t>
+    </template>
+
+    <!-- Delivery slip: lines of a validated delivery (aggregated) -->
+    <template id="variant_delivery_done" inherit_id="stock.stock_report_delivery_aggregated_move_lines" name="Liber: variant brand on delivery slip (done)" priority="99">
+        <xpath expr="//tr/td[1]" position="inside">
+            <t t-call="liber_studio_customizations.variant_lines"
+               vd_product="aggregated_lines[line].get('product') if (aggregated_lines and line) else False"
+               vd_with_desc="True" vd_skip_text="False"/>
+        </xpath>
+    </template>
+
+    <!-- Delivery slip: lines with lot / serial numbers -->
+    <template id="variant_delivery_serial" inherit_id="stock.stock_report_delivery_has_serial_move_line" name="Liber: variant brand on delivery slip (serials)" priority="99">
+        <xpath expr="//td[1]" position="inside">
+            <t t-call="liber_studio_customizations.variant_lines"
+               vd_product="move_line.product_id if move_line else False" vd_with_desc="True" vd_skip_text="False"/>
+        </xpath>
+    </template>
+
+    <!-- Delivery slip: lines of a delivery not yet validated -->
+    <template id="variant_delivery_moves" inherit_id="stock.report_delivery_document" name="Liber: variant brand on delivery slip (to do)" priority="99">
+        <xpath expr="//table[@name='stock_move_table']//tbody//tr/td[1]" position="inside">
+            <t t-call="liber_studio_customizations.variant_lines"
+               vd_product="move.product_id if move else False" vd_with_desc="True" vd_skip_text="False"/>
+        </xpath>
+    </template>
+
+    <!-- Invoice: brand only (the description is the invoice line label) -->
+    <template id="variant_invoice" inherit_id="account.report_invoice_document" name="Liber: variant brand on invoices" priority="99">
+        <xpath expr="//td[@name='account_invoice_line_name']" position="inside">
+            <t t-call="liber_studio_customizations.variant_lines"
+               vd_product="line.product_id if line else False" vd_with_desc="False" vd_skip_text="line.name if line else ''"/>
+        </xpath>
+    </template>
+
+    <!-- Quotation / sales order: brand only. Odoo 20 renamed the description cell (td_name -> td_product_name). -->
+    <template id="variant_sale_order" inherit_id="sale.report_saleorder_document" name="Liber: variant brand on quotations" priority="99" active="True">
+        <xpath expr="//td[@name='td_product_name']" position="inside">
+            <t t-call="liber_studio_customizations.variant_lines"
+               vd_product="line.product_id if line else False" vd_with_desc="False" vd_skip_text="line.name if line else ''"/>
+        </xpath>
+    </template>
+</odoo>

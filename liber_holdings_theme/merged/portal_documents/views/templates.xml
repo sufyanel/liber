@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- My Addresses page (liber_holdings_theme): Add buttons, saved/removed message, updated help text -->
+    <template id="addresses_manage" inherit_id="liber_holdings_theme.portal_addresses" name="Liber portal: manage addresses" priority="20">
+        <xpath expr="//h1[hasclass('h3')]" position="after">
+            <t t-if="not website.is_public_user()">
+                <div t-if="request.params.get('saved')" class="alert alert-success">Address saved.</div>
+                <div t-if="request.params.get('removed')" class="alert alert-success">Address removed.</div>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a href="/my/address-form?type=delivery" class="btn btn-primary o_liber_add_delivery"><i class="oi me-1" data-icon="add"/>Add delivery address</a>
+                    <a href="/my/address-form?type=invoice" class="btn btn-outline-primary o_liber_add_billing"><i class="oi me-1" data-icon="add"/>Add billing address</a>
+                </div>
+            </t>
+        </xpath>
+        <xpath expr="//div[hasclass('alert-light')]" position="replace">
+            <div class="alert alert-light border">
+                <strong>Changing an address.</strong> Billing and delivery addresses are added, edited and removed here.
+                Your own name, email, phone and your company address are edited under <a href="/my/account">Account details</a>.
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Each billing / delivery address card: Edit and Remove -->
+    <template id="address_card_manage" inherit_id="liber_holdings_theme.portal_address_card" name="Liber portal: address card actions" priority="20">
+        <xpath expr="//div[hasclass('card-body')]" position="inside">
+            <div t-if="addr != company and addr.type in ('invoice', 'delivery')" class="d-flex gap-2 mt-3">
+                <a t-attf-href="/my/address-form?id=#{addr.id}" class="btn btn-sm btn-outline-secondary o_liber_addr_edit">Edit</a>
+                <form action="/website/action/liber-address-remove" method="post" class="d-inline">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="address_id" t-att-value="addr.id"/>
+                    <button type="submit" class="btn btn-sm btn-outline-danger o_liber_addr_remove">Remove</button>
+                </form>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- /my/address-form: add or edit a billing / delivery address of the signed-in user's own company -->
+    <template id="address_form" name="Liber portal: address form">
+        <t t-call="website.layout">
+            <div id="wrap" class="o_portal_wrap o_liber_address_form_page">
+                <div class="container pt-3 pb-5" style="max-width: 48rem">
+                    <ol class="breadcrumb mb-3">
+                        <li class="breadcrumb-item"><a href="/my/home">My Account</a></li>
+                        <li class="breadcrumb-item"><a href="/my/addresses">Addresses</a></li>
+                    </ol>
+                    <t t-if="website.is_public_user()">
+                        <p>Please <a href="/web/login?redirect=/my/addresses">sign in</a> to manage your addresses.</p>
+                    </t>
+                    <t t-else="">
+                        <t t-set="me" t-value="request.env.user.partner_id.sudo()"/>
+                        <t t-set="owner" t-value="me if (not request.env.user.share or me.commercial_partner_id.ref_company_ids) else me.commercial_partner_id"/>
+                        <t t-set="raw_id" t-value="(request.params.get('id') or '').strip()"/>
+                        <t t-set="addr" t-value="request.env['res.partner'].sudo().browse(int(raw_id)).exists() if raw_id.isdigit() else request.env['res.partner']"/>
+                        <t t-set="addr" t-value="addr if (addr and addr.parent_id == owner and addr.type in ('invoice', 'delivery')) else request.env['res.partner']"/>
+                        <t t-set="atype" t-value="addr.type if addr else (request.params.get('type') if request.params.get('type') in ('invoice', 'delivery') else 'delivery')"/>
+                        <t t-set="errors" t-value="(request.params.get('error') or '').split(',')"/>
+                        <h1 class="h3 mb-4">
+                            <t t-if="addr">Edit address</t>
+                            <t t-elif="atype == 'invoice'">New billing address</t>
+                            <t t-else="">New delivery address</t>
+                        </h1>
+                        <div t-if="request.params.get('error')" class="alert alert-danger">Please fill in the fields marked in red.</div>
+                        <form action="/website/action/liber-address-save" method="post" class="o_liber_address_form">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="address_id" t-att-value="addr.id or ''"/>
+                            <input type="hidden" name="type" t-att-value="atype"/>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label" for="name">Name (person or department)</label>
+                                    <input id="name" name="name" t-att-value="addr.name or ''" t-attf-class="form-control #{'is-invalid' if 'name' in errors else ''}" required="required"/>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="street">Street</label>
+                                    <input id="street" name="street" t-att-value="addr.street or ''" t-attf-class="form-control #{'is-invalid' if 'street' in errors else ''}" required="required"/>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="street2">Street 2 (optional)</label>
+                                    <input id="street2" name="street2" t-att-value="addr.street2 or ''" class="form-control"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="city">City</label>
+                                    <input id="city" name="city" t-att-value="addr.city or ''" t-attf-class="form-control #{'is-invalid' if 'city' in errors else ''}" required="required"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="zip">ZIP</label>
+                                    <input id="zip" name="zip" t-att-value="addr.zip or ''" class="form-control"/>
+                                </div>
+                                <t t-set="sel_country" t-value="addr.country_id.id if addr else (owner.country_id.id or website.company_id.country_id.id)"/>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="country_id">Country</label>
+                                    <select id="country_id" name="country_id" t-attf-class="form-select #{'is-invalid' if 'country_id' in errors else ''}" required="required">
+                                        <option value="">-</option>
+                                        <t t-foreach="request.env['res.country'].sudo().search([])" t-as="c"><option t-att-value="c.id" t-att-selected="c.id == sel_country" t-out="c.name"/></t>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="state_id">State (optional)</label>
+                                    <select id="state_id" name="state_id" class="form-select">
+                                        <option value="">-</option>
+                                        <t t-foreach="request.env['res.country.state'].sudo().search([])" t-as="s"><option t-att-value="s.id" t-att-data-country="s.country_id.id" t-att-selected="addr and s.id == addr.state_id.id" t-out="s.name"/></t>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="phone">Phone (optional)</label>
+                                    <input id="phone" name="phone" t-att-value="addr.phone or ''" class="form-control"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="email">Email (optional)</label>
+                                    <input id="email" name="email" type="email" t-att-value="addr.email or ''" t-attf-class="form-control #{'is-invalid' if 'email' in errors else ''}"/>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 mt-4">
+                                <button type="submit" class="btn btn-primary">Save</button>
+                                <a href="/my/addresses" class="btn btn-secondary">Cancel</a>
+                            </div>
+                        </form>
+                        <script>
+                            (function () {
+                                var country = document.getElementById("country_id"), state = document.getElementById("state_id");
+                                if (!country || !state) { return; }
+                                function filter() {
+                                    Array.prototype.forEach.call(state.options, function (o) {
+                                        if (!o.value) { return; }
+                                        var show = o.getAttribute("data-country") === country.value;
+                                        o.hidden = !show;
+                                        if (!show &amp;&amp; o.selected) { state.value = ""; }
+                                    });
+                                }
+                                country.addEventListener("change", filter);
+                                filter();
+                            })();
+                        </script>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+    <record id="page_address_form" model="website.page">
+        <field name="url">/my/address-form</field>
+        <field name="view_id" ref="address_form"/>
+        <field name="is_published" eval="True"/>
+        <field name="website_indexed" eval="False"/>
+    </record>
+
+    <!-- Portal lists: staff see only documents where they themselves (or their sub-contacts) are the customer.
+         Customers are limited to their own company's documents by the portal rules. -->
+    <template id="staff_own_orders" inherit_id="sale.portal_my_orders" name="Liber portal: staff see own orders" priority="20">
+        <xpath expr="//div[@t-if='not orders']" position="before">
+            <t t-if="not request.env.user.share" t-set="orders" t-value="orders.filtered(lambda d: d.partner_id in (request.env.user.partner_id | request.env.user.partner_id.child_ids))"/>
+        </xpath>
+    </template>
+    <template id="staff_own_quotations" inherit_id="sale.portal_my_quotations" name="Liber portal: staff see own quotations" priority="20">
+        <xpath expr="//div[@t-if='not quotations']" position="before">
+            <t t-if="not request.env.user.share" t-set="quotations" t-value="quotations.filtered(lambda d: d.partner_id in (request.env.user.partner_id | request.env.user.partner_id.child_ids))"/>
+        </xpath>
+    </template>
+    <template id="staff_own_invoices" inherit_id="account.portal_my_invoices" name="Liber portal: staff see own invoices" priority="20">
+        <xpath expr="//t[@t-if='not invoices']" position="before">
+            <t t-if="not request.env.user.share" t-set="invoices" t-value="invoices.filtered(lambda d: d.partner_id in (request.env.user.partner_id | request.env.user.partner_id.child_ids))"/>
+        </xpath>
+    </template>
+</odoo>

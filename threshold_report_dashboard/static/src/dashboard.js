@@ -6,7 +6,8 @@
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadBundle } from "@web/core/assets";
-import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount } from "@odoo/owl";
+import { Component, onMounted, onPatched, onWillStart, onWillUnmount, proxy, signal, useProps } from "@odoo/owl";
+import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
 const C = {
     navy: "#13294B", teal: "#0E7C86", tealSoft: "rgba(14,124,134,0.18)", sky: "#5FB3BA",
@@ -14,7 +15,7 @@ const C = {
     slate: "#64748B", grid: "rgba(100,116,139,0.15)", purple: "#5B2A86", light: "#CBD5E1",
 };
 
-const PL_TYPES = ["income", "income_other", "expense", "expense_depreciation", "expense_direct_cost"];
+const PL_TYPES = ["income", "income_other", "expense", "expense_other", "expense_depreciation", "expense_direct_cost"];
 // Threshold line -> Threshold Report account mapping row
 const FIELD_ROW = {
     x_salary: "salary", x_taxes: "taxes", x_depreciation: "depreciation", x_capex: "capital_investments",
@@ -41,7 +42,8 @@ const PERIOD_FIELDS = [
 
 export class ThresholdDashboard extends Component {
     static template = "x_threshold_dashboard.Dashboard";
-    static props = ["*"];
+    // Owl 3: props are declared with useProps (static props is ignored)
+    props = useProps(standardActionServiceProps);
 
     setup() {
         this.orm = useService("orm");
@@ -49,15 +51,15 @@ export class ThresholdDashboard extends Component {
         this.notification = useService("notification");
         const params = (this.props.action && this.props.action.params) || {};
         this.params = params;
-        this.state = useState({
+        this.state = proxy({
             loading: true, refreshing: false, dashboards: [], dashboardId: null, dashboard: null,
             periods: [], vendors: [], selectedCode: null, customFrom: "", customTo: "", applying: false,
         });
         this.mappings = {};
         this.apRuleId = null;
         this.refs = {
-            waterfall: useRef("waterfall"), gauge: useRef("gauge"), trend: useRef("trend"),
-            ytd: useRef("ytd"), arap: useRef("arap"), donut: useRef("donut"), vendors: useRef("vendors"),
+            waterfall: signal.ref(), gauge: signal.ref(), trend: signal.ref(),
+            ytd: signal.ref(), arap: signal.ref(), donut: signal.ref(), vendors: signal.ref(),
         };
         this.charts = {};
         onWillStart(async () => {
@@ -472,10 +474,10 @@ export class ThresholdDashboard extends Component {
 
     make(key, config) {
         const ref = this.refs[key];
-        if (!ref || !ref.el) {
+        if (!ref || !ref()) {
             return;
         }
-        this.charts[key] = new window.Chart(ref.el, config);
+        this.charts[key] = new window.Chart(ref(), config);
     }
 
     renderCharts() {

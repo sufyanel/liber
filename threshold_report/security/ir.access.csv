@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_threshold_report_wizard,threshold.report.wizard,threshold.report.wizard,account.group_account_user,crud,
+access_threshold_report_account_mapping_account_user,access_threshold_report_account_mapping_account_user,threshold.report.account.mapping,account.group_account_user,crud,
+access_threshold_report_account_mapping_line_account_user,access_threshold_report_account_mapping_line_account_user,threshold.report.account.mapping.line,account.group_account_user,crud,

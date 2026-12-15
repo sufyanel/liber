@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_es_line_tree" model="ir.ui.view">
+        <field name="name">x_liber_es_line.tree</field>
+        <field name="model">x_liber_es_line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="false">
+                <field name="x_field" readonly="1"/>
+                <field name="x_name" readonly="1"/>
+                <field name="x_spanish"/>
+                <field name="x_count" readonly="1"/>
+                <field name="x_state" readonly="1" decoration-success="x_state == 'Applied'" decoration-info="x_state == 'Ready'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_es_line_search" model="ir.ui.view">
+        <field name="name">x_liber_es_line.search</field>
+        <field name="model">x_liber_es_line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="x_name"/>
+                <field name="x_spanish"/>
+                <filter name="to_translate" string="To translate" domain="[('x_state', '=', 'To translate')]"/>
+                <filter name="ready" string="Ready" domain="[('x_state', '=', 'Ready')]"/>
+                <filter name="applied" string="Applied" domain="[('x_state', '=', 'Applied')]"/>
+                <separator/>
+                <filter name="f_name" string="Product names" domain="[('x_field', '=', 'name')]"/>
+                <filter name="f_sale" string="Sales descriptions" domain="[('x_field', '=', 'description_sale')]"/>
+                <filter name="f_web" string="Website descriptions" domain="[('x_field', '=', 'description_ecommerce')]"/>
+                <group><filter name="g_state" string="Status" context="{'group_by': 'x_state'}"/><filter name="g_field" string="Field" context="{'group_by': 'x_field'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_es_lines" model="ir.actions.act_window">
+        <field name="name">Spanish translation lines</field>
+        <field name="res_model">x_liber_es_line</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_g_state': 1}</field>
+        <field name="help" type="html"><p>Run "1. Prepare lines" to list the product texts that still need Spanish.</p></field>
+    </record>
+</odoo>

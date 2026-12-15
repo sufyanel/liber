@@ -1,5 +1,6 @@
 import base64
 import io
+import logging
 from collections import defaultdict
 from datetime import datetime, date
 
@@ -8,6 +9,8 @@ from dateutil.relativedelta import relativedelta
 from odoo import _, models, fields, api
 from odoo.exceptions import UserError
 
+
+_logger = logging.getLogger(__name__)
 
 class ThresholdReportWizard(models.TransientModel):
     _name = 'threshold.report.wizard'
@@ -222,23 +225,23 @@ class ThresholdReportWizard(models.TransientModel):
         if not mapping.line_ids:
             return mapping.amount or 0.0
 
-        groups = self.env['account.move.line'].sudo().read_group(
-            [
-                ('account_id', 'in', mapping.line_ids.account_id.ids),
-                ('date', '>=', date_from),
-                ('date', '<=', date_to),
-                ('move_id.state', '=', 'posted'),
-            ],
-            ['balance:sum'],
-            ['account_id'],
-        )
-        balance_by_account = {g['account_id'][0]: g['balance'] for g in groups}
+        balance_by_account = self._balance_by_account([
+            ('account_id', 'in', mapping.line_ids.account_id.ids),
+            ('date', '>=', date_from),
+            ('date', '<=', date_to),
+            ('move_id.state', '=', 'posted'),
+        ])
 
         total = 0.0
         for line in mapping.line_ids:
             balance = balance_by_account.get(line.account_id.id, 0.0)
             total += balance * (line.percentage or 0.0) / 100.0
         return total
+
+    def _balance_by_account(self, domain):
+        """{account id: summed balance} of the posted journal items in domain (Odoo 20 _read_group)."""
+        groups = self.env['account.move.line'].sudo()._read_group(domain, ['account_id'], ['balance:sum'])
+        return {account.id: balance for account, balance in groups}
 
     def _get_mapping_balance_change(self, row_key, company=None):
         """Return the closing-minus-opening balance change over the row's mapped
@@ -259,30 +262,16 @@ class ThresholdReportWizard(models.TransientModel):
         account_ids = mapping.line_ids.account_id.ids
         MoveLine = self.env['account.move.line'].sudo()
 
-        opening_by_account = {
-            g['account_id'][0]: g['balance']
-            for g in MoveLine.read_group(
-                [
-                    ('account_id', 'in', account_ids),
-                    ('date', '<=', opening_date),
-                    ('move_id.state', '=', 'posted'),
-                ],
-                ['balance:sum'],
-                ['account_id'],
-            )
-        }
-        closing_by_account = {
-            g['account_id'][0]: g['balance']
-            for g in MoveLine.read_group(
-                [
-                    ('account_id', 'in', account_ids),
-                    ('date', '<=', date_to),
-                    ('move_id.state', '=', 'posted'),
-                ],
-                ['balance:sum'],
-                ['account_id'],
-            )
-        }
+        opening_by_account = self._balance_by_account([
+            ('account_id', 'in', account_ids),
+            ('date', '<=', opening_date),
+            ('move_id.state', '=', 'posted'),
+        ])
+        closing_by_account = self._balance_by_account([
+            ('account_id', 'in', account_ids),
+            ('date', '<=', date_to),
+            ('move_id.state', '=', 'posted'),
+        ])
 
         total = 0.0
         for line in mapping.line_ids:
@@ -403,33 +392,46 @@ class ThresholdReportWizard(models.TransientModel):
         if not self.company_id:
             return 0.0
 
-        # Get the standard P&L report
-        pl_report = self.env.ref('account_reports.profit_and_loss').sudo().with_company(self.company_id).with_context(
-            allowed_company_ids=[self.company_id.id]
-        )
-
-        # Create previous_options exactly like the standard report expects
-        previous_options = {
-            'date': {
-                'date_from': date_from.strftime('%Y-%m-%d'),
-                'date_to': date_to.strftime('%Y-%m-%d'),
-                'mode': 'range'
+        # Get the standard P&L report (Enterprise account_reports); without it, or if its
+        # API differs, the net profit is computed from the income and expense accounts.
+        pl_report = self.env.ref('account_reports.profit_and_loss', raise_if_not_found=False)
+        if pl_report and hasattr(pl_report, 'get_options') and hasattr(pl_report, '_get_lines'):
+            pl_report = pl_report.sudo().with_company(self.company_id).with_context(
+                allowed_company_ids=[self.company_id.id]
+            )
+            previous_options = {
+                'date': {
+                    'date_from': date_from.strftime('%Y-%m-%d'),
+                    'date_to': date_to.strftime('%Y-%m-%d'),
+                    'mode': 'range',
+                },
+                'companies': [{'id': self.company_id.id, 'name': self.company_id.name}],
             }
-        }
+            try:
+                with self.env.cr.savepoint():
+                    pl_options = pl_report.get_options(previous_options)
+                    lines = pl_report._get_lines(pl_options)
+                # The Net Profit line is the first line of the P&L report
+                if lines and lines[0].get('columns'):
+                    return lines[0]['columns'][0].get('no_format', 0.0) or 0.0
+            except (TypeError, KeyError, AttributeError, ValueError):
+                _logger.info("Threshold report: P&L report not usable, net profit computed from accounts")
+        return self._get_net_profit_from_accounts(date_from, date_to)
 
-        previous_options['companies'] = [{'id': self.company_id.id, 'name': self.company_id.name}]
-
-        # Get options using the standard method - this will handle all the complex logic
-        pl_options = pl_report.get_options(previous_options)
-
-        # Get the lines from P&L report
-        lines = pl_report._get_lines(pl_options)
-
-        # Find the Net Profit line - it should be the first line in P&L report
-        if lines and lines[0].get('columns'):
-            return lines[0]['columns'][0].get('no_format', 0.0)
-
-        return 0.0
+    def _get_net_profit_from_accounts(self, date_from, date_to):
+        """Net profit of the period = -(balance of income and expense accounts), posted entries only."""
+        groups = self.env['account.move.line'].sudo()._read_group(
+            [
+                ('company_id', '=', self.company_id.id),
+                ('parent_state', '=', 'posted'),
+                ('date', '>=', date_from),
+                ('date', '<=', date_to),
+                ('account_id.account_type', 'in', (
+                    'income', 'income_other', 'expense', 'expense_other', 'expense_depreciation', 'expense_direct_cost')),
+            ],
+            aggregates=['balance:sum'],
+        )
+        return -(groups[0][0] or 0.0) if groups else 0.0
 
     def _calculate_threshold(self, data):
         """Calculate the Financial Security Threshold"""
@@ -604,7 +606,7 @@ class ThresholdReportWizard(models.TransientModel):
         attachment = self.env['ir.attachment'].create({
             'name': f'Threshold_Report_{datetime.now().strftime("%Y%m%d_%H%M")}.xlsx',
             'type': 'binary',
-            'datas': base64.b64encode(output.read()),
+            'raw': output.getvalue(),  # Odoo 20: pass bytes as 'raw' (base64 bytes in 'datas' is refused)
             'res_model': self._name,
             'res_id': self.id,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'

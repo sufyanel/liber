@@ -8,4 +8,4 @@ def post_init_hook(env):
     }
     for key, value in defaults.items():
         if not icp.search_count([("key", "=", key)]):
-            icp.set_param(key, value)
+            icp.set_str(key, value)

@@ -20,7 +20,7 @@ class TestMailMultiCompany(TransactionCase):
 
     def setUp(self):
         super().setUp()
-        self.user_demo = self.env.ref("base.user_demo")
+        self.user_demo = self.env["res.users"].create({"name": "Demo MC", "login": "demo_mc", "group_ids": [(6, 0, [self.env.ref("base.group_user").id])]})
         company_obj = self.env["res.company"]
         server_obj = self.env["ir.mail_server"]
         self.company1 = company_obj.create({"name": "Company 1"})

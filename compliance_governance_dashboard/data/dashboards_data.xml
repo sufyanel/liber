@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Policy fields: set once, then owned by the Compliance Manager -->
+    <data noupdate="1">
+        <record id="record_compliance_dashboard_master" model="x_compliance_dashboard">
+            <field name="x_name">Executive Compliance Overview</field>
+            <field name="x_short_name">Overview</field>
+            <field name="x_scope">all</field>
+            <field name="x_sequence" eval="1"/>
+            <field name="x_icon">fa-shield</field>
+        <field name="x_target_score" eval="90.0"/>
+        </record>
+        <record id="record_compliance_dashboard_inventory" model="x_compliance_dashboard">
+            <field name="x_name">Inventory &amp; Valuation Controls</field>
+            <field name="x_short_name">Inventory</field>
+            <field name="x_scope">inventory</field>
+            <field name="x_sequence" eval="10"/>
+            <field name="x_icon">fa-cubes</field>
+        <field name="x_target_score" eval="90.0"/>
+            <field name="x_qty_basis">on_hand</field>
+        </record>
+        <record id="record_compliance_dashboard_manufacturing" model="x_compliance_dashboard">
+            <field name="x_name">Manufacturing Controls</field>
+            <field name="x_short_name">Manufacturing</field>
+            <field name="x_scope">manufacturing</field>
+            <field name="x_sequence" eval="15"/>
+            <field name="x_icon">fa-industry</field>
+            <field name="x_target_score" eval="90.0"/>
+            <field name="x_requires">mrp</field>
+        </record>
+        <record id="record_compliance_dashboard_sales" model="x_compliance_dashboard">
+            <field name="x_name">Sales &amp; Revenue Assurance</field>
+            <field name="x_short_name">Sales</field>
+            <field name="x_scope">sales</field>
+            <field name="x_sequence" eval="20"/>
+            <field name="x_icon">fa-line-chart</field>
+        <field name="x_target_score" eval="90.0"/>
+        </record>
+        <record id="record_compliance_dashboard_purchase" model="x_compliance_dashboard">
+            <field name="x_name">Procurement &amp; Accruals Controls</field>
+            <field name="x_short_name">Procurement</field>
+            <field name="x_scope">purchasing</field>
+            <field name="x_sequence" eval="30"/>
+            <field name="x_icon">fa-shopping-cart</field>
+        <field name="x_target_score" eval="90.0"/>
+        </record>
+        <record id="record_compliance_dashboard_accounting" model="x_compliance_dashboard">
+            <field name="x_name">Finance &amp; Ledger Integrity</field>
+            <field name="x_short_name">Finance</field>
+            <field name="x_scope">finance</field>
+            <field name="x_sequence" eval="40"/>
+            <field name="x_icon">fa-university</field>
+        <field name="x_target_score" eval="90.0"/>
+        </record>
+        <record id="record_compliance_dashboard_master_data" model="x_compliance_dashboard">
+            <field name="x_name">Master Data Quality</field>
+            <field name="x_short_name">Master Data</field>
+            <field name="x_scope">master</field>
+            <field name="x_sequence" eval="50"/>
+            <field name="x_icon">fa-database</field>
+        <field name="x_target_score" eval="85.0"/>
+        </record>
+        <record id="record_compliance_dashboard_access" model="x_compliance_dashboard">
+            <field name="x_name">Access &amp; Segregation of Duties</field>
+            <field name="x_short_name">Access &amp; SoD</field>
+            <field name="x_scope">access</field>
+            <field name="x_sequence" eval="60"/>
+            <field name="x_icon">fa-user-secret</field>
+        <field name="x_target_score" eval="90.0"/>
+        </record>
+    </data>
+</odoo>

@@ -116,7 +116,7 @@ class TestBlogAutoTranslate(TransactionCase):
     def setUp(self):
         super().setUp()
         # _translate_language_code and the language list are ormcached
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         fake_translate_terms.calls = []
         patcher = patch.multiple(
             mixin_module.translate_tools,
@@ -249,12 +249,12 @@ class TestBlogAutoTranslateRendering(HttpCase):
             "name": "Ejector Pins",
             "content": "<p>Shoulder pins</p>",
             "is_published": True,
-            "post_date": fields.Datetime.now() - timedelta(hours=1),
+            "published_date": fields.Datetime.now() - timedelta(hours=1),
         })
 
     def setUp(self):
         super().setUp()
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         fake_translate_terms.calls = []
         patcher = patch.multiple(
             mixin_module.translate_tools,
@@ -297,7 +297,7 @@ class TestBlogRouting(HttpCase):
             "name": "Ball and roller bearings",
             "content": "<p>Bearings</p>",
             "is_published": True,
-            "post_date": fields.Datetime.now() - timedelta(hours=1),
+            "published_date": fields.Datetime.now() - timedelta(hours=1),
         })
 
     def test_sitemap_renders(self):
@@ -305,13 +305,13 @@ class TestBlogRouting(HttpCase):
         self.assertEqual(response.status_code, 200, "an undecorated route override breaks the sitemap")
 
     def test_old_blog_url_is_not_a_server_error(self):
-        from odoo.addons.http_routing.models.ir_http import slug
+        slug = self.env["ir.http"]._slug
         url = "/blog/%s/%s" % (slug(self.old_blog), slug(self.post))
         response = self.url_open(url, allow_redirects=False)
         self.assertLess(response.status_code, 500, "a post moved to another blog must not 500")
 
     def test_old_blog_url_keeps_the_language(self):
-        from odoo.addons.http_routing.models.ir_http import slug
+        slug = self.env["ir.http"]._slug
         lang = self.env["res.lang"]._activate_lang("es_MX")
         self.env["website"].search([], limit=1).language_ids = [(4, lang.id)]
         url = "/%s/blog/%s/%s" % (lang.url_code, slug(self.old_blog), slug(self.post))

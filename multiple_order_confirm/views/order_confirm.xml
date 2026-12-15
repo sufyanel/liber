@@ -5,7 +5,7 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_quotation_tree_with_onboarding"/>
         <field name="arch" type="xml">
-            <xpath expr="//tree" position="inside">
+            <xpath expr="//list" position="inside">
                 <header>
                     <button class="btn-primary" name="action_multi_confirm" type="object"
                             string="Confirm Orders"/>
@@ -21,7 +21,7 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_kpis_tree"/>
         <field name="arch" type="xml">
-            <xpath expr="//tree" position="inside">
+            <xpath expr="//list" position="inside">
                 <header>
                     <button class="btn-primary" name="action_multi_confirm" type="object"
                             string="Confirm Orders"/>
@@ -30,5 +30,23 @@
                 </header>
             </xpath>
         </field>
+    </record>
+    <!-- Actions menu entries (replace bulk_sales_order_confirmation, retired in 20.0: it confirmed every
+         selected order, including already confirmed ones). Only quotations / RFQs are confirmed. -->
+    <record id="action_sale_multi_confirm" model="ir.actions.server">
+        <field name="name">Confirm Orders</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="state">code</field>
+        <field name="code">records.action_multi_confirm()</field>
+    </record>
+    <record id="action_purchase_multi_confirm" model="ir.actions.server">
+        <field name="name">Confirm Orders</field>
+        <field name="model_id" ref="purchase.model_purchase_order"/>
+        <field name="binding_model_id" ref="purchase.model_purchase_order"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="state">code</field>
+        <field name="code">records.action_multi_confirm()</field>
     </record>
 </odoo>

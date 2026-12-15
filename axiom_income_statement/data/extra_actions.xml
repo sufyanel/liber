@@ -218,7 +218,7 @@ content = (
 attachment = env['ir.attachment'].sudo().create({
     'name': 'Income Statement %s.xls' % dashboard.x_name,
     'type': 'binary',
-    'datas': b64encode(content.encode('utf-8')),
+    'raw': content.encode('utf-8'),
     'res_model': 'x_isr_dashboard',
     'res_id': dashboard.id,
     'mimetype': 'application/vnd.ms-excel',

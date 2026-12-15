@@ -43,11 +43,43 @@ def invoiced(sc, date_from, date_to):
     """{partner id: signed total} for one date range, in a single query."""
     domain = invoice_domain(sc, date_from, date_to)
     result = {}
-    for group in env['account.move'].sudo().read_group(
-            domain, ['amount_total_signed'], ['partner_id'], lazy=False):
-        if group.get('partner_id'):
-            result[group['partner_id'][0]] = group.get('amount_total_signed') or 0.0
+    # Odoo 20: read_group(domain, groupby, aggregates) -> tuples, many2one as ids
+    for partner_id, total in env['account.move'].sudo().read_group(
+            domain, ['partner_id'], ['amount_total_signed:sum']):
+        if partner_id:
+            result[partner_id] = total or 0.0
     return result
+
+
+def budget_analytic_fields():
+    """Odoo 18+: a budget line holds one analytic account per analytic plan (account_id,
+    x_plan<N>_id). Odoo's upgrade moved the customer analytic accounts into one of these."""
+    return env['ir.model.fields'].sudo().search([
+        ('model', '=', 'budget.line'), ('ttype', '=', 'many2one'),
+        ('relation', '=', 'account.analytic.account'), ('store', '=', True)]).mapped('name')
+
+
+def budget_line_analytic(line, names):
+    """The customer analytic account of a budget line (the one that has a partner)."""
+    for name in names:
+        analytic = line[name]
+        if analytic and analytic.partner_id:
+            return analytic
+    return env['account.analytic.account']
+
+
+def any_analytic(names, operator, value):
+    """Domain: one of the analytic columns of a budget line matches."""
+    domain = []
+    for index, name in enumerate(names):
+        if index:
+            domain = ['|'] + domain
+        domain.append((name, operator, value))
+    return domain
+
+
+BUDGET_STATES = ['confirmed', 'done']  # Odoo 18+ budget.analytic (17.0: confirm, validate, done)
+BUDGET_TYPES = ['revenue', 'both']      # replaces the income budgetary positions (removed in Odoo 18)
 
 
 def monthly_budget(dashboard, company_ids, years, detail=None):
@@ -57,7 +89,7 @@ def monthly_budget(dashboard, company_ids, years, detail=None):
     result = {}
     if not dashboard.x_use_budget:
         return result
-    if not env['ir.model'].sudo().search_count([('model', '=', 'crossovered.budget.lines')]):
+    if not env['ir.model'].sudo().search_count([('model', '=', 'budget.line')]):
         return result
     analytic_partner = {}
     for row in env['account.analytic.account'].sudo().search_read(
@@ -66,26 +98,21 @@ def monthly_budget(dashboard, company_ids, years, detail=None):
         analytic_partner[row['id']] = row['partner_id'][0]
     if not analytic_partner:
         return result
-    posts = dashboard.x_budget_post_ids
-    if not posts:
-        posts = env['account.budget.post'].sudo().search(
-            [('account_ids.account_type', '=', 'income'), ('company_id', 'in', company_ids)])
-    if not posts:
-        return result
+    names = budget_analytic_fields()
     first = datetime.date(years[0], 1, 1)
     last = datetime.date(years[-1], 12, 31)
-    lines = env['crossovered.budget.lines'].sudo().search([
-        ('analytic_account_id', 'in', list(analytic_partner.keys())),
-        ('general_budget_id', 'in', posts.ids),
-        ('crossovered_budget_id.state', 'in', ['confirm', 'validate', 'done']),
-        ('date_from', '<=', last), ('date_to', '>=', first), ('planned_amount', '>', 0),
-    ])
+    lines = env['budget.line'].sudo().search(
+        any_analytic(names, 'in', list(analytic_partner.keys())) + [
+            ('budget_analytic_id.state', 'in', BUDGET_STATES),
+            ('budget_analytic_id.budget_type', 'in', BUDGET_TYPES),
+            ('date_from', '<=', last), ('date_to', '>=', first), ('budget_amount', '>', 0),
+        ])
     for line in lines:
         span = (line.date_to - line.date_from).days + 1
-        partner = analytic_partner.get(line.analytic_account_id.id)
+        partner = analytic_partner.get(budget_line_analytic(line, names).id)
         if span <= 0 or not partner:
             continue
-        rate = line.planned_amount / span
+        rate = line.budget_amount / span
         for year in years:
             for month in range(1, 13):
                 start = max(datetime.date(year, month, 1), line.date_from)
@@ -270,7 +297,7 @@ if ctx.get('active_model') in ('x_invcmp_cell', 'x_invcmp_customer', 'x_invcmp_b
 elif ctx.get('invcmp_drill'):
     targets = []
     dash = env['x_invcmp_dashboard'].browse(ctx.get('active_id'))
-    dash.check_access_rule('read')
+    dash.check_access('read')
     action = drill(dash.sudo(), ctx['invcmp_drill'])
 for dashboard in targets:
     dashboard = dashboard.sudo()
@@ -423,8 +450,10 @@ for dashboard in targets:
 
     # every budget share that reached a figure, so the budget opens its lines
     share_vals = []
+    analytic_names = budget_analytic_fields()
     for entry in budget_detail:
         key, line, share = entry
+        analytic = budget_line_analytic(line, analytic_names)
         if key not in raw_budget:
             continue
         parent = parents.get(key[0])
@@ -433,10 +462,10 @@ for dashboard in targets:
         share_vals.append({
             'x_dashboard_id': dashboard.id, 'x_customer_id': record_of[parent[0]], 'x_partner_id': key[0],
             'x_year': key[1], 'x_month': key[2], 'x_label': month_label(key[1], key[2], dashboard),
-            'x_amount': share, 'x_planned': line.planned_amount, 'x_line_from': line.date_from,
-            'x_line_to': line.date_to, 'x_budget_line_id': line.id, 'x_budget_id': line.crossovered_budget_id.id,
-            'x_analytic_id': line.analytic_account_id.id,
-            'x_name': '%s · %s' % (line.crossovered_budget_id.name, line.analytic_account_id.name),
+            'x_amount': share, 'x_planned': line.budget_amount, 'x_line_from': line.date_from,
+            'x_line_to': line.date_to, 'x_budget_line_id': line.id, 'x_budget_id': line.budget_analytic_id.id,
+            'x_analytic_id': analytic.id,
+            'x_name': '%s · %s' % (line.budget_analytic_id.name, analytic.name),
         })
     if share_vals:
         env['x_invcmp_budget'].sudo().create(share_vals)

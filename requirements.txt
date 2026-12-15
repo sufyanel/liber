@@ -1,2 +1,2 @@
-google-auth-oauthlib
-google-api-python-client
+# Python packages the custom modules need (Odoo.sh installs this file on every build)
+deep-translator>=1.11
