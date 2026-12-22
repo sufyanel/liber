@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="stock_picking_form_shopify" model="ir.ui.view">
+        <field name="name">stock.picking.form.shopify</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="shopify_store_id" invisible="1"/>
+                <button name="action_shopify_send_shipment" type="object" string="Send shipment to Shopify"
+                        invisible="not shopify_store_id or state != 'done' or shopify_fulfillment_state == 'sent'"
+                        groups="prisma_shopify_connector.group_shopify_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_picking_carrier_form_shopify" model="ir.ui.view">
+        <field name="name">stock.picking.carrier.form.shopify</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock_delivery.view_picking_withcarrier_out_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='carrier_data']" position="inside">
+                <field name="shopify_fulfillment_state" invisible="not shopify_store_id"/>
+                <field name="shopify_fulfillment_id" invisible="not shopify_fulfillment_id" groups="base.group_no_one"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

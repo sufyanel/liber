@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_order_form_shopify" model="ir.ui.view">
+        <field name="name">sale.order.form.shopify</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='other_information']" position="before">
+                <page string="Shopify" name="shopify" invisible="not shopify_store_id">
+                    <group>
+                        <group>
+                            <field name="shopify_store_id"/>
+                            <field name="shopify_order_name"/>
+                            <field name="shopify_order_id" groups="base.group_no_one"/>
+                            <field name="shopify_gateway"/>
+                        </group>
+                        <group>
+                            <field name="shopify_financial_status"/>
+                            <field name="shopify_fulfillment_status"/>
+                            <field name="shopify_updated_at"/>
+                            <field name="shopify_cancelled"/>
+                            <field name="shopify_risk"/>
+                            <field name="shopify_hold_reason" invisible="not shopify_hold_reason"/>
+                            <field name="shopify_rule_id" invisible="not shopify_rule_id"/>
+                        </group>
+                    </group>
+                    <div class="d-flex gap-2">
+                        <button name="action_open_in_shopify" type="object" string="Open in Shopify" class="btn-secondary"/>
+                        <button name="action_shopify_run_workflow" type="object" string="Run Shopify workflow"
+                                class="btn-secondary" invisible="state == 'cancel'"
+                                groups="prisma_shopify_connector.group_shopify_user"/>
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_search_shopify" model="ir.ui.view">
+        <field name="name">sale.order.search.shopify</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="shopify_order_name"/>
+                <filter name="from_shopify" string="From Shopify" domain="[('shopify_store_id', '!=', False)]"/>
+                <filter name="shopify_held" string="Held Shopify orders" domain="[('shopify_hold_reason', '!=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_shopify_orders" model="ir.actions.act_window">
+        <field name="name">Shopify orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="domain">[('shopify_store_id', '!=', False)]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+</odoo>

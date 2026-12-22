@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_shopify" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.shopify</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Shopify" data-string="Shopify" name="prisma_shopify_connector"
+                     groups="prisma_shopify_connector.group_shopify_manager">
+                    <block title="Stores" name="shopify_stores">
+                        <setting help="Each store has its own credentials, warehouse, rules and mappings.">
+                            <div class="d-flex gap-2">
+                                <button name="%(prisma_shopify_connector.action_shopify_setup)d" type="action"
+                                        string="Connect a store" class="btn-primary"/>
+                                <button name="%(prisma_shopify_connector.action_shopify_store)d" type="action"
+                                        string="Stores" icon="east" class="btn-link"/>
+                                <button name="%(prisma_shopify_connector.action_shopify_workflow)d" type="action"
+                                        string="Order workflows" icon="east" class="btn-link"/>
+                            </div>
+                        </setting>
+                        <setting help="Version of the Shopify Admin API used by stores you add from now on.">
+                            <field name="shopify_default_api_version"/>
+                        </setting>
+                    </block>
+                    <block title="Schedules" name="shopify_schedules">
+                        <setting string="Job queue" help="Runs orders, products and shipments waiting in the queue.">
+                            <field name="shopify_cron_queue_active"/>
+                            <div class="content-group" invisible="not shopify_cron_queue_active">
+                                <div class="mt8">Every <field name="shopify_cron_queue" class="oe_inline"/> minutes</div>
+                            </div>
+                        </setting>
+                        <setting string="New and changed orders" help="Webhooks bring orders at once; this check catches anything missed.">
+                            <field name="shopify_cron_orders_active"/>
+                            <div class="content-group" invisible="not shopify_cron_orders_active">
+                                <div class="mt8">Every <field name="shopify_cron_orders" class="oe_inline"/> minutes</div>
+                            </div>
+                        </setting>
+                        <setting string="Changed products">
+                            <field name="shopify_cron_products_active"/>
+                            <div class="content-group" invisible="not shopify_cron_products_active">
+                                <div class="mt8">Every <field name="shopify_cron_products" class="oe_inline"/> hours</div>
+                            </div>
+                        </setting>
+                        <setting string="Changed customers" help="Only for stores with Import customers on schedule switched on.">
+                            <field name="shopify_cron_customers_active"/>
+                            <div class="content-group" invisible="not shopify_cron_customers_active">
+                                <div class="mt8">Every <field name="shopify_cron_customers" class="oe_inline"/> hours</div>
+                            </div>
+                        </setting>
+                        <setting string="Stock to Shopify">
+                            <field name="shopify_cron_stock_active"/>
+                            <div class="content-group" invisible="not shopify_cron_stock_active">
+                                <div class="mt8">Every <field name="shopify_cron_stock" class="oe_inline"/> minutes</div>
+                            </div>
+                        </setting>
+                        <setting string="Prices to Shopify" help="Only for stores with a price list and Send prices on schedule.">
+                            <field name="shopify_cron_prices_active"/>
+                            <div class="content-group" invisible="not shopify_cron_prices_active">
+                                <div class="mt8">Every <field name="shopify_cron_prices" class="oe_inline"/> hours</div>
+                            </div>
+                        </setting>
+                        <setting string="Payouts" help="Only for stores with payouts switched on.">
+                            <field name="shopify_cron_payouts_active"/>
+                            <div class="content-group" invisible="not shopify_cron_payouts_active">
+                                <div class="mt8">Every <field name="shopify_cron_payouts" class="oe_inline"/> hours</div>
+                            </div>
+                        </setting>
+                        <setting string="Webhook check" help="Puts back webhooks that Shopify removed after failed deliveries.">
+                            <field name="shopify_cron_webhooks_active"/>
+                            <div class="content-group" invisible="not shopify_cron_webhooks_active">
+                                <div class="mt8">Every <field name="shopify_cron_webhooks" class="oe_inline"/> hours</div>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Queue" name="shopify_queue">
+                        <setting help="After this many real failures a job waits in Needs attention.">
+                            <field name="shopify_max_attempts"/>
+                        </setting>
+                        <setting help="Timeouts and rate limits are retried without counting as failures, up to this number.">
+                            <field name="shopify_max_transient"/>
+                        </setting>
+                        <setting help="Comma separated minutes, for example 1,5,15,60,180.">
+                            <field name="shopify_backoff_minutes"/>
+                        </setting>
+                        <setting help="Jobs left running by a stopped worker are put back in the queue after this time.">
+                            <field name="shopify_stuck_minutes"/>
+                        </setting>
+                        <setting help="A queue run hands over to the next one after this time.">
+                            <field name="shopify_time_budget"/>
+                        </setting>
+                        <setting>
+                            <field name="shopify_job_retention_days"/>
+                        </setting>
+                    </block>
+                    <block title="Orders" name="shopify_orders">
+                        <setting help="Differences between Odoo and Shopify totals up to this amount get a rounding line; bigger ones stop the order.">
+                            <field name="shopify_rounding_limit"/>
+                        </setting>
+                    </block>
+                    <block title="Troubleshooting" name="shopify_debug">
+                        <setting help="Records the name, time and result of every call to Shopify.">
+                            <field name="shopify_log_api_calls"/>
+                            <div class="content-group" invisible="not shopify_log_api_calls">
+                                <div class="mt8"><field name="shopify_log_retention_days" class="oe_inline"/> days kept</div>
+                                <button name="%(prisma_shopify_connector.action_shopify_api_log)d" type="action"
+                                        string="API log" icon="east" class="btn-link"/>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_shopify_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_id" ref="res_config_settings_view_form_shopify"/>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'prisma_shopify_connector'}</field>
+    </record>
+</odoo>
