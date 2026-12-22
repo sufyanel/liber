@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_shopify_root" name="Shopify" sequence="35"
+              web_icon="prisma_shopify_connector,static/description/icon.png"
+              groups="group_shopify_user"/>
+    <menuitem id="menu_shopify_dashboard" name="Dashboard" parent="menu_shopify_root"
+              action="action_shopify_dashboard" sequence="1"/>
+    <menuitem id="menu_shopify_orders" name="Orders" parent="menu_shopify_root"
+              action="action_shopify_orders" sequence="10"/>
+    <menuitem id="menu_shopify_products_root" name="Products" parent="menu_shopify_root" sequence="20"/>
+    <menuitem id="menu_shopify_products" name="Products" parent="menu_shopify_products_root"
+              action="action_shopify_product_binding" sequence="1"/>
+    <menuitem id="menu_shopify_variants" name="Variants" parent="menu_shopify_products_root"
+              action="action_shopify_variant_binding" sequence="2"/>
+    <menuitem id="menu_shopify_stock" name="Stock comparison" parent="menu_shopify_products_root"
+              action="action_shopify_stock_level" sequence="3"/>
+    <menuitem id="menu_shopify_jobs_root" name="Queue" parent="menu_shopify_root" sequence="30"/>
+    <menuitem id="menu_shopify_attention" name="Needs attention" parent="menu_shopify_jobs_root"
+              action="action_shopify_job_attention" sequence="1"/>
+    <menuitem id="menu_shopify_jobs" name="All jobs" parent="menu_shopify_jobs_root"
+              action="action_shopify_job" sequence="2"/>
+    <menuitem id="menu_shopify_payouts" name="Payouts" parent="menu_shopify_root"
+              action="action_shopify_payout" sequence="40"/>
+    <menuitem id="menu_shopify_reporting" name="Reporting" parent="menu_shopify_root" sequence="80"/>
+    <menuitem id="menu_shopify_report_sales" name="Sales analysis" parent="menu_shopify_reporting"
+              action="action_shopify_sales_analysis" sequence="1"/>
+    <menuitem id="menu_shopify_report_products" name="Products sold" parent="menu_shopify_reporting"
+              action="action_shopify_product_analysis" sequence="2"/>
+    <menuitem id="menu_shopify_report_payouts" name="Payouts" parent="menu_shopify_reporting"
+              action="action_shopify_payout" sequence="3"/>
+    <menuitem id="menu_shopify_report_health" name="Sync health" parent="menu_shopify_reporting"
+              action="action_shopify_sync_health" sequence="4"/>
+    <menuitem id="menu_shopify_report_summary" name="Sales summary (PDF)" parent="menu_shopify_reporting"
+              action="action_shopify_report_wizard" sequence="5"/>
+    <menuitem id="menu_shopify_config" name="Configuration" parent="menu_shopify_root" sequence="90"
+              groups="group_shopify_manager"/>
+    <menuitem id="menu_shopify_settings" name="Settings" parent="menu_shopify_config"
+              action="action_shopify_settings" sequence="0"/>
+    <menuitem id="menu_shopify_connect" name="Connect a store" parent="menu_shopify_config"
+              action="action_shopify_setup" sequence="1"/>
+    <menuitem id="menu_shopify_api_log" name="API log" parent="menu_shopify_config"
+              action="action_shopify_api_log" sequence="9"/>
+    <menuitem id="menu_shopify_stores" name="Stores" parent="menu_shopify_config"
+              action="action_shopify_store" sequence="2"/>
+    <menuitem id="menu_shopify_workflows" name="Order workflows" parent="menu_shopify_config"
+              action="action_shopify_workflow" sequence="2"/>
+    <menuitem id="menu_shopify_gateways" name="Payment gateways" parent="menu_shopify_config"
+              action="action_shopify_gateway" sequence="3"/>
+</odoo>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="shopify_product_binding_view_list" model="ir.ui.view">
+        <field name="name">shopify.product.binding.list</field>
+        <field name="model">shopify.product.binding</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="store_id" optional="show"/>
+                <field name="product_tmpl_id"/>
+                <field name="shopify_status" widget="badge" decoration-success="shopify_status == 'ACTIVE'"
+                       decoration-muted="shopify_status == 'ARCHIVED'"/>
+                <field name="vendor" optional="show"/>
+                <field name="shopify_type" optional="hide"/>
+                <field name="variant_count" string="Variants"/>
+                <field name="shopify_updated_at" optional="show"/>
+                <field name="last_sync"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="shopify_product_binding_view_form" model="ir.ui.view">
+        <field name="name">shopify.product.binding.form</field>
+        <field name="model">shopify.product.binding</field>
+        <field name="arch" type="xml">
+            <form create="false">
+                <header>
+                    <button name="action_sync_now" type="object" string="Sync from Shopify" class="btn-primary"/>
+                    <button name="action_open_in_shopify" type="object" string="Open in Shopify"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_tmpl_id"/>
+                            <field name="store_id"/>
+                            <field name="shopify_ref"/>
+                            <field name="handle"/>
+                            <field name="shopify_status"/>
+                        </group>
+                        <group>
+                            <field name="vendor"/>
+                            <field name="shopify_type"/>
+                            <field name="tags"/>
+                            <field name="shopify_updated_at"/>
+                            <field name="last_sync"/>
+                        </group>
+                    </group>
+                    <field name="variant_ids" readonly="1">
+                        <list>
+                            <field name="product_id"/>
+                            <field name="sku"/>
+                            <field name="barcode"/>
+                            <field name="price"/>
+                            <field name="compare_at_price" optional="show"/>
+                            <field name="requires_shipping"/>
+                            <field name="tracked"/>
+                        </list>
+                    </field>
+                    <group string="Metafields" invisible="not metafields">
+                        <field name="metafields" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="shopify_product_binding_view_search" model="ir.ui.view">
+        <field name="name">shopify.product.binding.search</field>
+        <field name="model">shopify.product.binding</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_tmpl_id"/>
+                <field name="vendor"/>
+                <field name="tags"/>
+                <field name="store_id"/>
+                <filter name="active_status" string="Active in Shopify" domain="[('shopify_status', '=', 'ACTIVE')]"/>
+                <filter name="draft_status" string="Draft" domain="[('shopify_status', '=', 'DRAFT')]"/>
+                <group>
+                    <filter name="group_store" string="Store" context="{'group_by': 'store_id'}"/>
+                    <filter name="group_vendor" string="Vendor" context="{'group_by': 'vendor'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_shopify_product_binding" model="ir.actions.act_window">
+        <field name="name">Shopify products</field>
+        <field name="res_model">shopify.product.binding</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No product linked yet</p>
+            <p>Use Get products on a store. Existing Odoo products are matched by SKU or barcode first.</p>
+        </field>
+    </record>
+
+    <record id="shopify_variant_binding_view_list" model="ir.ui.view">
+        <field name="name">shopify.variant.binding.list</field>
+        <field name="model">shopify.variant.binding</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="store_id" optional="show"/>
+                <field name="product_id"/>
+                <field name="sku"/>
+                <field name="barcode" optional="show"/>
+                <field name="price"/>
+                <field name="compare_at_price" optional="hide"/>
+                <field name="requires_shipping" optional="show"/>
+                <field name="tracked" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_shopify_variant_binding" model="ir.actions.act_window">
+        <field name="name">Shopify variants</field>
+        <field name="res_model">shopify.variant.binding</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>
