@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="shopify_connect_wizard_view_form" model="ir.ui.view">
+        <field name="name">shopify.connect.wizard.form</field>
+        <field name="model">shopify.connect.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Connect a Shopify store">
+                <field name="app_ready" invisible="1"/>
+                <field name="https" invisible="1"/>
+                <group>
+                    <field name="domain" placeholder="my-shop.myshopify.com" required="1"/>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                </group>
+                <div invisible="method != 'app' or not app_ready">
+                    <p>Press <strong>Connect</strong>. Shopify opens, asks you to approve the app, and sends you back to
+                        Odoo with the store connected.</p>
+                    <p class="text-muted">Connecting only reads the shop name, currency and locations. Nothing is
+                        imported or sent until you switch sync on in Settings.</p>
+                </div>
+                <div invisible="method != 'app' or app_ready">
+                    <div class="alert alert-info" role="status">
+                        <strong>One time only: set up the Shopify app.</strong>
+                        In Shopify, open Settings, Apps, Develop apps, and go to the Dev Dashboard. Create an app, open
+                        its Configuration, paste the two addresses below and choose the scopes, then release a version.
+                        Copy the app client ID and secret into the fields below.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="https">
+                        Odoo is not on an https address (system parameter web.base.url). Shopify only accepts https.
+                    </div>
+                    <group>
+                        <field name="app_url" widget="CopyClipboardChar"/>
+                        <field name="redirect_url" widget="CopyClipboardChar"/>
+                        <field name="scope_text" widget="CopyClipboardChar"/>
+                        <field name="app_client_id" required="method == 'app' and not app_ready"/>
+                        <field name="app_client_secret" password="True" required="method == 'app' and not app_ready"/>
+                    </group>
+                </div>
+                <details class="mt-3">
+                    <summary class="text-muted">Other ways to connect</summary>
+                    <group class="mt-2">
+                        <field name="method" widget="radio"/>
+                        <field name="client_id" invisible="method != 'client_credentials'"
+                               required="method == 'client_credentials'"/>
+                        <field name="client_secret" password="True" invisible="method != 'client_credentials'"
+                               required="method == 'client_credentials'"/>
+                        <field name="access_token" password="True" invisible="method != 'token'"
+                               required="method == 'token'" placeholder="shpat_..."/>
+                    </group>
+                </details>
+                <footer>
+                    <button name="action_connect" type="object" string="Connect" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="shopify_import_wizard_view_form" model="ir.ui.view">
+        <field name="name">shopify.import.wizard.form</field>
+        <field name="model">shopify.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import from Shopify">
+                <group>
+                    <field name="store_id" options="{'no_create': True}"/>
+                    <field name="what" widget="radio" options="{'horizontal': True}"/>
+                    <field name="mode" widget="radio"/>
+                    <field name="date_from" invisible="mode != 'range'"/>
+                    <field name="date_to" invisible="mode != 'range'"/>
+                    <field name="shopify_ids" invisible="mode != 'ids'" placeholder="5612345678901"/>
+                    <field name="process_now"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="shopify_customer_export_wizard_view_form" model="ir.ui.view">
+        <field name="name">shopify.customer.export.wizard.form</field>
+        <field name="model">shopify.customer.export.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Send contacts to Shopify">
+                <group>
+                    <field name="store_id" options="{'no_create': True}"/>
+                </group>
+                <field name="partner_ids"/>
+                <footer>
+                    <button name="action_export" type="object" string="Send to Shopify" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_shopify_customer_export" model="ir.actions.act_window">
+        <field name="name">Send to Shopify</field>
+        <field name="res_model">shopify.customer.export.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('group_shopify_user'))]"/>
+    </record>
+
+    <record id="shopify_report_wizard_view_form" model="ir.ui.view">
+        <field name="name">shopify.report.wizard.form</field>
+        <field name="model">shopify.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Shopify sales summary">
+                <group>
+                    <field name="store_ids" widget="many2many_tags"/>
+                    <field name="date_from"/>
+                    <field name="date_to"/>
+                </group>
+                <footer>
+                    <button name="action_print" type="object" string="Print" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_shopify" model="ir.module.category">
+        <field name="name">Shopify</field>
+        <field name="sequence">40</field>
+        <field name="parent_id" ref="base.module_category_sales"/>
+    </record>
+
+    <record id="privilege_shopify" model="res.groups.privilege">
+        <field name="name">Shopify</field>
+        <field name="sequence">40</field>
+        <field name="category_id" ref="module_category_shopify"/>
+    </record>
+
+    <record id="group_shopify_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_shopify"/>
+        <field name="implied_ids" eval="[(4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
+        <field name="comment">Sees stores, imports orders and products, retries jobs.</field>
+    </record>
+
+    <record id="group_shopify_manager" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_shopify"/>
+        <field name="implied_ids" eval="[(4, ref('group_shopify_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Configures stores and sees their credentials.</field>
+    </record>
+</odoo>

@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="shopify_payout_view_list" model="ir.ui.view">
+        <field name="name">shopify.payout.list</field>
+        <field name="model">shopify.payout</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="date"/>
+                <field name="store_id" optional="show"/>
+                <field name="status" widget="badge" decoration-success="status == 'PAID'" decoration-danger="status == 'FAILED'"/>
+                <field name="gross" sum="Total"/>
+                <field name="fees" sum="Total"/>
+                <field name="adjustments" optional="hide" sum="Total"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="statement_line_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="shopify_payout_view_form" model="ir.ui.view">
+        <field name="name">shopify.payout.form</field>
+        <field name="model">shopify.payout</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false">
+                <header>
+                    <button name="action_create_statement_line" type="object" string="Create bank statement line"
+                            invisible="statement_line_id or status != 'PAID'"/>
+                    <field name="status" widget="statusbar" statusbar_visible="SCHEDULED,IN_TRANSIT,PAID"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="store_id"/>
+                            <field name="date"/>
+                            <field name="shopify_id" groups="base.group_no_one"/>
+                            <field name="statement_line_id"/>
+                        </group>
+                        <group>
+                            <field name="gross"/>
+                            <field name="fees"/>
+                            <field name="adjustments"/>
+                            <field name="amount"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list>
+                            <field name="kind"/>
+                            <field name="order_ref"/>
+                            <field name="sale_order_id"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="fee" sum="Total"/>
+                            <field name="net" sum="Total"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="shopify_payout_view_pivot" model="ir.ui.view">
+        <field name="name">shopify.payout.pivot</field>
+        <field name="model">shopify.payout</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="date" type="row" interval="month"/>
+                <field name="store_id" type="col"/>
+                <field name="gross" type="measure"/>
+                <field name="fees" type="measure"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="shopify_payout_view_graph" model="ir.ui.view">
+        <field name="name">shopify.payout.graph</field>
+        <field name="model">shopify.payout</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="date" interval="month"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_shopify_payout" model="ir.actions.act_window">
+        <field name="name">Payouts</field>
+        <field name="res_model">shopify.payout</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No payout yet</p>
+            <p>Switch on Import Shopify Payments payouts on the store, then press Import payouts now.</p>
+        </field>
+    </record>
+
+    <record id="shopify_api_log_view_list" model="ir.ui.view">
+        <field name="name">shopify.api.log.list</field>
+        <field name="model">shopify.api.log</field>
+        <field name="arch" type="xml">
+            <list create="false" decoration-danger="failed">
+                <field name="create_date" string="When"/>
+                <field name="store_id"/>
+                <field name="operation"/>
+                <field name="duration_ms"/>
+                <field name="budget_left"/>
+                <field name="failed" column_invisible="1"/>
+                <field name="error"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="shopify_api_log_view_search" model="ir.ui.view">
+        <field name="name">shopify.api.log.search</field>
+        <field name="model">shopify.api.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="operation"/>
+                <field name="store_id"/>
+                <filter name="failed" string="Failed" domain="[('failed', '=', True)]"/>
+                <group>
+                    <filter name="group_operation" string="Operation" context="{'group_by': 'operation'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_shopify_api_log" model="ir.actions.act_window">
+        <field name="name">API log</field>
+        <field name="res_model">shopify.api.log</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">The API log is empty</p>
+            <p>Switch on Keep a log of every API call in Settings, Shopify.</p>
+        </field>
+    </record>
+</odoo>

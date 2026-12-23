@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_report_search_shopify" model="ir.ui.view">
+        <field name="name">sale.report.search.shopify</field>
+        <field name="model">sale.report</field>
+        <field name="inherit_id" ref="sale.view_order_product_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="shopify_store_id"/>
+                <filter name="from_shopify" string="From Shopify" domain="[('shopify_store_id', '!=', False)]"/>
+                <filter name="group_shopify_store" string="Shopify store" context="{'group_by': 'shopify_store_id'}"/>
+                <filter name="group_shopify_gateway" string="Payment gateway" context="{'group_by': 'shopify_gateway'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_report_graph_shopify" model="ir.ui.view">
+        <field name="name">sale.report.graph.shopify</field>
+        <field name="model">sale.report</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <graph type="bar" stacked="1" sample="1">
+                <field name="date" interval="day"/>
+                <field name="shopify_store_id"/>
+                <field name="price_total" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="sale_report_pivot_shopify" model="ir.ui.view">
+        <field name="name">sale.report.pivot.shopify</field>
+        <field name="model">sale.report</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot sample="1">
+                <field name="date" interval="month" type="row"/>
+                <field name="shopify_gateway" type="col"/>
+                <field name="price_total" type="measure"/>
+                <field name="price_subtotal" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_shopify_sales_analysis" model="ir.actions.act_window">
+        <field name="name">Sales analysis</field>
+        <field name="res_model">sale.report</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'graph', 'view_id': ref('sale_report_graph_shopify')}),
+                                      (0, 0, {'view_mode': 'pivot', 'view_id': ref('sale_report_pivot_shopify')})]"/>
+        <field name="domain">[('shopify_store_id', '!=', False), ('state', '=', 'sale')]</field>
+        <field name="context">{}</field>
+    </record>
+
+    <record id="action_shopify_product_analysis" model="ir.actions.act_window">
+        <field name="name">Products sold</field>
+        <field name="res_model">sale.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('shopify_store_id', '!=', False), ('state', '=', 'sale')]</field>
+        <field name="context">{'pivot_row_groupby': ['product_id'], 'pivot_column_groupby': ['shopify_store_id'],
+                               'pivot_measures': ['product_uom_qty', 'price_subtotal']}</field>
+    </record>
+
+    <record id="shopify_job_view_pivot" model="ir.ui.view">
+        <field name="name">shopify.job.pivot</field>
+        <field name="model">shopify.job</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="kind" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="shopify_job_view_graph" model="ir.ui.view">
+        <field name="name">shopify.job.graph</field>
+        <field name="model">shopify.job</field>
+        <field name="arch" type="xml">
+            <graph type="bar" stacked="1">
+                <field name="create_date" interval="day"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_shopify_sync_health" model="ir.actions.act_window">
+        <field name="name">Sync health</field>
+        <field name="res_model">shopify.job</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="context">{}</field>
+    </record>
+
+    <record id="action_shopify_report_wizard" model="ir.actions.act_window">
+        <field name="name">Sales summary (PDF)</field>
+        <field name="res_model">shopify.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>
