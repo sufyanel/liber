@@ -16,7 +16,7 @@
     """,
     "category": "Website/Website",
     "license": "LGPL-3",
-    "version": "20.0.2.5.0",
+    "version": "20.0.2.5.1",
     "author": "Axiom World",
     "website": "https://www.liberholdings.com",
     "depends": [
