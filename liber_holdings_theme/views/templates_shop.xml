@@ -133,7 +133,7 @@ for website in env['website'].sudo().search([]):
                          t-att-aria-current="category and c.id == category.id and 'page' or None">
                         <span t-if="c.image_128"
                               class="o_liber_cat_chip_media"
-                              t-attf-style="background-image:url('data:image/png;base64,#{c.image_128}')"
+                              t-attf-style="background-image:url('#{website.image_url(c, 'image_128')}')"
                               t-att-aria-label="c.name"/>
                         <span t-else="" class="o_liber_cat_chip_media o_liber_cat_chip_placeholder"
                               t-out="(c.name or '?')[:1]"/>
