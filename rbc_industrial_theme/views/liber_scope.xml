@@ -7,11 +7,8 @@
             <attribute name="t-att-data-liber-theme">None if (website and (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active))) else '1'</attribute>
         </xpath>
     </template>
-    <template id="rbc_no_liber_product" inherit_id="website_sale.product" name="RBC: no Liber product CTAs" priority="70">
-        <xpath expr="//script[contains(@t-out, '_liber_product_json_ld')]" position="attributes">
-            <attribute name="t-if">not (website and (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active)))</attribute>
-        </xpath>
-    </template>
+    <!-- rbc_no_liber_product removed for Odoo 20: the Liber JSON-LD (liber_holdings_theme.product_liber_jsonld) only renders on Liber sites
+         (website.is_liber_site), and targeting it broke the copy onto other sites' edited product pages. -->
 <template id="rbc_no_liber_product_cta" inherit_id="website_sale.cta_wrapper" name="RBC: no Liber product CTAs (buttons, Odoo 20)" priority="70">
         <xpath expr="//a[hasclass('o_liber_signin_buy')]" position="attributes">
             <attribute name="t-if">show_sign_in and not (website and (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active)))</attribute>
