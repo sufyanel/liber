@@ -4,7 +4,7 @@
     "summary": "Enterprise Corporate Theme & RFQ Technical Catalog for Liber Holdings Group",
     "description": """
         Custom enterprise website theme for Liber Holdings group:
-        - View-only corporate site: no catalog, product pages or product search; catalog URLs redirect (301) to the subsidiary and stay out of sitemap.xml
+        - View-only catalog on Liber Holdings: no prices or cart; catalog URLs of products sold by a subsidiary redirect (301) there and stay out of sitemap.xml
         - Centralized Request for Quote (RFQ) workflow connected to CRM lead generation
         - Dedicated /quote-received confirmation page and error-free form redirection
         - Showcase for Family of Operating Companies (RBC Industrial, Tooling Components, Globe Electric Supply)
@@ -16,7 +16,7 @@
     """,
     "category": "Website/Website",
     "license": "LGPL-3",
-    "version": "20.0.2.3.1",
+    "version": "20.0.2.5.0",
     "author": "Axiom World",
     "website": "https://www.liberholdings.com",
     "depends": [
@@ -47,6 +47,7 @@
         "views/templates_blog.xml",
         "views/templates_seo.xml",
         "views/templates_catalog.xml",
+        "views/templates_shop_layout.xml",
         "views/templates_portal_menu.xml",
         "data/about_timeline.xml",
         "data/company_links.xml",
@@ -83,6 +84,8 @@
             "liber_holdings_theme/static/src/css/theme.css",
             "liber_holdings_theme/static/src/css/catalog.css",
             "liber_holdings_theme/static/src/js/theme.js",
+            "liber_holdings_theme/static/src/css/shop_layout.css",
+            "liber_holdings_theme/static/src/js/shop_layout.js",
         ],
     },
     "images": [

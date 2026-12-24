@@ -443,6 +443,8 @@ html[data-globe-theme="1"] .globe-pdp-cta .globe-btn { text-decoration: none; }
 html[data-globe-theme="1"] .globe-pdp-note { flex-basis: 100%; margin: .2rem 0 0; font-size: .86rem; color: #59616B; }
 html[data-globe-theme="1"] #products_grid .oe_product .o_wsale_product_information { padding-bottom: .6rem; }
 html[data-globe-theme="1"] #products_grid h1, html[data-globe-theme="1"] #product_details h1 { font-family: "Oswald", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+/* Odoo 20 gives the product title the class h3, which the theme sizes for section headings: keep the 17 size */
+html[data-globe-theme="1"] #product_details h1.h3 { font-size: 2rem; line-height: 1.2; }
 /* catalog cards and category list in the Globe brand (the shared card already offers Request Quote) */
 html[data-globe-theme="1"] .o_liber_card_actions .btn-primary { background: #FFC400 !important; border-color: #FFC400 !important; color: #14181D !important; font-family: "Oswald", "Arial Narrow", Arial, sans-serif; letter-spacing: .06em; }
 html[data-globe-theme="1"] .o_liber_card_actions .btn-primary:hover { box-shadow: 0 6px 16px rgba(20,24,29,.18); }
@@ -479,4 +481,23 @@ html[data-globe-theme="1"] .globe-tile-icon .oi { font-size: 1.6rem; color: #FFC
     html[data-globe-theme="1"] .globe-menu { gap: 1.1rem; }
     html[data-globe-theme="1"] .globe-menu a { font-size: .74rem; }
     html[data-globe-theme="1"] .globe-brand-name { font-size: 1.1rem; }
+}
+
+/* ===== Header dropdown menus (menus with sub pages) ===== */
+html[data-globe-theme="1"] .globe-menu .globe-has-sub { position: relative; }
+html[data-globe-theme="1"] .globe-menu .dropdown-toggle::after { margin-left: .35em; vertical-align: .15em; }
+html[data-globe-theme="1"] .globe-menu .dropdown-menu {
+    min-width: 15rem; padding: .4rem 0; border: 1px solid rgba(0, 0, 0, .08); border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .18); background: #FFFFFF;
+}
+html[data-globe-theme="1"] .globe-menu .dropdown-menu a.dropdown-item {
+    color: #1A1F26 !important; text-transform: none; letter-spacing: 0; font-size: .85rem; padding: .5rem 1.1rem; white-space: normal;
+}
+html[data-globe-theme="1"] .globe-menu .dropdown-menu a.dropdown-item:hover { background: rgba(0, 0, 0, .05); color: var(--g-accent) !important; }
+@media (min-width: 901px) {
+    html[data-globe-theme="1"] .globe-menu .globe-has-sub:hover > .dropdown-menu { display: block; margin-top: 0; top: 100%; left: 0; }
+}
+@media (max-width: 900px) {
+    html[data-globe-theme="1"] .globe-menu .dropdown-menu { position: static; border: 0; box-shadow: none; background: transparent; padding-left: 1rem; }
+    html[data-globe-theme="1"] .globe-menu .dropdown-menu a.dropdown-item { color: var(--g-nav-text) !important; }
 }

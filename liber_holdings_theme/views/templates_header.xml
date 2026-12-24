@@ -7,7 +7,7 @@
               name="Liber Header CTA"
               priority="50">
         <xpath expr="//a[hasclass('btn_cta')]" position="replace">
-            <a t-att-href="'/request-quote' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active))) else '/quote'" class="oe_unremovable btn btn-primary btn_cta o_liber_header_quote_btn">Request a Quote</a>
+            <a t-att-href="website._liber_quote_url()" class="oe_unremovable btn btn-primary btn_cta o_liber_header_quote_btn">Request a Quote</a>
         </xpath>
     </template>
 
@@ -42,7 +42,7 @@
     <!-- No site search on Liber Holdings (Dale, 9 Oct 2026): its results would list products. Other websites keep it. -->
     <template id="header_search_box_liber" inherit_id="website.header_search_box" name="Liber: no header search" priority="60">
         <xpath expr="//li" position="attributes">
-            <attribute name="t-if">not (website and 'liber' in (website.name or '').lower() and 'industrial' not in (website.name or '').lower() and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active)))</attribute>
+            <attribute name="t-if">not (website and 'liber' in (website.name or '').lower() and 'industrial' not in (website.name or '').lower() and website.is_liber_site)</attribute>
         </xpath>
     </template>
 

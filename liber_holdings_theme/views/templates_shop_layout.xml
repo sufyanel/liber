@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Grid / list switch of the shop, as on Odoo 17 ("Grid or List button", dropped by Odoo 20). The website's
+         default comes from its Odoo 20 shop design (list layout or not); the visitor's choice is kept in the session.
+         The group themes style the list layout through the 17 class o_wsale_layout_list on #products_grid. -->
+    <template id="shop_layout_mode" inherit_id="website_sale.products" name="Liber group: shop grid or list" priority="64">
+        <xpath expr="//div[@id='products_grid']" position="before">
+            <t t-set="liber_layout_mode" t-value="request.session.get('website_sale_shop_layout_mode') or ('list' if 'o_wsale_products_opt_layout_list' in (website.shop_opt_products_design_classes or '').split() else 'grid')"/>
+        </xpath>
+        <xpath expr="//div[@id='products_grid']" position="attributes">
+            <!-- t-att-class replaces the static class "col" of Odoo's template, so it is repeated here -->
+            <attribute name="t-att-class">'col o_wsale_layout_list' if liber_layout_mode == 'list' else 'col'</attribute>
+        </xpath>
+        <xpath expr="//t[@t-call='website_sale.sort']" position="after">
+            <t t-call="liber_holdings_theme.shop_layout_switch"/>
+        </xpath>
+    </template>
+
+    <template id="shop_layout_switch" name="Liber group: grid or list buttons">
+        <div class="o_wsale_apply_layout btn-group d-flex">
+            <input type="radio" class="btn-check" name="wsale_products_layout" id="o_wsale_apply_grid" value="grid"
+                   t-att-checked="'checked' if liber_layout_mode != 'list' else None"/>
+            <label t-attf-class="btn btn-{{navClass}} o_wsale_apply_grid #{'active' if liber_layout_mode != 'list' else ''}"
+                   title="Grid" for="o_wsale_apply_grid"><i class="oi" data-icon="view_module" role="img" aria-label="Grid"/></label>
+            <input type="radio" class="btn-check" name="wsale_products_layout" id="o_wsale_apply_list" value="list"
+                   t-att-checked="'checked' if liber_layout_mode == 'list' else None"/>
+            <label t-attf-class="btn btn-{{navClass}} o_wsale_apply_list #{'active' if liber_layout_mode == 'list' else ''}"
+                   title="List" for="o_wsale_apply_list"><i class="oi" data-icon="view_list" role="img" aria-label="List"/></label>
+        </div>
+    </template>
+
+</odoo>

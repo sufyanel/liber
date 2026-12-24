@@ -9,16 +9,16 @@
                     <div class="row gy-4 align-items-start">
                         <!-- Col 1: Holding Group Identity -->
                         <div class="col-md-6 col-lg-4">
-                            <h4 class="o_liber_footer_brand text-uppercase fw-bold text-white mb-2"><t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">Liber Industrial</t><t t-else="">Liber Holdings</t></h4>
-                            <span class="badge bg-danger mb-3 px-2 py-1 small text-uppercase text-wrap text-start lh-sm" style="white-space: normal; max-width: 100%; display: inline-block;"><t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">Est. 2018 • SDVOSB · Service-Disabled Veteran-Owned Small Business</t><t t-else="">Est. 2016 • Veteran-Owned</t></span>
+                            <h4 class="o_liber_footer_brand text-uppercase fw-bold text-white mb-2"><t t-if="website and website._liber_is_industrial_site()">Liber Industrial</t><t t-else="">Liber Holdings</t></h4>
+                            <span class="badge bg-danger mb-3 px-2 py-1 small text-uppercase text-wrap text-start lh-sm" style="white-space: normal; max-width: 100%; display: inline-block;"><t t-if="website and website._liber_is_industrial_site()">Est. 2018 • SDVOSB · Service-Disabled Veteran-Owned Small Business</t><t t-else="">Est. 2016 • Veteran-Owned</t></span>
                             <p class="text-light opacity-75 small mb-3">
-                                <t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">Industrial MRO supply and specialty chemical distribution - a Liber Holdings company based in Bulverde, Texas.</t><t t-else="">Industrial distribution and precision component sourcing holding company. Serving production plants, aerospace, stamping, and heavy industrial facilities across North America.</t>
+                                <t t-if="website and website._liber_is_industrial_site()">Industrial MRO supply and specialty chemical distribution - a Liber Holdings company based in Bulverde, Texas.</t><t t-else="">Industrial distribution and precision component sourcing holding company. Serving production plants, aerospace, stamping, and heavy industrial facilities across North America.</t>
                             </p>
                             <div class="small text-light opacity-75 mb-1">
-                                <i class="oi text-danger me-2" data-icon="location_on"/> <t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">30131 Bulverde Ln, #370, Bulverde, TX 78163</t><t t-else="">3950 Doniphan Dr, Ste P, El Paso, TX 79922</t>
+                                <i class="oi text-danger me-2" data-icon="location_on"/> <t t-if="website and website._liber_is_industrial_site()">30131 Bulverde Ln, #370, Bulverde, TX 78163</t><t t-else="">3950 Doniphan Dr, Ste P, El Paso, TX 79922</t>
                             </div>
                             <div class="small text-light opacity-75">
-                                <i class="oi oi-filled text-danger me-2" data-icon="phone"/> <t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))"><a href="tel:+18327647979" class="text-white text-decoration-none">+1 (832) 764-7979</a></t><t t-else=""><a href="tel:+18327912535" class="text-white text-decoration-none">+1 (832) 791-2535</a></t>
+                                <i class="oi oi-filled text-danger me-2" data-icon="phone"/> <t t-if="website and website._liber_is_industrial_site()"><a href="tel:+18327647979" class="text-white text-decoration-none">+1 (832) 764-7979</a></t><t t-else=""><a href="tel:+18327912535" class="text-white text-decoration-none">+1 (832) 791-2535</a></t>
                             </div>
                         </div>
 
@@ -53,7 +53,7 @@
                                 <li class="mb-2"><a href="/#companies" class="text-light opacity-75 text-decoration-none">Family of Companies</a></li>
                                 <li class="mb-2"><a href="/brands" class="text-light opacity-75 text-decoration-none">Brands We Represent</a></li>
                                 <li class="mb-2"><a t-att-href="'/news' if website.env['website.page'].sudo().search_count([('url', '=', '/news'), ('website_id', 'in', [website.id, False])]) else 'https://www.liberholdings.com/news'" class="text-light opacity-75 text-decoration-none">Corporate News</a></li>
-                                <li class="mb-2"><a href="/contactus" class="text-light opacity-75 text-decoration-none">Vendor Inquiries</a></li>
+                                <li class="mb-2"><a t-att-href="website._liber_contact_url()" class="text-light opacity-75 text-decoration-none">Vendor Inquiries</a></li>
                             </ul>
                         </div>
 
@@ -63,17 +63,17 @@
                             <p class="text-light opacity-75 small mb-3">
                                 For high-volume contracts, hard-to-find components, or distributor onboarding, contact our centralized desk.
                             </p>
-                            <a t-att-href="'/request-quote' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active))) else '/quote'" class="btn btn-danger btn-sm text-uppercase fw-bold w-100 mb-2">
+                            <a t-att-href="website._liber_quote_url()" class="btn btn-danger btn-sm text-uppercase fw-bold w-100 mb-2">
                                 <i class="oi me-1" data-icon="article"/> Request a Quote
                             </a>
-                            <a href="/contactus" class="btn btn-outline-light btn-sm text-uppercase fw-bold w-100">
+                            <a t-att-href="website._liber_contact_url()" class="btn btn-outline-light btn-sm text-uppercase fw-bold w-100">
                                 <i class="oi me-1" data-icon="mail"/> Contact Management
                             </a>
                         </div>
                     </div>
 
                     <div class="o_liber_footer_bottom d-flex flex-wrap justify-content-between align-items-center pt-4 mt-4 border-top border-secondary small text-muted">
-                        <span>© Liber Holdings Group. All rights reserved. <t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">Liber Industrial LLC · Bulverde, Texas.</t><t t-else="">Industrial supply heritage since 1946.</t></span>
+                        <span>© Liber Holdings Group. All rights reserved. <t t-if="website and website._liber_is_industrial_site()">Liber Industrial LLC · Bulverde, Texas.</t><t t-else="">Industrial supply heritage since 1946.</t></span>
                         <span>www.liberholdings.com</span>
                     </div>
                 </div>

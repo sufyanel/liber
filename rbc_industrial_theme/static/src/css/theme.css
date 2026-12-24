@@ -1162,3 +1162,27 @@ html[data-rbc-theme="1"] .rbc-variant-desc { white-space: pre-line; margin: .5re
 html[data-rbc-theme="1"] .rbc-pcard-foot .rbc-actions { flex-wrap: wrap; min-width: 0; gap: 6px; }
 html[data-rbc-theme="1"] .rbc-pcard-foot .rbc-actions > a,
 html[data-rbc-theme="1"] .rbc-pcard-foot .rbc-actions > button { flex: 1 1 auto; min-width: 0; white-space: normal !important; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
+
+/* ===== Header dropdown menus (menus with sub pages, e.g. Products, Solutions) ===== */
+html[data-rbc-theme="1"] .rbc-navbar .rbc-menu .dropdown-toggle::after {
+    content: ""; position: static; display: inline-block; margin-left: .35em; vertical-align: .15em;
+    width: 0; height: 0; background: none; transform: none;
+    border-top: .3em solid; border-right: .3em solid transparent; border-bottom: 0; border-left: .3em solid transparent;
+}
+html[data-rbc-theme="1"] .rbc-navbar .rbc-menu .dropdown-menu {
+    min-width: 15rem; padding: .4rem 0; border: 1px solid rgba(0, 0, 0, .08); border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .14); background: #FFFFFF;
+}
+html[data-rbc-theme="1"] .rbc-navbar .rbc-menu .dropdown-item {
+    color: #1A1A1A !important; font-size: .86rem; font-weight: 500; text-transform: none; letter-spacing: 0;
+    padding: .5rem 1.1rem; white-space: normal;
+}
+html[data-rbc-theme="1"] .rbc-navbar .rbc-menu .dropdown-item:hover,
+html[data-rbc-theme="1"] .rbc-navbar .rbc-menu .dropdown-item:focus,
+html[data-rbc-theme="1"] .rbc-navbar .rbc-menu .dropdown-item.active { background: rgba(0, 0, 0, .05); color: #000000 !important; }
+@media (min-width: 992px) {
+    html[data-rbc-theme="1"] .rbc-navbar .rbc-menu .dropdown:hover > .dropdown-menu { display: block; margin-top: 0; }
+}
+@media (max-width: 991.98px) {
+    html[data-rbc-theme="1"] .rbc-navbar .rbc-menu .dropdown-menu { border: 0; box-shadow: none; padding-left: .75rem; }
+}

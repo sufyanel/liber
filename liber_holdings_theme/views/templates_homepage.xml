@@ -15,13 +15,13 @@
                     <div class="row align-items-center">
                         <div class="col-lg-9 col-xl-8">
                             <span class="badge o_liber_hero_badge mb-3 px-3 py-2 text-uppercase letter-spacing-1">
-                                <i class="oi oi-filled me-1" data-icon="flag"/> <t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">Est. 2018 • SDVOSB · Service-Disabled Veteran-Owned Small Business</t><t t-else="">Est. 2016 • Veteran-Owned Enterprise</t>
+                                <i class="oi oi-filled me-1" data-icon="flag"/> <t t-if="website and website._liber_is_industrial_site()">Est. 2018 • SDVOSB · Service-Disabled Veteran-Owned Small Business</t><t t-else="">Est. 2016 • Veteran-Owned Enterprise</t>
                             </span>
                             <h1 class="o_liber_hero_title mb-3">
-                                <t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">Liber Industrial company overview</t><t t-else="">Industrial Distribution &amp; Precision Component Sourcing</t>
+                                <t t-if="website and website._liber_is_industrial_site()">Liber Industrial company overview</t><t t-else="">Industrial Distribution &amp; Precision Component Sourcing</t>
                             </h1>
                             <p class="o_liber_hero_desc mb-4">
-                                <t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">Liber Industrial is the industrial MRO supply and specialty chemical distribution company of the Liber Holdings group, based in Bulverde, Texas - vendor-managed inventory, plant storeroom optimization, strategic sourcing, DOD-related MRO parts and brewing chemicals for regional breweries.</t><t t-else="">Liber Holdings is the parent operating company uniting specialized industrial distributors and precision tooling suppliers across North America - operating heritage since 1946, supporting aerospace, automotive stamping, production plants and heavy industry.</t>
+                                <t t-if="website and website._liber_is_industrial_site()">Liber Industrial is the industrial MRO supply and specialty chemical distribution company of the Liber Holdings group, based in Bulverde, Texas - vendor-managed inventory, plant storeroom optimization, strategic sourcing, DOD-related MRO parts and brewing chemicals for regional breweries.</t><t t-else="">Liber Holdings is the parent operating company uniting specialized industrial distributors and precision tooling suppliers across North America - operating heritage since 1946, supporting aerospace, automotive stamping, production plants and heavy industry.</t>
                             </p>
                             <div class="d-flex flex-wrap gap-3 align-items-center o_liber_hero_btn_group">
                                 <a href="#companies" class="btn o_liber_btn_primary" style="background: #fff; color: #16181b; border: 1px solid #fff; opacity: 1; position: relative; z-index: 4; padding: .72rem 1.5rem; font-weight: 700; border-radius: 6px; text-decoration: none;">
@@ -30,7 +30,7 @@
                                 <a href="/brands" class="btn o_liber_btn_outline" style="background: rgba(255,255,255,.10); color: #fff; border: 1px solid rgba(255,255,255,.6); opacity: 1; position: relative; z-index: 4; padding: .72rem 1.5rem; font-weight: 700; border-radius: 6px; text-decoration: none;">
                                     Brands We Represent
                                 </a>
-                                <a t-att-href="'/request-quote' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active))) else '/quote'" class="btn o_liber_btn_accent" style="background: linear-gradient(135deg,#b8322a 0%,#d8453b 100%); color: #fff; border: 0; opacity: 1; position: relative; z-index: 4; padding: .72rem 1.5rem; font-weight: 700; border-radius: 6px; text-decoration: none;">
+                                <a t-att-href="website._liber_quote_url()" class="btn o_liber_btn_accent" style="background: linear-gradient(135deg,#b8322a 0%,#d8453b 100%); color: #fff; border: 0; opacity: 1; position: relative; z-index: 4; padding: .72rem 1.5rem; font-weight: 700; border-radius: 6px; text-decoration: none;">
                                     Request a Quote <i class="oi ms-1" data-icon="arrow_forward"/>
                                 </a>
                             </div>
@@ -44,9 +44,9 @@
                 <div class="container">
                     <div class="row g-3 text-center align-items-center">
                         <div class="col-6 col-md-3 border-end">
-                            <div class="o_liber_metric_num"><t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">2018</t><t t-else="">2016</t></div>
+                            <div class="o_liber_metric_num"><t t-if="website and website._liber_is_industrial_site()">2018</t><t t-else="">2016</t></div>
                             <div class="o_liber_metric_title">Established</div>
-                            <div class="o_liber_metric_sub"><t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))">SDVOSB · CVE Certified</t><t t-else="">Heritage Since 1946</t></div>
+                            <div class="o_liber_metric_sub"><t t-if="website and website._liber_is_industrial_site()">SDVOSB · CVE Certified</t><t t-else="">Heritage Since 1946</t></div>
                         </div>
                         <div class="col-6 col-md-3 border-end">
                             <div class="o_liber_metric_num">100%</div>
@@ -270,10 +270,10 @@
                                     </div>
                                     <div>
                                         <small class="text-muted text-uppercase d-block">Corporate Administration</small>
-                                        <t t-if="website and (website.id == 7 or 'liberindustrial' in (website.domain or ''))"><a href="mailto:sales@liberindustrial.com" class="fw-bold text-dark fs-6">sales@liberindustrial.com</a></t><t t-else=""><a href="mailto:AP@liberholding.com" class="fw-bold text-dark fs-6">AP@liberholding.com</a></t>
+                                        <t t-if="website and website._liber_is_industrial_site()"><a href="mailto:sales@liberindustrial.com" class="fw-bold text-dark fs-6">sales@liberindustrial.com</a></t><t t-else=""><a href="mailto:AP@liberholding.com" class="fw-bold text-dark fs-6">AP@liberholding.com</a></t>
                                     </div>
                                 </div>
-                                <a href="/contactus" class="btn btn-primary btn-lg text-uppercase fw-bold">
+                                <a t-att-href="website._liber_contact_url()" class="btn btn-primary btn-lg text-uppercase fw-bold">
                                     Contact Corporate Office <i class="oi ms-2" data-icon="arrow_forward"/>
                                 </a>
                             </div>
@@ -299,7 +299,7 @@
                         <a href="https://www.toolingcomponent.com" target="_blank" rel="noopener" class="btn btn-outline-dark btn-lg px-4 fw-bold">
                             Tooling Components <i class="oi ms-2" data-icon="open_in_new"/>
                         </a>
-                        <a href="/contactus" class="btn btn-danger btn-lg px-4 fw-bold">
+                        <a t-att-href="website._liber_contact_url()" class="btn btn-danger btn-lg px-4 fw-bold">
                             <i class="oi me-2" data-icon="mail"/> Contact Liber Holdings
                         </a>
                     </div>
@@ -310,7 +310,7 @@
 
     <template id="homepage_liber" inherit_id="website.homepage" name="Liber Homepage Override" priority="99">
         <xpath expr="//div[@id='wrap']" position="replace">
-            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active))) or (request and request.env.website and not (('x_rbc_theme_active' in request.env.website and request.env.website.x_rbc_theme_active) or ('x_tc_theme_active' in request.env.website and request.env.website.x_tc_theme_active) or ('x_tooling_theme_active' in request.env.website and request.env.website.x_tooling_theme_active)))">
+            <t t-if="(website and website.is_liber_site) or (request and request.env.website and not (('x_rbc_theme_active' in request.env.website and request.env.website.x_rbc_theme_active) or ('x_tc_theme_active' in request.env.website and request.env.website.x_tc_theme_active)))">
                 <t t-call="liber_holdings_theme.liber_homepage_body"/>
             </t>
             <t t-else="">

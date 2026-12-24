@@ -31,7 +31,6 @@ def _configure_liber_holdings(env, website=None):
 
 def _liber_set_holdings_color_palette(env, website):
     """Write website SCSS color palette so o-color-1 / primary is Liber red for specific website."""
-    import base64
 
     if not website:
         return

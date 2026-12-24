@@ -28,7 +28,7 @@
 
     <template id="layout_seo_liber" inherit_id="website.layout" name="Liber SEO Layout" priority="45">
         <xpath expr="//html" position="attributes">
-            <attribute name="t-att-data-liber-theme">'1' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active))) else None</attribute>
+            <attribute name="t-att-data-liber-theme">'1' if (website and website.is_liber_site) else None</attribute>
         </xpath>
     </template>
 
@@ -39,7 +39,7 @@
     <template id="layout_shop_noindex_liber" inherit_id="website.layout" name="Liber Catalog Noindex" priority="46">
         <xpath expr="//head" position="inside">
             <t t-set="liber_path" t-value="(request and request.httprequest and request.httprequest.path) or ''"/>
-            <meta t-if="(liber_path.startswith('/shop') or liber_path.startswith('/es_MX/shop') or liber_path.startswith('/website/search') or liber_path.startswith('/es_MX/website/search')) and (website and 'liber' in (website.name or '').lower() and 'industrial' not in (website.name or '').lower() and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active)))"
+            <meta t-if="(liber_path.startswith('/shop') or liber_path.startswith('/es_MX/shop') or liber_path.startswith('/website/search') or liber_path.startswith('/es_MX/website/search')) and (website and 'liber' in (website.name or '').lower() and 'industrial' not in (website.name or '').lower() and website.is_liber_site)"
                   name="robots" content="noindex, nofollow"/>
         </xpath>
     </template>

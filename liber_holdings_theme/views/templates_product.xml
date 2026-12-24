@@ -4,27 +4,27 @@
     <!-- Odoo 20: the buttons moved to website_sale.cta_wrapper (quantity is inside add_to_cart_wrap). --><template id="product_liber_ctas" inherit_id="website_sale.cta_wrapper" name="Liber Product CTAs" priority="50">
         <!-- Style o_wsale_cta_wrapper as a dedicated, aligned action container -->
         <xpath expr="//div[@id='o_wsale_cta_wrapper']" position="attributes">
-            <attribute name="t-attf-class">{{'o_liber_pdp_cta_box' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active))) else ''}} d-flex flex-wrap align-items-center</attribute>
+            <attribute name="t-attf-class">{{'o_liber_pdp_cta_box' if (website and website.is_liber_site) else ''}} d-flex flex-wrap align-items-center</attribute>
         </xpath>
 
         <!-- Hide native quantity selector on Liber Holdings (view-only catalog) -->
         <!-- Hide native Add to Cart on Liber Holdings while preserving #add_to_cart_wrap element for child view 6632 -->
         <xpath expr="//div[@id='add_to_cart_wrap']" position="attributes">
-            <attribute name="t-attf-style">{{'display: none !important;' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active))) else ''}}</attribute>
-            <attribute name="t-attf-class">{{'d-none o_liber_hidden_atc' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active))) else 'd-inline-flex'}} align-items-center mb-2 me-auto</attribute>
+            <attribute name="t-attf-style">{{'display: none !important;' if (website and website.is_liber_site) else ''}}</attribute>
+            <attribute name="t-attf-class">{{'d-none o_liber_hidden_atc' if (website and website.is_liber_site) else 'd-inline-flex'}} align-items-center mb-2 me-auto</attribute>
         </xpath>
 
         <!-- Insert clean, aligned, dynamic Liber Sourcing & RFQ Action Bar -->
         <xpath expr="//div[@id='o_wsale_cta_wrapper']" position="inside">
-            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active)))">
-                <t t-set="is_liber" t-value="bool((website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active))))"/>
+            <t t-if="(website and website.is_liber_site)">
+                <t t-set="is_liber" t-value="bool((website and website.is_liber_site))"/>
 
                 <!-- Elements with static classes expected by child view 6632 ('RBC: no Liber product CTAs') -->
                 <a t-if="not is_liber" t-att-href="'/web/login?redirect=%s' % (product.website_url or '/shop')" class="btn btn-primary o_liber_signin_buy mb-2 me-2">
                     Sign in to buy
                 </a>
 
-                <a t-if="not is_liber" t-att-href="('/request-quote' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active))) else '/quote') + '?product_id=%s' % product.id" class="btn btn-outline-liber o_liber_quote_btn mb-2">
+                <a t-if="not is_liber" t-att-href="website._liber_quote_url() + '?product_id=%s' % product.id" class="btn btn-outline-liber o_liber_quote_btn mb-2">
                     Request quote
                 </a>
 
@@ -41,7 +41,7 @@
 
                     <!-- Aligned Action Buttons: Equal 48px Height, Matching Radius, Aligned Icons -->
                     <div class="d-flex flex-wrap gap-2 align-items-center mb-3 o_liber_pdp_btn_group">
-                        <a t-att-href="('/request-quote' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active))) else '/quote') + '?product_id=%s' % product.id" class="btn o_liber_pdp_btn_primary o_liber_quote_btn">
+                        <a t-att-href="website._liber_quote_url() + '?product_id=%s' % product.id" class="btn o_liber_pdp_btn_primary o_liber_quote_btn">
                             <i class="oi me-2" data-icon="article"/> Request a Quote
                         </a>
                         <a href="tel:+18327912535" class="btn o_liber_pdp_btn_secondary">
@@ -95,7 +95,7 @@
     <!-- Product JSON-LD schema with exact t-out attribute expected by child view 6632 -->
     <template id="product_liber_jsonld" inherit_id="website_sale.product" name="Liber Product JSON-LD" priority="60">
         <xpath expr="//div[@id='wrap']" position="before">
-            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active))) and ('is_liber_site' in website)">
+            <t t-if="(website and website.is_liber_site) and ('is_liber_site' in website)">
                 <t t-set="ld_base" t-value="(website.domain or '').rstrip('/')"/>
                 <t t-set="ld" t-value="{'@context': 'https://schema.org/', '@type': 'Product', 'name': product.name or '', 'sku': product.default_code or str(product.id), 'description': (product.description_sale or product.name or '')[:300], 'image': '%s/web/image/product.template/%s/image_1024' % (ld_base, product.id), 'brand': {'@type': 'Brand', 'name': 'Liber'}, 'offers': {'@type': 'Offer', 'url': '%s%s' % (ld_base, product.website_url), 'priceCurrency': (website.currency_id.name if website.currency_id else 'USD'), 'price': str(product.list_price), 'availability': 'https://schema.org/InStock'}}"/>
                 <!-- the else-branch is never evaluated; it keeps the text the RBC / TC themes target to switch this off on their sites -->
@@ -108,5 +108,26 @@
     <!-- Odoo repeats every single-value attribute under the theme's own
          Technical Specifications table. Switch that block off here. -->
     <!-- product_hide_attributes_simple removed for Odoo 20: Odoo 20 has no "simple attributes" block on the product page. -->
+
+
+    <!-- Short description (sales description) under the product title, as on Odoo 17's product page; Odoo 20 no
+         longer prints it. RBC Industrial and Tooling Components print it in their own title block. -->
+    <template id="product_short_description" inherit_id="website_sale.product_title" name="Liber group: product short description" priority="64">
+        <xpath expr="//div[@t-field='product.description_ecommerce']" position="before">
+            <p t-if="product.description_sale and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active))"
+               class="text-muted my-2" t-field="product.description_sale"/>
+        </xpath>
+    </template>
+
+    <!-- Share buttons on every product page, as on Odoo 17 (option "Share Buttons", dropped by Odoo 20).
+         Same snippet and settings as 17, under the product details. -->
+    <template id="product_share_buttons" inherit_id="website_sale.product" name="Liber group: product share buttons" priority="65">
+        <xpath expr="//div[@id='o_wsale_product_details_content']" position="inside">
+            <div class="o_liber_product_share h4 mt-3 mb-0 d-flex justify-content-md-end flex-shrink-0" contenteditable="false">
+                <t t-snippet-call="website.s_share" _exclude_share_links="['whatsapp', 'linkedin']" _no_title="True"
+                   _classes.f="text-lg-end" _link_classes.f="mx-1 my-0"/>
+            </div>
+        </xpath>
+    </template>
 
 </odoo>

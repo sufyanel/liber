@@ -4,13 +4,13 @@
     <template id="lcat_catalog_action" name="Liber catalog action buttons">
         <div class="lcat-actions">
             <a t-att-href="product.website_url" class="lcat-btn-cart" title="View details">View</a>
-            <a t-att-href="'/request-quote?product_id=%s' % product.id" class="lcat-btn-rfq" title="Request a quote">Request Quote</a>
+            <a t-att-href="'%s?product_id=%s' % (website._liber_quote_url(), product.id)" class="lcat-btn-rfq" title="Request a quote">Request Quote</a>
         </div>
     </template>
 
     <template id="lcat_shop" inherit_id="website_sale.products" name="Liber: product catalog (view-only)" priority="62">
         <xpath expr="//t[@t-call='website.layout']" position="before">
-            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))">
+            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))">
                 <t t-if="category" t-set="shop_title" t-value="category.name"/>
                 <t t-else="" t-set="shop_title">Product Catalog</t>
                 <t t-set="shop_meta_description" t-value="'Browse the %s industrial parts catalog - bearings, power transmission, die springs and MRO supply. Request a quote on any part.' % website.name"/>
@@ -19,16 +19,16 @@
 
         <!-- Page title + intro above Odoo's search / sort / layout toolbar -->
         <xpath expr="//div[@id='products_grid']//div[hasclass('products_header')]" position="before">
-            <div t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))" class="lcat-catalog-head">
+            <div t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))" class="lcat-catalog-head">
                 <h1><t t-if="category" t-out="category.name"/><t t-else="">Product Catalog</t></h1>
                 <p>Browse by product line or filter by specification. Request a quote on any part and we confirm price, availability and lead time across our family of companies.</p>
             </div>
         </xpath>
 
         <xpath expr="//div[@id='products_grid']" position="inside">
-            <div t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))" class="lcat-cta-band lcat-cta-band-sm">
+            <div t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))" class="lcat-cta-band lcat-cta-band-sm">
                 <div><h2>Don't See Your Part Number?</h2><p>Send the part number, the specification or the bill of materials - we source to spec across our family of companies, including obsolete and hard-to-find parts.</p></div>
-                <a href="/request-quote" class="btn btn-danger fw-bold text-uppercase px-4">Request a Quote</a>
+                <a t-att-href="website._liber_quote_url()" class="btn btn-danger fw-bold text-uppercase px-4">Request a Quote</a>
             </div>
         </xpath>
 
@@ -39,7 +39,7 @@
         <!-- Compact filter card (replaces Odoo's long filter rail on the Liber sites only) -->
         <!-- Active filter chips (click x to remove one filter) -->
         <xpath expr="//div[@id='products_grid']//div[hasclass('products_header')]" position="after">
-            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active))) and attrib_set">
+            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active))) and attrib_set">
                 <t t-set="tc_sel" t-value="request.env['product.attribute.value'].browse(list(attrib_set)).exists()"/>
                 <div class="lcat-chips">
                     <span class="lcat-chips-label">Active filters:</span>
@@ -55,11 +55,11 @@
 
         <!-- Odoo 20: the Liber catalog replaces Odoo's product grid on the Liber sites -->
         <xpath expr="//section[@id='o_wsale_products_grid']" position="attributes">
-            <attribute name="t-if" add="not (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))" separator=" and "/>
+            <attribute name="t-if" add="not (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))" separator=" and "/>
         </xpath>
         <!-- Catalog: dense table (list layout) + compact cards (grid layout) -->
         <xpath expr="//div[hasclass('o_wsale_products_grid_table_wrapper')]" position="inside">
-            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))">
+            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))">
                 <div class="lcat-catalog">
                     <div class="lcat-qf-status" aria-live="polite"/>
                     <div class="lcat-table-wrap">
@@ -116,7 +116,7 @@
          selected variant), Variant Sales Description, long description below the call to action. View-only. -->
     <!-- Odoo 20: title, description and availability warnings live in website_sale.product_title; the old "after the cart form" content now follows the CTA section. --><template id="lcat_product" inherit_id="website_sale.product" name="Liber: product spec sheet" priority="63">
         <xpath expr="//div[@id='o_wsale_product_cta_section']" position="after">
-            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))">
+            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))">
                 <t t-set="lp_lines" t-value="product.attribute_line_ids.filtered(lambda l: l.value_ids).sorted(lambda l: (l.attribute_id.sequence, l.attribute_id.id))"/>
                 <div t-field="product.description_ecommerce" class="oe_structure lcat-long-desc" placeholder="Long description: applications, cross-references and compatibility notes."/>
                 <t t-set="lp_variants" t-value="product.product_variant_ids if len(product.product_variant_ids) &lt;= 60 else product.product_variant_ids[:0]"/>
@@ -222,14 +222,14 @@
 
     <template id="lcat_product_title" inherit_id="website_sale.product_title" name="Liber: product spec sheet (title block, Odoo 20)" priority="63">
         <xpath expr="//h1" position="after">
-            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))">
+            <t t-if="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))">
                 <t t-set="lp_cat" t-value="product.public_categ_ids[:1].name or ''"/>
                 <div class="lcat-product-meta"><span t-if="lp_cat" class="lcat-chip" t-out="lp_cat"/><span t-if="product.default_code" class="lcat-part-ref" t-out="product.default_code"/></div>
             </t>
         </xpath>
         <xpath expr="//div[@t-field='product.description_ecommerce']" position="attributes">
             <!-- combined with "and": every theme adds its own condition, none replaces another's -->
-            <attribute name="t-if" add="not (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))" separator=" and "/>
+            <attribute name="t-if" add="not (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))" separator=" and "/>
         </xpath>
         </template>
 
@@ -296,13 +296,13 @@
          panel is only called when its module is installed. -->
     <template id="liber_shop_sidebar_dispatch" inherit_id="website_sale.products" name="Liber group: shop filter sidebar per website" priority="55">
         <xpath expr="//aside[@id='products_grid_before']" position="attributes">
-            <attribute name="t-if" add="not ((website and 'x_rbc_theme_active' in website and website.x_rbc_theme_active) or (website and 'x_tc_theme_active' in website and website.x_tc_theme_active) or (website and 'x_globe_theme_active' in website and website.x_globe_theme_active) or ((website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))))" separator="and"/>
+            <attribute name="t-if" add="not ((website and 'x_rbc_theme_active' in website and website.x_rbc_theme_active) or (website and 'x_tc_theme_active' in website and website.x_tc_theme_active) or (website and 'x_globe_theme_active' in website and website.x_globe_theme_active) or ((website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))))" separator="and"/>
         </xpath>
         <xpath expr="//aside[@id='products_grid_before']" position="before">
             <t t-if="website and 'x_rbc_theme_active' in website and website.x_rbc_theme_active"><t t-call="rbc_industrial_theme.rbc_filter_aside"/></t>
             <t t-elif="website and 'x_tc_theme_active' in website and website.x_tc_theme_active"><t t-call="tooling_components_theme.tc_filter_aside"/></t>
             <t t-elif="website and 'x_globe_theme_active' in website and website.x_globe_theme_active"><t t-call="globe_electric_theme.gcat_filter_aside"/></t>
-            <t t-elif="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))"><t t-call="liber_holdings_theme.lcat_filter_aside"/></t>
+            <t t-elif="(website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active)))"><t t-call="liber_holdings_theme.lcat_filter_aside"/></t>
         </xpath>
     </template>
 </odoo>
