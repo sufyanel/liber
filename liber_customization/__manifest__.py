@@ -3,7 +3,7 @@
 {
     'name': 'Liber customization',
     'description': """Liber Customization""",
-    'version': '20.0.1.2.1',
+    'version': '20.0.1.2.2',
     'author': 'Adnan khan/Axiom World Team',
     'company': 'Axiom World Pvt. Ltd.',
     'maintainer': 'Axiom World Pvt. Ltd.',
