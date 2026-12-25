@@ -11,7 +11,7 @@ Everything is scoped to the Tooling Components website only.
     """,
     "category": "Website/Website",
     "license": "LGPL-3",
-    "version": "20.0.1.4.2",
+    "version": "20.0.1.4.3",
     "author": "Axiom World",
     "website": "https://www.tc-industrial.com",
     "depends": [
