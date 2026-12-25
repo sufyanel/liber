@@ -1096,7 +1096,7 @@ html[data-tc-theme="1"] #o_wblog_posts_loop_container .pagination, html[data-tc-
 
 /* ===== nothing wider than the screen: the page never scrolls sideways ===== */
 @media screen {
-    html[data-tc-theme="1"] #wrapwrap { overflow-x: hidden; }
+    html[data-tc-theme="1"] #wrapwrap { overflow-x: clip; } /* 20.0: the document scrolls, so 'hidden' would break the sticky header and filter panel */
     html[data-tc-theme="1"] #wrap, html[data-tc-theme="1"] main { max-width: 100%; }
 }
 /* blog articles: any content (fixed widths, wide tables, big pictures, long links) stays inside the article */
@@ -1355,3 +1355,24 @@ html[data-tc-theme="1"] #product_details div[name="product_price_container"] { f
 @media (min-width: 992px) {
   html[data-tc-theme="1"] .products_header .o_wsale_products_searchbar_form { display: inline !important; }
 }
+
+/* ===== 20.0 parity with the live 17.0 site (shop + product page) ===== */
+/* filter panel: 17 width (col-3) and sticky offset; 20 caps #products_grid_before at 15rem */
+html[data-tc-theme="1"] #products_grid_before.tc-filter-aside { flex: 0 0 25% !important; max-width: 25% !important; top: 86px; }
+/* product page: no compare button on the live site; wishlist as the 17 text link under Add to cart */
+html[data-tc-theme="1"] #product_option_block .o_add_compare_dyn { display: none !important; }
+html[data-tc-theme="1"] #o_wsale_cta_wrapper { flex-wrap: wrap; }
+html[data-tc-theme="1"] #product_option_block { flex: 0 0 100%; width: 100% !important; }
+html[data-tc-theme="1"] #product_option_block .o_add_wishlist_dyn { flex: 0 0 auto !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: #1A1A24 !important; padding: 6px 16px 6px 0 !important; }
+html[data-tc-theme="1"] #product_option_block .o_add_wishlist_dyn span { display: inline !important; }
+html[data-tc-theme="1"] #product_option_block .o_add_wishlist_dyn i { margin-right: .5rem !important; }
+/* breadcrumb "All Products / product" (no category trail), search box on the left above the image */
+html[data-tc-theme="1"] .o_wsale_breadcrumb .breadcrumb-item.d-lg-inline-block:not(:first-child):not(.active) { display: none !important; }
+html[data-tc-theme="1"] .o_wsale_breadcrumb .breadcrumb-item:first-child { text-transform: capitalize; }
+@media (min-width: 768px) {
+    html[data-tc-theme="1"] .oe_website_sale > .o_wsale_content_contained { flex-direction: row-reverse; flex-wrap: nowrap !important; }
+    html[data-tc-theme="1"] .oe_website_sale > .o_wsale_content_contained > .flex-grow-1 { flex: 0 0 50% !important; min-width: 0; padding-left: 15px; }
+    html[data-tc-theme="1"] .oe_website_sale > .o_wsale_content_contained > .o_wsale_product_top_bar_desktop { flex: 0 0 50%; padding-right: 15px; }
+    html[data-tc-theme="1"] .oe_website_sale > .o_wsale_content_contained > .o_wsale_product_top_bar_desktop > * { flex: 1 1 auto; max-width: none !important; }
+}
+@media (min-width: 992px) { html[data-tc-theme="1"] #product_details { padding-left: 15px !important; } }
