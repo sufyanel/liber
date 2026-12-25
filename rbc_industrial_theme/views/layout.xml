@@ -115,13 +115,9 @@
                                         <a href="/" role="menuitem" t-attf-class="nav-link #{'active' if rbc_path == '/' else ''}">Home</a>
                                     </li>
                                     <t t-foreach="website.menu_id.child_id" t-as="menu">
-                                        <!-- A menu with sub menus (or a mega menu) opens as a dropdown, like the standard Odoo header -->
-                                        <t t-if="menu.is_visible and (menu.is_mega_menu or menu.child_id.filtered(lambda m: m.is_visible))">
-                                            <t t-set="submenu" t-value="menu"/>
-                                            <t t-call="website.submenu" item_class.f="nav-item rbc-has-children" link_class.f="nav-link"/>
-                                        </t>
-                                        <li t-elif="menu.is_visible" class="nav-item" role="presentation">
-                                            <a t-att-href="menu._clean_url()" role="menuitem" t-att-target="'_blank' if menu.new_window else None" t-attf-class="nav-link #{'active' if (menu.url and '#' not in menu.url and menu.url != '/' and rbc_path.startswith(menu.url)) else ''}" t-out="menu.name"/>
+                                        <!-- As on 17.0: top-level items only (the live sites add their own dropdowns as page edits) -->
+                                        <li t-if="menu.is_visible" class="nav-item" role="presentation">
+                                            <a t-att-href="menu.url" role="menuitem" t-attf-class="nav-link #{'active' if (menu.url and '#' not in menu.url and menu.url != '/' and rbc_path.startswith(menu.url)) else ''}" t-out="menu.name"/>
                                         </li>
                                     </t>
                                 </ul>
