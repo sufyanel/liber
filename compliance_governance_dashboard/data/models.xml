@@ -1214,7 +1214,12 @@ for rec in self:
             quants = MS([('location_id.usage', '=', 'internal'), ('quantity', '>', 0)])
             issued = last_issue(quants.product_id)
             cutoff = now - datetime.timedelta(days=int(p or 180))
-            recs = quants.filtered(lambda q, issued=issued, cutoff=cutoff, idle_since=idle_since, now=now: (idle_since(q, issued) or now) < cutoff)
+            # idle = last issue and arrival both before the cutoff. One domain pass: passing the large
+            # `issued` dict into a per-record lambda makes Odoo 20's safe_eval re-check it on every call.
+            recent = [pid for pid, d in issued.items() if d and d >= cutoff]
+            recs = quants.filtered_domain([('product_id', 'not in', recent),
+                                           '|', ('in_date', '<', cutoff),
+                                           '&', ('in_date', '=', False), ('product_id', 'in', list(issued))])
             ids = recs.ids
             amount = sum(map(lambda q, cost=cost: q.quantity * cost(q.product_id, q.company_id), recs))
 
