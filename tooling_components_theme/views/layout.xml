@@ -17,6 +17,8 @@
                     <link rel="dns-prefetch" href="https://api.leadconnectorhq.com"/>
                 </t>
                 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"/>
+                <!-- Odoo 20: the site's custom rules set links in Poppins; Odoo 17 loaded that font, Odoo 20 does not -->
+                <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&amp;display=swap"/>
                 <t t-if="request and request.is_frontend_multilang and website.is_public_user() and len(website.language_ids) &gt; 1 and not website._is_canonical_url()">
                     <meta name="tc-hreflang" content="fallback: request URL did not match canonical URL"/>
                     <t t-set="tc_shorts" t-value="[l.code.split('_')[0] for l in website.language_ids]"/>
