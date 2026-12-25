@@ -136,7 +136,8 @@
                                             <a t-att-href="url_for(request.httprequest.path, lang_code=lg.url_code)" t-attf-class="js_change_lang tc-lang-link #{'active' if lg.code == request.env.lang else ''}" t-att-data-lang="lg.code" t-att-data-url_code="lg.url_code" t-att-title="lg.name" t-out="lg.iso_code[:2].upper()"/>
                                         </t>
                                     </li>
-                                                                        <li class="nav-item">
+                                                                        <!-- Odoo 20 cart service needs li.o_wsale_my_cart once the cart is not empty -->
+                                    <li class="nav-item o_wsale_my_cart">
                                         <a href="/shop/cart" class="nav-link tc-cart" title="Cart" aria-label="Cart">
                                             <i class="oi" data-icon="shopping_cart"/>
                                             <span class="tc-cart-qty my_cart_quantity" t-out="request.session.get('website_sale_cart_quantity') or 0"/>
