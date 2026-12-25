@@ -25,6 +25,10 @@ _logger = logging.getLogger(__name__)
 # 17.0 expression -> 20.0 equivalent (website_sale 20.0 templates use the right-hand side for the same check)
 RENAMES = [
     ("product._is_add_to_cart_possible()", "product._has_ecommerce_sellable_variants()"),
+    # product page: 17.0 product_details column class -> 20.0 class (a view rewriting the class keeps its additions)
+    ("col-lg-#{image_cols[1]} mt-md-4", "position-relative position-lg-sticky o_wsale_sticky_object col"),
+    # any other use of the 17.0 image_cols variable (not set by the 20.0 product page)
+    ("image_cols[", "website._get_product_page_proportions()["),
 ]
 
 
