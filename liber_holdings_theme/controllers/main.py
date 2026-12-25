@@ -26,9 +26,14 @@ def _liber_sibling_page():
     """A website that defines its own page for this URL keeps it: the Liber controller only answers where the
     site has no page of its own. On 17.0 the theme was an imported module (no Python), so every site already
     got its own page there (e.g. the Liber Holdings brand tiles on /brands); this keeps Odoo 20 the same."""
+    # A 301/302 redirect set up for this URL on this website wins, as on 17.0 where Odoo applied it before any
+    # theme page existed (RBC Industrial sends /quote to /contactus, Globe Electric /brands to /manufacturers).
+    rewrite = request.env["ir.http"]._serve_redirect()
+    if rewrite and rewrite.url_to and rewrite.redirect_type in ("301", "302"):
+        return request.redirect(rewrite.url_to, code=int(rewrite.redirect_type))
     page = request.env["website.page"].sudo().search(
         [("url", "=", request.httprequest.path), ("website_id", "=", request.env.website.id)], limit=1)
-    return request.env["ir.http"]._serve_page() if page else False
+    return (request.env["ir.http"]._serve_page() or False) if page else False
 
 
 def _liber_safe_render(template, values, label):
