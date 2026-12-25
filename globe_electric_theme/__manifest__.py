@@ -1,6 +1,6 @@
 {
     "name": "Globe Electric Supply Theme",
-    "version": "20.0.1.3.2",
+    "version": "20.0.1.3.3",
     "summary": "Website theme for Globe Electric Supply Co Inc: critical-infrastructure supply for rail, traffic and aviation",
     "description": """
 Globe Electric Supply Co Inc website, built the way RBC Industrial and Tooling
