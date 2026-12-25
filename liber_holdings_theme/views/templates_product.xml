@@ -111,11 +111,11 @@
 
 
     <!-- Short description (sales description) under the product title, as on Odoo 17's product page; Odoo 20 no
-         longer prints it. RBC Industrial and Tooling Components print it in their own title block. -->
+         longer prints it. Every website, RBC Industrial and Tooling Components included (their title block adds
+         the category chip and stock badge only; on 17 the short description came from website_sale). -->
     <template id="product_short_description" inherit_id="website_sale.product_title" name="Liber group: product short description" priority="64">
         <xpath expr="//div[@t-field='product.description_ecommerce']" position="before">
-            <p t-if="product.description_sale and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active))"
-               class="text-muted my-2" t-field="product.description_sale"/>
+            <p t-if="product.description_sale" class="text-muted my-2" t-field="product.description_sale"/>
         </xpath>
     </template>
 
