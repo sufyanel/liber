@@ -1990,3 +1990,6 @@ html[data-liber-theme]:not([data-globe-theme]) #product_details div[name="produc
 @media (min-width: 1200px) {
   html[data-liber-theme]:not([data-globe-theme]) #product_details div[name="product_price_container"] { font-size: 1.75rem; }
 }
+
+/* 20.0 alignment: Odoo 20 caps the shop search at a fixed width; on 17 it filled the row up to "Sort By". */
+html[data-liber-theme] .o_wsale_products_header_search_form_container { max-width: none !important; }
