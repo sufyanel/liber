@@ -60,7 +60,17 @@
                             <div class="globe-menu-wrap" id="globe_menu">
                                 <ul class="globe-menu">
                                     <t t-foreach="website.menu_id.child_id" t-as="submenu">
-                                        <li t-if="submenu.is_visible"><a t-att-href="submenu.url" t-att-target="'_blank' if submenu.new_window else None"><span t-field="submenu.name"/></a></li>
+                                        <!-- A menu with sub menus opens as a dropdown -->
+                                        <li t-if="submenu.is_visible and submenu.child_id.filtered(lambda m: m.is_visible)" class="dropdown globe-has-sub">
+                                            <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false"><span t-field="submenu.name"/></a>
+                                            <ul class="dropdown-menu" role="menu">
+                                                <li t-if="submenu.url and submenu.url != '#'"><a class="dropdown-item" t-att-href="submenu._clean_url()" t-out="submenu.name"/></li>
+                                                <t t-foreach="submenu.child_id.filtered(lambda m: m.is_visible)" t-as="child">
+                                                    <li><a class="dropdown-item" t-att-href="child._clean_url()" t-att-target="'_blank' if child.new_window else None" t-out="child.name"/></li>
+                                                </t>
+                                            </ul>
+                                        </li>
+                                        <li t-elif="submenu.is_visible"><a t-att-href="submenu._clean_url()" t-att-target="'_blank' if submenu.new_window else None"><span t-field="submenu.name"/></a></li>
                                     </t>
                                 </ul>
                             </div>

@@ -2,7 +2,7 @@ import logging
 
 from psycopg2.extras import Json
 
-from odoo import api, fields, models, tools
+from odoo import api, fields, models
 from odoo.tools import SQL
 from odoo.tools.translate import ParsedTranslation
 

@@ -9,10 +9,8 @@
         <field name="model_id" ref="website.model_website"/>
         <field name="state">code</field>
         <field name="code"><![CDATA[
-flags = [f for f in ('x_rbc_theme_active', 'x_tc_theme_active', 'x_tooling_theme_active',
-                     'x_tooling_components_theme_active', 'x_globe_theme_active') if f in env['website']._fields]
 for website in env['website'].sudo().search([]):
-    if any(website[f] for f in flags):
+    if not website.is_liber_site:
         continue
     classes = (website.shop_opt_products_design_classes or '').split()
     wanted = [c for c in classes if c != 'o_wsale_products_opt_has_cta']
@@ -95,7 +93,7 @@ for website in env['website'].sudo().search([]):
                     </t>
                 </div>
                 <div class="o_liber_card_actions mt-1" style="position: relative; z-index: 3;">
-                    <a t-att-href="('/request-quote' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active))) else '/quote') + '?product_id=%s' % product.id"
+                    <a t-att-href="website._liber_quote_url() + '?product_id=%s' % product.id"
                        class="btn btn-primary btn-sm w-100 fw-bold text-uppercase">
                         Request Quote
                     </a>
@@ -135,7 +133,7 @@ for website in env['website'].sudo().search([]):
                          t-att-aria-current="category and c.id == category.id and 'page' or None">
                         <span t-if="c.image_128"
                               class="o_liber_cat_chip_media"
-                              t-attf-style="background-image:url('data:image/png;base64,#{c.image_128}')"
+                              t-attf-style="background-image:url('#{website.image_url(c, 'image_128')}')"
                               t-att-aria-label="c.name"/>
                         <span t-else="" class="o_liber_cat_chip_media o_liber_cat_chip_placeholder"
                               t-out="(c.name or '?')[:1]"/>

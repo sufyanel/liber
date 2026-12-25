@@ -156,7 +156,7 @@
     </template>
     <template id="staff_own_invoices" inherit_id="account.portal_my_invoices" name="Liber portal: staff see own invoices" priority="20">
         <xpath expr="//t[@t-if='not invoices']" position="before">
-            <t t-if="not request.env.user.share" t-set="invoices" t-value="invoices.filtered(lambda d: d.partner_id in (request.env.user.partner_id | request.env.user.partner_id.child_ids))"/>
+            <t t-if="not request.env.user.share" t-set="invoices" t-value="[d for d in invoices if d['invoice'].partner_id in (request.env.user.partner_id | request.env.user.partner_id.child_ids)]"/>
         </xpath>
     </template>
 </odoo>

@@ -19,7 +19,7 @@
 #
 #############################################################################
 
-from odoo import fields, models, api, _
+from odoo import models
 
 
 class PurchaseOrderConfirm(models.Model):

@@ -1289,7 +1289,10 @@ html[data-liber-theme] .s_blog_posts.s_blog_post_card .card-body {
   padding: 1.1rem 1.15rem 0.9rem;
 }
 
-html[data-liber-theme] .s_blog_posts.s_blog_post_card .card-body h4 {
+/* Odoo 20 prints the card title as a one-line h5 (17: h4 that wraps) */
+html[data-liber-theme] .s_blog_posts.s_blog_post_card .card-body h4,
+html[data-liber-theme] .s_blog_posts.s_blog_post_card .card-body h5 {
+  white-space: normal;
   font-family: var(--liber-font-display);
   font-size: 1.25rem;
   font-weight: 700;
@@ -1302,7 +1305,8 @@ html[data-liber-theme] .s_blog_posts.s_blog_post_card .card-body a {
   text-decoration: none;
 }
 
-html[data-liber-theme] .s_blog_posts.s_blog_post_card .card-body a:hover h4 {
+html[data-liber-theme] .s_blog_posts.s_blog_post_card .card-body a:hover h4,
+html[data-liber-theme] .s_blog_posts.s_blog_post_card .card-body a:hover h5 {
   color: var(--liber-signal);
 }
 
@@ -3632,3 +3636,19 @@ html[data-liber-theme] #product_option_block:not(:has(> :not([style*="display: n
    it in a half-width block. It stays where no theme table is present
    (e.g. Globe). */
 html:has(.tc-spec-table, .rbc-spec-table, .lcat-spec-table) #product_full_spec { display: none !important; }
+
+/* Footer copyright line: Bootstrap's text-muted (dark grey, !important) made it
+   unreadable on the dark footer. Keep it light on every Liber page. */
+html[data-liber-theme] .o_liber_footer_bottom,
+html[data-liber-theme] .o_liber_footer_bottom.text-muted,
+html[data-liber-theme] .o_liber_footer_bottom span {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Home metrics on phones: two per row, so the right-hand tile of each row
+   needs no divider (it looked like the row ran off the screen). */
+@media (max-width: 767.98px) {
+  html[data-liber-theme] .o_liber_metrics_bar .row > .col-6:nth-child(2n) {
+    border-right: 0 !important;
+  }
+}

@@ -247,3 +247,53 @@ rendered Odoo 20 pages, then fixed:
   into a drop zone) and a lone compare button hidden again.
 - RBC/TC page headers lost side padding on phones; catalog card buttons
   clipped "Request Quote" on narrow cards.
+
+## Liber Holdings and Liber Industrial look as on Odoo 17 (liber_holdings_theme 20.0.2.4.0, 17 Dec 2026)
+
+| Where | What was wrong | Fix |
+|---|---|---|
+| Liber Holdings, Liber Industrial | The two sites edited their homepage, footer and header in the Website Builder on 17, so they run on their own page copies. On 17 the Liber homepage, footer, header button and header cart were never on those copies (checked in Odoo's upgrade output: no website copies of them). During the 20 module update Odoo attached them to every edited copy, so both sites switched to the red Liber design that was never live. | `ir.ui.view._create_all_specific_views` override keeps those five add-ons off the Liber websites' own copies on every update and every instance; the 20.0.2.4.0 migration removes the copies already made and turns the "Liber design" stylesheet switch off on the two sites (it never loaded on 17). Homepages, footers and header buttons now match www.liberholdings.com and www.liberindustrial.com. |
+| Liber Industrial footer | Products link typed as `/sh` (dead on 17 too). | Same migration points it to `/shop`. |
+| RBC Industrial, Tooling Components, Globe Electric | Compared with the live sites: same header, menus, homepage sections and footer. | No change needed. |
+
+### Liber homepages empty on the Odoo.sh test database (Dec 17)
+
+On liberholdings.odoo.com the Liber Holdings and Liber Industrial homepages (views 1805 and 4657) hold Odoo's empty
+default homepage, written by OdooBot on Dec 15 18:12 UTC and marked as not edited (`arch_updated` false), while the
+go-live backup and the 17 sites still have "We Make Stuff Spin" and "Facility Solutions to Improve Efficiency and
+Safety". The red Liber homepage hid this until 20.0.2.4.0 took it off. 20.0.2.4.1 ships both Odoo 17 homepages in
+`liber_holdings_theme/data/original_homepages/` and, on every module update, puts them back on a Liber website whose
+homepage body is empty, marked as edited so a later website or theme update keeps them. A homepage with any content
+is left alone. Tested: emptied both locally, update restored both, a second update changed nothing.
+
+## Full comparison with the Odoo 17 production database (22-23 Dec 2026)
+
+Method: the 11 Dec production 17 export restored under Odoo 17 (with the Kea, Loftspace and Cobalt themes from Odoo's
+design-themes repository, which the earlier local checks lacked), next to a fresh copy of Odoo's upgraded database
+updated with this repository. Every page of the six websites (166 URLs, English and Spanish) captured on both at 1440
+and 390 px and compared; every website view, record rule, automation and option compared between the two databases;
+every module's Python read and linted.
+
+| # | Where | What was wrong on 20 | Fix |
+|---|---|---|---|
+| 1 | Liber Holdings, Liber Industrial | 20.0.2.4.0 switched the Liber stylesheets and scripts off on the two sites ("never loaded on 17"). On the 17 production database they loaded on every website through asset records 349-351 left by an earlier import (`o_liber_footer`, Liber red in the 17 bundle). Uppercase menu, red buttons, catalog styling were lost. | liber_holdings_theme 20.0.2.5.0 switches the design back on; 20.0.2.4.0 no longer switches it off. |
+| 2 | All websites with pages edited in the Website Builder | At the end of every module update Odoo 20 attaches each add-on of the updated modules to every edited page copy. On 17 the themes never went through that step. The Liber footer, homepage, header button and cart went onto the edited pages of RBC, TC, Globe and Roger Brown (Roger Brown's "Schedule Call" became "Request a Quote"), the RBC and TC product pages onto Roger Brown's. | `ir_ui_view._create_all_specific_views`: the copies this step creates are removed again when they are Liber design add-ons, or a sibling theme's add-ons on another company's site. Copies made by editing a page are untouched. Existing ones removed by the 20.0.2.4.0 / 20.0.2.5.0 migrations. Replaces the Liber-only removal of 20.0.2.4.0. |
+| 3 | Liber Holdings `/website/search` | Prices shown. On 17 two database views (`liber_catalog_no_prices.search_results`, `.autocomplete`) hid them; Odoo 20 removed their anchors. | `product.template._search_render_results_prices` returns no price on Liber Holdings; the two dead views are removed. |
+| 4 | Shop on every website | Odoo 17's grid/list switch and remembered layout are gone in 20. RBC and TC opened in the list layout (part-number table) on 17, the card grid on 20; their tables only showed with the 17 class `o_wsale_layout_list`. | liber_holdings_theme `templates_shop_layout.xml` + `shop_layout.js`: the switch next to Sort by, the 17 session key and route `/shop/save_shop_layout_mode`, the 17 class on `#products_grid`. RBC/TC 20.0.1.4.0 set their default to Odoo 20's list layout. `shop_layout.css`: the product column shrinks next to the filter panel (17: col-lg-9). |
+| 5 | Product pages, all websites | Search box (17 "Search Box") off: Odoo 20 has it as "Searchbar On Product Page", left off by the upgrade. | Switched on by 20.0.2.5.0. |
+| 6 | Product pages, all websites | Share buttons (17 "Share Buttons") gone: no such option in Odoo 20. | `liber_holdings_theme.product_share_buttons`, same snippet and settings as 17. |
+| 7 | Product pages of Liber, Liber Industrial, Globe, Roger Brown | The short (sales) description under the title is not printed by Odoo 20. | `liber_holdings_theme.product_short_description` (RBC/TC print it in their own block). |
+| 8 | Tooling Components product pages | Terms / 30-day guarantee / shipping lines missing: the upgrade moved them into the new product-details area only for websites whose (unused) copy of the option was on. | TC 20.0.1.4.0 gives the site the same text and translations as the others. |
+| 9 | Globe product pages | Title at 20 px instead of 32 px: Odoo 20 gives it the class `h3`, which the theme sizes for section headings. | Globe CSS: `#product_details h1.h3 { font-size: 2rem }`. |
+| 10 | Liber News page | Blog cards without date and blog, titles cut to one line: Odoo 20's card shows them only when the section carries `data-custom-template-data`. | 20.0.2.5.0 adds the setting (date and blog on, as the 17 card); Liber CSS lets the title wrap. |
+| 11 | Code | Unused since before 17.0.2: menu, page and contact rebuild helpers, cart/quote helpers, category SEO seeding (`product_public_category.py`), login helpers; two website flags (`x_tooling_*`) that never existed; repeated Liber site checks; unused imports. | Removed; templates use `website.is_liber_site`. No behaviour change. |
+
+Checked and left as is (not regressions): empty shop categories are hidden by Odoo 20 (RBC/TC Fluid Power, Mold
+Components, Press Die Components have no products for those sites); Odoo 20's blog card puts the author under the text;
+the blog options the upgrade switched off would show a sidebar 17 never showed; the PO Chatter automation stays
+archived (no action); Globe's three Knowledge Base notes are unpublished in the 11 Dec export but published in the
+older upgraded copy (data); the header sub menus that open since 9ca89b8 were dead links on 17.
+
+Tests: 53 module tests pass on a real-data copy (2 new in liber_holdings_theme: search prices, add-on copies); flows
+as before (failures only where a company has no BoM or employee, and the two known data items: Roger Brown's archived
+.3 Accounts Payable, the employee contact under Roger Brown Co).

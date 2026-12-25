@@ -222,10 +222,10 @@
                                 Contact our corporate sales engineers for product crosses, specialized engineering specifications, or volume blanket purchase agreements.
                             </p>
                             <div class="d-flex flex-wrap justify-content-center gap-3">
-                                <a t-att-href="'/request-quote' if (website and not (('x_rbc_theme_active' in website and website.x_rbc_theme_active) or ('x_tc_theme_active' in website and website.x_tc_theme_active) or ('x_tooling_theme_active' in website and website.x_tooling_theme_active) or ('x_globe_theme_active' in website and website.x_globe_theme_active))) else '/quote'" class="btn btn-primary btn-lg px-4 py-2 text-uppercase fw-bold">
+                                <a t-att-href="website._liber_quote_url()" class="btn btn-primary btn-lg px-4 py-2 text-uppercase fw-bold">
                                     Request a Quote <i class="oi ms-1" data-icon="arrow_forward"/>
                                 </a>
-                                <a href="/contactus" class="btn btn-outline-dark btn-lg px-4 py-2 text-uppercase fw-bold">
+                                <a t-att-href="website._liber_contact_url()" class="btn btn-outline-dark btn-lg px-4 py-2 text-uppercase fw-bold">
                                     Contact Corporate Office
                                 </a>
                             </div>

@@ -1,6 +1,4 @@
 # -*- coding: utf-8 -*-
-from urllib.parse import quote
-
 import logging
 import traceback
 
@@ -16,8 +14,6 @@ from odoo.addons.website_sale.controllers.cart import Cart
 LIBER_SIBLING_FLAGS = (
     "x_rbc_theme_active",
     "x_tc_theme_active",
-    "x_tooling_theme_active",
-    "x_tooling_components_theme_active",
     "x_globe_theme_active",
 )
 
@@ -76,15 +72,6 @@ def _liber_is_holding_website(website):
 def _liber_is_holding_site():
     """Check if the current website is Liber Holdings (view-only corporate site, no catalog)."""
     return _liber_is_holding_website(request.env.website)
-
-
-def _liber_login_required():
-    """On Liber Holdings, anonymous checkout is disabled entirely to avoid search engine cannibalization with RBC Industrial."""
-    return _liber_is_holding_site() and request.env.user._is_public()
-
-
-def _liber_login_redirect():
-    return request.redirect("/web/login?redirect=%s" % quote(request.httprequest.full_path, safe=""))
 
 
 def _liber_catalog_target(product=None, category=None):
@@ -157,6 +144,12 @@ class LiberWebsiteSale(WebsiteSale):
         if own:
             return own
         return request.render("liber_holdings_theme.brands_page", {})
+
+    @http.route("/shop/save_shop_layout_mode", type="jsonrpc", auth="public", website=True)
+    def liber_save_shop_layout_mode(self, layout_mode):
+        """Grid / list choice of the shop switch (17 route of the same name, dropped by Odoo 20)."""
+        if layout_mode in ("grid", "list"):
+            request.session["website_sale_shop_layout_mode"] = layout_mode
 
     # Odoo 20: checkout is ``shop_checkout`` (was ``checkout``); payment keeps its name.
     @http.route()

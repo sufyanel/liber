@@ -1,4 +1,3 @@
-import base64
 import io
 import logging
 from collections import defaultdict
@@ -260,7 +259,6 @@ class ThresholdReportWizard(models.TransientModel):
         date_from, date_to = self._get_date_range()
         opening_date = date_from - relativedelta(days=1)
         account_ids = mapping.line_ids.account_id.ids
-        MoveLine = self.env['account.move.line'].sudo()
 
         opening_by_account = self._balance_by_account([
             ('account_id', 'in', account_ids),

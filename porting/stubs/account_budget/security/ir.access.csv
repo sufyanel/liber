@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation
+access_budget_analytic,budget.analytic,budget.analytic,base.group_user,crud
+access_budget_line,budget.line,budget.line,base.group_user,crud
