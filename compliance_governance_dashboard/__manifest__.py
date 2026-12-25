@@ -1,6 +1,6 @@
 {
     "name": "Compliance & Governance Dashboard",
-    "version": "20.0.5.8.0",
+    "version": "20.0.5.8.1",
     "category": "Productivity",
     "summary": "Continuous controls monitoring with risk-weighted scores and drill-down",
     "author": "Axiom World",
