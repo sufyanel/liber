@@ -1,6 +1,6 @@
 {
     "name": "Liber Site Patches (Hermes)",
-    "version": "20.0.1.0.1",
+    "version": "20.0.1.0.2",
     "category": "Website/Website",
     "summary": "Tooling Components About and Solutions pages: credentials heading, Industries We Serve and "
                "product line cards (native, bilingual EN / es_MX).",
