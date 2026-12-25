@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_qbo_report" model="ir.actions.report">
+        <field name="name">QuickBooks report</field>
+        <field name="model">qbo.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">prisma_quickbooks_connector.report_qbo_report</field>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_qbo_report">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3>QuickBooks: <t t-out="doc.connection_id.qbo_company_name or doc.connection_id.name"/></h3>
+                        <p class="text-muted small">
+                            <t t-if="doc.date_from and doc.report not in ('tieout', 'AgedReceivables', 'AgedPayables')"><span t-field="doc.date_from"/> to </t>
+                            <span t-field="doc.date_to"/>, <span t-field="doc.accounting_method"/>
+                        </p>
+                        <t t-out="doc.result_html"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_qbo_sync_summary" model="ir.actions.report">
+        <field name="name">QuickBooks sync summary</field>
+        <field name="model">qbo.connection</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">prisma_quickbooks_connector.report_qbo_sync_summary</field>
+        <field name="binding_model_id" ref="model_qbo_connection"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_qbo_sync_summary">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3>QuickBooks sync summary: <t t-out="doc.name"/></h3>
+                        <table class="table table-sm mt-3">
+                            <tr><td>QuickBooks company</td><td><t t-out="doc.qbo_company_name or '-'"/></td></tr>
+                            <tr><td>Status</td><td><span t-field="doc.state"/> (<t t-out="doc.token_status"/>)</td></tr>
+                            <tr><td>Linked records</td><td><t t-out="doc.binding_count"/></td></tr>
+                            <tr><td>Jobs waiting</td><td><t t-out="doc.job_pending_count"/></td></tr>
+                            <tr><td>Jobs needing attention</td><td><t t-out="doc.job_attention_count"/></td></tr>
+                            <tr><td>Accounts and taxes not mapped</td><td><t t-out="doc.unmapped_count"/></td></tr>
+                            <tr><td>Open balances that differ</td><td><t t-out="doc.mismatch_count"/></td></tr>
+                            <tr><td>Read calls this month</td><td><t t-out="doc.read_calls_month"/></td></tr>
+                        </table>
+                        <t t-set="jobs" t-value="doc.env['qbo.job'].search([('connection_id', '=', doc.id), ('state', '=', 'attention')], limit=50)"/>
+                        <t t-if="jobs">
+                            <h5 class="mt-4">Needing attention</h5>
+                            <table class="table table-sm">
+                                <thead><tr><th>Job</th><th>Problem</th><th>Message</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="jobs" t-as="job">
+                                        <td t-out="job.display_label"/>
+                                        <td><span t-field="job.error_kind"/></td>
+                                        <td t-out="job.message"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

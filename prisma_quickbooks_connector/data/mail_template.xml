@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_template_daily_summary" model="mail.template">
+        <field name="name">QuickBooks: daily summary</field>
+        <field name="model_id" ref="model_qbo_connection"/>
+        <field name="subject">QuickBooks sync of {{ object.name }}</field>
+        <field name="email_to">{{ object.responsible_user_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello <t t-out="object.responsible_user_id.name or ''"/>,</p>
+    <p>Here is what happened with <strong t-out="object.qbo_company_name or object.name"/> in the last day.</p>
+    <table style="border-collapse: collapse;">
+        <tr><td style="padding: 4px 12px 4px 0;">Sent to QuickBooks</td><td><strong t-out="ctx.get('qbo_stats', {}).get('sent', 0)"/></td></tr>
+        <tr><td style="padding: 4px 12px 4px 0;">Read from QuickBooks</td><td><strong t-out="ctx.get('qbo_stats', {}).get('read', 0)"/></td></tr>
+        <tr><td style="padding: 4px 12px 4px 0;">Needing attention</td><td><strong t-out="ctx.get('qbo_stats', {}).get('attention', 0)"/></td></tr>
+    </table>
+    <p>Open QuickBooks, Queue, Needs attention for the details.</p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_pay_link" model="mail.template">
+        <field name="name">QuickBooks: invoice with the payment link</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="subject">Invoice {{ object.name }} from {{ object.company_id.name }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="email_from">{{ (object.invoice_user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>Here is invoice <strong t-out="object.name or ''"/> for <strong t-out="format_amount(object.amount_residual, object.currency_id)"/>, due <t t-out="format_date(object.invoice_date_due) or ''"/>.</p>
+    <p style="margin: 16px 0;">
+        <a t-att-href="object.qbo_pay_link" style="background-color: #2ca01c; padding: 10px 18px; color: #ffffff; text-decoration: none; border-radius: 4px;">View and pay online</a>
+    </p>
+    <p>You can pay by card or bank transfer on that page.</p>
+    <p>Thank you,<br/><t t-out="object.company_id.name or ''"/></p>
+</div>
+        </field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>

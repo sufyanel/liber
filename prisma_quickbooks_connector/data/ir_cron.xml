@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cron_process_jobs" model="ir.cron">
+        <field name="name">QuickBooks: work through the queue</field>
+        <field name="model_id" ref="model_qbo_job"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_process()</field>
+        <field name="interval_number">2</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="cron_send_documents" model="ir.cron">
+        <field name="name">QuickBooks: look for documents not sent yet</field>
+        <field name="model_id" ref="model_qbo_export"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_send()</field>
+        <field name="interval_number">30</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="cron_pull_changes" model="ir.cron">
+        <field name="name">QuickBooks: check for changes</field>
+        <field name="model_id" ref="model_qbo_cdc"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_pull()</field>
+        <field name="interval_number">15</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="cron_reference" model="ir.cron">
+        <field name="name">QuickBooks: read accounts, taxes and lists</field>
+        <field name="model_id" ref="model_qbo_connection"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_reference()</field>
+        <field name="interval_number">12</field>
+        <field name="interval_type">hours</field>
+    </record>
+    <record id="cron_balances" model="ir.cron">
+        <field name="name">QuickBooks: compare open balances</field>
+        <field name="model_id" ref="model_qbo_mismatch"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_check()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="cron_entry_summaries" model="ir.cron">
+        <field name="name">QuickBooks: send journal summaries</field>
+        <field name="model_id" ref="model_qbo_entry_summary"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_build()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="cron_keep_alive" model="ir.cron">
+        <field name="name">QuickBooks: keep the connection alive</field>
+        <field name="model_id" ref="model_qbo_connection"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_keep_alive()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="cron_daily_summary" model="ir.cron">
+        <field name="name">QuickBooks: daily summary mail</field>
+        <field name="model_id" ref="model_qbo_daily_summary"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_send()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="cron_cleanup" model="ir.cron">
+        <field name="name">QuickBooks: clean finished jobs and old logs</field>
+        <field name="model_id" ref="model_qbo_job"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_cleanup()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- accounts -->
+    <record id="view_qbo_account_map_list" model="ir.ui.view">
+        <field name="name">qbo.account.map.list</field>
+        <field name="model">qbo.account.map</field>
+        <field name="arch" type="xml">
+            <list string="QuickBooks accounts" editable="bottom" create="0" decoration-muted="not active_in_qbo" decoration-warning="active_in_qbo and not is_mapped">
+                <header>
+                    <button name="action_auto_map" type="object" string="Auto map"/>
+                    <button name="action_create_odoo" type="object" string="Create in Odoo"/>
+                </header>
+                <field name="connection_id" column_invisible="1"/>
+                <field name="company_id" column_invisible="1"/>
+                <field name="number" readonly="1"/>
+                <field name="name" readonly="1"/>
+                <field name="account_type" readonly="1"/>
+                <field name="sub_type" readonly="1" optional="hide"/>
+                <field name="currency_code" readonly="1" optional="hide"/>
+                <field name="balance" readonly="1" optional="show"/>
+                <field name="account_id" options="{'no_create': True}"/>
+                <field name="extra_account_ids" widget="many2many_tags" options="{'no_create': True}" optional="show"/>
+                <field name="active_in_qbo" readonly="1" optional="hide"/>
+                <field name="is_mapped" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_qbo_account_map_search" model="ir.ui.view">
+        <field name="name">qbo.account.map.search</field>
+        <field name="model">qbo.account.map</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="number"/>
+                <field name="account_id"/>
+                <field name="connection_id"/>
+                <filter name="not_mapped" string="Not mapped" domain="[('is_mapped', '=', False), ('active_in_qbo', '=', True)]"/>
+                <filter name="active" string="Active in QuickBooks" domain="[('active_in_qbo', '=', True)]"/>
+                <group>
+                    <filter name="group_type" string="QuickBooks type" context="{'group_by': 'account_type'}"/>
+                    <filter name="group_class" string="Class" context="{'group_by': 'classification'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_qbo_account_map" model="ir.actions.act_window">
+        <field name="name">Accounts</field>
+        <field name="res_model">qbo.account.map</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html"><p>Accounts appear here when the QuickBooks company is connected or its lists are read.</p></field>
+    </record>
+
+    <!-- tax codes -->
+    <record id="view_qbo_tax_map_list" model="ir.ui.view">
+        <field name="name">qbo.tax.map.list</field>
+        <field name="model">qbo.tax.map</field>
+        <field name="arch" type="xml">
+            <list string="QuickBooks tax codes" editable="bottom" create="0" decoration-muted="not active_in_qbo" decoration-warning="active_in_qbo and not is_mapped">
+                <header>
+                    <button name="action_auto_map" type="object" string="Auto map"/>
+                    <button name="action_create_odoo" type="object" string="Create Odoo taxes"/>
+                </header>
+                <field name="connection_id" column_invisible="1"/>
+                <field name="company_id" column_invisible="1"/>
+                <field name="name" readonly="1"/>
+                <field name="rates_label" readonly="1"/>
+                <field name="sale_tax_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                <field name="purchase_tax_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                <field name="no_tax"/>
+                <field name="active_in_qbo" readonly="1" optional="hide"/>
+                <field name="is_mapped" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_qbo_tax_map_search" model="ir.ui.view">
+        <field name="name">qbo.tax.map.search</field>
+        <field name="model">qbo.tax.map</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="connection_id"/>
+                <filter name="not_mapped" string="Not mapped" domain="[('is_mapped', '=', False), ('active_in_qbo', '=', True)]"/>
+                <filter name="active" string="Active in QuickBooks" domain="[('active_in_qbo', '=', True)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qbo_tax_map" model="ir.actions.act_window">
+        <field name="name">Tax codes</field>
+        <field name="res_model">qbo.tax.map</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_active': 1}</field>
+    </record>
+
+    <!-- terms -->
+    <record id="view_qbo_term_map_list" model="ir.ui.view">
+        <field name="name">qbo.term.map.list</field>
+        <field name="model">qbo.term.map</field>
+        <field name="arch" type="xml">
+            <list string="QuickBooks terms" editable="bottom" create="0" decoration-muted="not active_in_qbo">
+                <field name="connection_id" column_invisible="1"/>
+                <field name="name" readonly="1"/>
+                <field name="due_days" readonly="1"/>
+                <field name="discount_percent" readonly="1" optional="show"/>
+                <field name="discount_days" readonly="1" optional="hide"/>
+                <field name="payment_term_id"/>
+                <field name="active_in_qbo" readonly="1" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_qbo_term_map" model="ir.actions.act_window">
+        <field name="name">Terms</field>
+        <field name="res_model">qbo.term.map</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- payment methods -->
+    <record id="view_qbo_paymethod_map_list" model="ir.ui.view">
+        <field name="name">qbo.paymethod.map.list</field>
+        <field name="model">qbo.paymethod.map</field>
+        <field name="arch" type="xml">
+            <list string="QuickBooks payment methods" editable="bottom" create="0" decoration-muted="not active_in_qbo">
+                <field name="connection_id" column_invisible="1"/>
+                <field name="company_id" column_invisible="1"/>
+                <field name="name" readonly="1"/>
+                <field name="method_type" readonly="1"/>
+                <field name="journal_id" options="{'no_create': True}"/>
+                <field name="active_in_qbo" readonly="1" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_qbo_paymethod_map" model="ir.actions.act_window">
+        <field name="name">Payment methods</field>
+        <field name="res_model">qbo.paymethod.map</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- classes and locations -->
+    <record id="view_qbo_dimension_map_list" model="ir.ui.view">
+        <field name="name">qbo.dimension.map.list</field>
+        <field name="model">qbo.dimension.map</field>
+        <field name="arch" type="xml">
+            <list string="QuickBooks classes and locations" editable="bottom" create="0" decoration-muted="not active_in_qbo">
+                <field name="connection_id" column_invisible="1"/>
+                <field name="kind" readonly="1"/>
+                <field name="full_name" readonly="1"/>
+                <field name="analytic_account_id"/>
+                <field name="active_in_qbo" readonly="1" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_qbo_dimension_map_search" model="ir.ui.view">
+        <field name="name">qbo.dimension.map.search</field>
+        <field name="model">qbo.dimension.map</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="connection_id"/>
+                <filter name="classes" string="Classes" domain="[('kind', '=', 'class')]"/>
+                <filter name="locations" string="Locations" domain="[('kind', '=', 'location')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qbo_dimension_map" model="ir.actions.act_window">
+        <field name="name">Classes and locations</field>
+        <field name="res_model">qbo.dimension.map</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html"><p>Choose the analytic plans sent as class and location on the QuickBooks company, then read the lists again.</p></field>
+    </record>
+
+    <!-- extra fields -->
+    <record id="view_qbo_field_map_list" model="ir.ui.view">
+        <field name="name">qbo.field.map.list</field>
+        <field name="model">qbo.field.map</field>
+        <field name="arch" type="xml">
+            <list string="Extra fields" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="connection_id"/>
+                <field name="object"/>
+                <field name="odoo_model" column_invisible="1"/>
+                <field name="field_id" options="{'no_create': True}"/>
+                <field name="qbo_path" placeholder="Notes, WebAddr.URI or CustomField:1"/>
+                <field name="direction"/>
+                <field name="only_when_empty"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_qbo_field_map_search" model="ir.ui.view">
+        <field name="name">qbo.field.map.search</field>
+        <field name="model">qbo.field.map</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="connection_id"/>
+                <field name="field_id"/>
+                <field name="qbo_path"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qbo_field_map" model="ir.actions.act_window">
+        <field name="name">Extra fields</field>
+        <field name="res_model">qbo.field.map</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Copy more fields</p>
+            <p>Any Odoo field of contacts, products, invoices or bills can fill a QuickBooks field or custom field, and the other way round.</p>
+        </field>
+    </record>
+</odoo>

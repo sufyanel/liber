@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- jobs -->
+    <record id="view_qbo_job_list" model="ir.ui.view">
+        <field name="name">qbo.job.list</field>
+        <field name="model">qbo.job</field>
+        <field name="arch" type="xml">
+            <list string="Queue" create="0" decoration-danger="state == 'attention'" decoration-muted="state in ('done', 'cancel')" decoration-info="state == 'running'">
+                <header>
+                    <button name="action_retry" type="object" string="Retry"/>
+                    <button name="action_ignore_with_reason" type="object" string="Ignore..."/>
+                </header>
+                <field name="create_date" string="Queued"/>
+                <field name="connection_id" optional="hide"/>
+                <field name="display_label" string="Job"/>
+                <field name="direction" optional="show"/>
+                <field name="topic" optional="show"/>
+                <field name="state" widget="badge" decoration-danger="state == 'attention'" decoration-success="state == 'done'" decoration-info="state == 'running'"/>
+                <field name="error_kind" optional="show"/>
+                <field name="attempts" optional="hide"/>
+                <field name="next_try" optional="hide"/>
+                <field name="note" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_qbo_job_form" model="ir.ui.view">
+        <field name="name">qbo.job.form</field>
+        <field name="model">qbo.job</field>
+        <field name="arch" type="xml">
+            <form string="Job" create="0">
+                <header>
+                    <button name="action_retry" type="object" string="Retry" class="btn-primary" invisible="state not in ('attention', 'pending', 'cancel')"/>
+                    <button name="action_keep_odoo" type="object" string="Keep Odoo" invisible="error_kind != 'conflict'"/>
+                    <button name="action_keep_qbo" type="object" string="Keep QuickBooks" invisible="error_kind != 'conflict'"/>
+                    <button name="action_mark_done" type="object" string="Mark done" invisible="state == 'done'"/>
+                    <button name="action_ignore_with_reason" type="object" string="Ignore..." invisible="state in ('done', 'cancel')"/>
+                    <button name="action_open_record" type="object" string="Open record" invisible="not res_id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="display_label"/></h1></div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'attention'">
+                        <strong><field name="error_kind" readonly="1"/></strong>
+                        <div><field name="message" readonly="1"/></div>
+                        <div class="mt8"><field name="fix_hint" readonly="1"/></div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="connection_id"/>
+                            <field name="kind"/>
+                            <field name="direction"/>
+                            <field name="topic"/>
+                            <field name="reference"/>
+                            <field name="res_model" invisible="not res_model"/>
+                            <field name="res_id" invisible="not res_id"/>
+                        </group>
+                        <group>
+                            <field name="qbo_type" invisible="not qbo_type"/>
+                            <field name="qbo_id" invisible="not qbo_id"/>
+                            <field name="operation" invisible="not operation"/>
+                            <field name="attempts"/>
+                            <field name="transient_count"/>
+                            <field name="next_try"/>
+                            <field name="done_at"/>
+                            <field name="error_code" invisible="not error_code"/>
+                            <field name="intuit_tid" invisible="not intuit_tid"/>
+                        </group>
+                    </group>
+                    <group string="Result" invisible="not note"><field name="note" nolabel="1" colspan="2"/></group>
+                    <group string="Why it was ignored" invisible="not ignore_reason"><field name="ignore_reason" nolabel="1" colspan="2"/></group>
+                    <group string="Data" groups="base.group_no_one"><field name="payload" nolabel="1" colspan="2"/></group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_qbo_job_search" model="ir.ui.view">
+        <field name="name">qbo.job.search</field>
+        <field name="model">qbo.job</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="reference"/>
+                <field name="qbo_id"/>
+                <field name="connection_id"/>
+                <filter name="attention" string="Needs attention" domain="[('state', '=', 'attention')]"/>
+                <filter name="pending" string="Waiting" domain="[('state', 'in', ('pending', 'running'))]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="out" string="To QuickBooks" domain="[('direction', '=', 'out')]"/>
+                <filter name="in" string="From QuickBooks" domain="[('direction', '=', 'in')]"/>
+                <separator/>
+                <filter name="today" string="Today" domain="[('create_date', '>=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_kind" string="Type" context="{'group_by': 'kind'}"/>
+                    <filter name="group_problem" string="Problem" context="{'group_by': 'error_kind'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_qbo_job_graph" model="ir.ui.view">
+        <field name="name">qbo.job.graph</field>
+        <field name="model">qbo.job</field>
+        <field name="arch" type="xml">
+            <graph string="Jobs" type="bar" stacked="1">
+                <field name="create_date" interval="day"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_qbo_job_pivot" model="ir.ui.view">
+        <field name="name">qbo.job.pivot</field>
+        <field name="model">qbo.job</field>
+        <field name="arch" type="xml">
+            <pivot string="Jobs">
+                <field name="kind" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_qbo_job" model="ir.actions.act_window">
+        <field name="name">Queue</field>
+        <field name="res_model">qbo.job</field>
+        <field name="view_mode">list,form,graph,pivot</field>
+        <field name="context">{'search_default_attention': 1}</field>
+        <field name="help" type="html"><p>Everything sent to or read from QuickBooks passes through here. Jobs that need a person show the reason and the fix.</p></field>
+    </record>
+    <record id="action_qbo_job_stats" model="ir.actions.act_window">
+        <field name="name">Sync activity</field>
+        <field name="res_model">qbo.job</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="context">{'search_default_group_kind': 1}</field>
+    </record>
+
+    <!-- links -->
+    <record id="view_qbo_binding_list" model="ir.ui.view">
+        <field name="name">qbo.binding.list</field>
+        <field name="model">qbo.binding</field>
+        <field name="arch" type="xml">
+            <list string="Linked records" create="0" decoration-muted="voided">
+                <field name="connection_id" optional="hide"/>
+                <field name="res_model"/>
+                <field name="record_name"/>
+                <field name="qbo_type"/>
+                <field name="qbo_id"/>
+                <field name="qbo_name"/>
+                <field name="origin"/>
+                <field name="qbo_total" optional="hide"/>
+                <field name="qbo_balance" optional="hide"/>
+                <field name="last_sync"/>
+                <field name="voided" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_qbo_binding_form" model="ir.ui.view">
+        <field name="name">qbo.binding.form</field>
+        <field name="model">qbo.binding</field>
+        <field name="arch" type="xml">
+            <form string="Link">
+                <header>
+                    <button name="action_open_record" type="object" string="Open Odoo record"/>
+                    <button name="action_read_again" type="object" string="Read from QuickBooks again"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="connection_id"/>
+                            <field name="res_model"/>
+                            <field name="res_id"/>
+                            <field name="record_name"/>
+                            <field name="origin"/>
+                        </group>
+                        <group>
+                            <field name="qbo_type"/>
+                            <field name="qbo_id"/>
+                            <field name="qbo_name"/>
+                            <field name="sync_token"/>
+                            <field name="qbo_updated"/>
+                            <field name="last_sync"/>
+                            <field name="qbo_total"/>
+                            <field name="qbo_balance"/>
+                            <field name="pay_link" widget="url"/>
+                            <field name="voided"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_qbo_binding_search" model="ir.ui.view">
+        <field name="name">qbo.binding.search</field>
+        <field name="model">qbo.binding</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="qbo_name"/>
+                <field name="qbo_id"/>
+                <field name="connection_id"/>
+                <filter name="from_odoo" string="Made in Odoo" domain="[('origin', '=', 'odoo')]"/>
+                <filter name="from_qbo" string="Made in QuickBooks" domain="[('origin', '=', 'qbo')]"/>
+                <filter name="voided" string="Voided in QuickBooks" domain="[('voided', '=', True)]"/>
+                <group>
+                    <filter name="group_type" string="QuickBooks type" context="{'group_by': 'qbo_type'}"/>
+                    <filter name="group_model" string="Odoo model" context="{'group_by': 'res_model'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'create_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_qbo_binding_pivot" model="ir.ui.view">
+        <field name="name">qbo.binding.pivot</field>
+        <field name="model">qbo.binding</field>
+        <field name="arch" type="xml">
+            <pivot string="Linked records">
+                <field name="qbo_type" type="row"/>
+                <field name="create_date" interval="month" type="col"/>
+                <field name="qbo_total" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_qbo_binding" model="ir.actions.act_window">
+        <field name="name">Linked records</field>
+        <field name="res_model">qbo.binding</field>
+        <field name="view_mode">list,form,pivot</field>
+    </record>
+
+    <!-- call log -->
+    <record id="view_qbo_api_log_list" model="ir.ui.view">
+        <field name="name">qbo.api.log.list</field>
+        <field name="model">qbo.api.log</field>
+        <field name="arch" type="xml">
+            <list string="Call log" create="0" decoration-danger="status_code &gt;= 400">
+                <field name="create_date"/>
+                <field name="connection_id" optional="hide"/>
+                <field name="method"/>
+                <field name="path"/>
+                <field name="status_code"/>
+                <field name="duration_ms"/>
+                <field name="is_read" optional="show"/>
+                <field name="error" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_qbo_api_log_form" model="ir.ui.view">
+        <field name="name">qbo.api.log.form</field>
+        <field name="model">qbo.api.log</field>
+        <field name="arch" type="xml">
+            <form string="Call" create="0" edit="0">
+                <sheet>
+                    <group>
+                        <group><field name="connection_id"/><field name="method"/><field name="path"/><field name="create_date"/></group>
+                        <group><field name="status_code"/><field name="duration_ms"/><field name="is_read"/><field name="error"/></group>
+                    </group>
+                    <group string="Sent" invisible="not request_body"><field name="request_body" nolabel="1" colspan="2"/></group>
+                    <group string="Answer" invisible="not response_body"><field name="response_body" nolabel="1" colspan="2"/></group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_qbo_api_log_search" model="ir.ui.view">
+        <field name="name">qbo.api.log.search</field>
+        <field name="model">qbo.api.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="path"/>
+                <field name="connection_id"/>
+                <filter name="errors" string="Errors" domain="[('status_code', '&gt;=', 400)]"/>
+                <filter name="reads" string="Read calls" domain="[('is_read', '=', True)]"/>
+                <filter name="month" string="This month" domain="[('create_date', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
+                <group>
+                    <filter name="group_day" string="Day" context="{'group_by': 'create_date:day'}"/>
+                    <filter name="group_method" string="Method" context="{'group_by': 'method'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_qbo_api_log_graph" model="ir.ui.view">
+        <field name="name">qbo.api.log.graph</field>
+        <field name="model">qbo.api.log</field>
+        <field name="arch" type="xml">
+            <graph string="Calls" type="line">
+                <field name="create_date" interval="day"/>
+                <field name="is_read"/>
+            </graph>
+        </field>
+    </record>
+    <record id="action_qbo_api_log" model="ir.actions.act_window">
+        <field name="name">Call log</field>
+        <field name="res_model">qbo.api.log</field>
+        <field name="view_mode">list,form,graph</field>
+    </record>
+
+    <!-- balance differences -->
+    <record id="view_qbo_mismatch_list" model="ir.ui.view">
+        <field name="name">qbo.mismatch.list</field>
+        <field name="model">qbo.mismatch</field>
+        <field name="arch" type="xml">
+            <list string="Balances that differ" create="0" decoration-muted="state == 'closed'">
+                <header>
+                    <button name="action_read_again" type="object" string="Read again"/>
+                    <button name="action_close" type="object" string="Mark solved"/>
+                </header>
+                <field name="checked_at"/>
+                <field name="connection_id" optional="hide"/>
+                <field name="move_id"/>
+                <field name="partner_id"/>
+                <field name="qbo_type"/>
+                <field name="odoo_balance" sum="Total"/>
+                <field name="qbo_balance" sum="Total"/>
+                <field name="difference" sum="Total"/>
+                <field name="reason"/>
+                <field name="state" widget="badge" decoration-warning="state == 'open'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_qbo_mismatch_search" model="ir.ui.view">
+        <field name="name">qbo.mismatch.search</field>
+        <field name="model">qbo.mismatch</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="move_id"/>
+                <field name="partner_id"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <group><filter name="group_reason" string="Reason" context="{'group_by': 'reason'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_qbo_mismatch" model="ir.actions.act_window">
+        <field name="name">Balances that differ</field>
+        <field name="res_model">qbo.mismatch</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html"><p>Every night linked invoices and bills are compared with QuickBooks. A payment made on one side only shows here.</p></field>
+    </record>
+
+    <!-- journal summaries -->
+    <record id="view_qbo_entry_summary_list" model="ir.ui.view">
+        <field name="name">qbo.entry.summary.list</field>
+        <field name="model">qbo.entry.summary</field>
+        <field name="arch" type="xml">
+            <list string="Journal summaries" create="0">
+                <field name="name"/>
+                <field name="connection_id" optional="hide"/>
+                <field name="journal_id"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="move_count"/>
+                <field name="qbo_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'sent'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_qbo_entry_summary_form" model="ir.ui.view">
+        <field name="name">qbo.entry.summary.form</field>
+        <field name="model">qbo.entry.summary</field>
+        <field name="arch" type="xml">
+            <form string="Journal summary" create="0">
+                <sheet>
+                    <group>
+                        <group><field name="name"/><field name="connection_id"/><field name="journal_id"/></group>
+                        <group><field name="date_from"/><field name="date_to"/><field name="state"/><field name="qbo_id"/></group>
+                    </group>
+                    <field name="move_ids"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_qbo_entry_summary" model="ir.actions.act_window">
+        <field name="name">Journal summaries</field>
+        <field name="res_model">qbo.entry.summary</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

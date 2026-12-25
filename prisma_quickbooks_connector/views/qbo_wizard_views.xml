@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_qbo_setup_wizard_form" model="ir.ui.view">
+        <field name="name">qbo.setup.wizard.form</field>
+        <field name="model">qbo.setup.wizard</field>
+        <field name="arch" type="xml">
+            <form string="QuickBooks setup">
+                <field name="connection_id" invisible="1"/>
+                <field name="all_done" invisible="1"/>
+                <p class="text-muted">Each step shows what is left. You can close this window and come back with Finish setup.</p>
+                <field name="status_html" nolabel="1"/>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button name="action_connect" type="object" string="Connect" class="btn-secondary"/>
+                    <button name="action_read_lists" type="object" string="Read lists" class="btn-secondary"/>
+                    <button name="action_auto_map" type="object" string="Auto map" class="btn-secondary"/>
+                    <button name="action_open_accounts" type="object" string="Accounts" class="btn-link"/>
+                    <button name="action_open_taxes" type="object" string="Tax codes" class="btn-link"/>
+                </div>
+                <footer>
+                    <button name="action_finish" type="object" string="I checked the choices, finish" class="btn-primary"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_qbo_import_wizard_form" model="ir.ui.view">
+        <field name="name">qbo.import.wizard.form</field>
+        <field name="model">qbo.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Read from QuickBooks">
+                <group>
+                    <group>
+                        <field name="connection_id" options="{'no_create': True}"/>
+                        <field name="scope" widget="radio"/>
+                        <field name="date_from" invisible="scope != 'dates'"/>
+                        <field name="date_to" invisible="scope != 'dates'"/>
+                        <field name="run_now"/>
+                    </group>
+                    <group string="Lists">
+                        <field name="imp_customers"/>
+                        <field name="imp_vendors"/>
+                        <field name="imp_items"/>
+                    </group>
+                </group>
+                <group>
+                    <group string="Sales">
+                        <field name="imp_invoices"/>
+                        <field name="imp_credit_memos"/>
+                        <field name="imp_payments"/>
+                        <field name="imp_sales_receipts"/>
+                    </group>
+                    <group string="Purchases and other">
+                        <field name="imp_bills"/>
+                        <field name="imp_vendor_credits"/>
+                        <field name="imp_bill_payments"/>
+                        <field name="imp_entries"/>
+                        <field name="imp_expenses"/>
+                    </group>
+                </group>
+                <field name="result" nolabel="1" invisible="not result" class="text-success"/>
+                <footer>
+                    <button name="action_import" type="object" string="Read" class="btn-primary"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_qbo_import_wizard" model="ir.actions.act_window">
+        <field name="name">Read from QuickBooks</field>
+        <field name="res_model">qbo.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_qbo_send_wizard_form" model="ir.ui.view">
+        <field name="name">qbo.send.wizard.form</field>
+        <field name="model">qbo.send.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Send existing documents">
+                <group>
+                    <group>
+                        <field name="connection_id" options="{'no_create': True}"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="resend"/>
+                    </group>
+                    <group>
+                        <field name="send_invoices"/>
+                        <field name="send_bills"/>
+                        <field name="send_payments"/>
+                        <field name="send_entries"/>
+                    </group>
+                </group>
+                <field name="result" nolabel="1" invisible="not result" class="text-success"/>
+                <footer>
+                    <button name="action_send" type="object" string="Send" class="btn-primary"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_qbo_send_wizard" model="ir.actions.act_window">
+        <field name="name">Send existing documents</field>
+        <field name="res_model">qbo.send.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_qbo_mapping_file_form" model="ir.ui.view">
+        <field name="name">qbo.mapping.file.form</field>
+        <field name="model">qbo.mapping.file</field>
+        <field name="arch" type="xml">
+            <form string="Mapping file">
+                <p class="text-muted">Download the list, fill the Odoo column in a spreadsheet, save it as CSV and load it back.</p>
+                <group>
+                    <field name="connection_id" options="{'no_create': True}"/>
+                    <field name="what" widget="radio"/>
+                    <field name="data" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                </group>
+                <field name="result" nolabel="1" invisible="not result" class="text-success"/>
+                <footer>
+                    <button name="action_download" type="object" string="Download" class="btn-secondary"/>
+                    <button name="action_load" type="object" string="Load the filled file" class="btn-primary"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_qbo_mapping_file" model="ir.actions.act_window">
+        <field name="name">Mapping file</field>
+        <field name="res_model">qbo.mapping.file</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_qbo_report_wizard_form" model="ir.ui.view">
+        <field name="name">qbo.report.wizard.form</field>
+        <field name="model">qbo.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="QuickBooks report">
+                <group>
+                    <group>
+                        <field name="connection_id" options="{'no_create': True}"/>
+                        <field name="report"/>
+                        <field name="only_differences" invisible="report != 'tieout'"/>
+                    </group>
+                    <group>
+                        <field name="date_from" invisible="report in ('tieout', 'AgedReceivables', 'AgedPayables')"/>
+                        <field name="date_to"/>
+                        <field name="accounting_method" invisible="report in ('AgedReceivables', 'AgedPayables')"/>
+                        <field name="columns_by" invisible="report not in ('ProfitAndLoss', 'BalanceSheet', 'CashFlow')"/>
+                    </group>
+                </group>
+                <field name="result_html" nolabel="1" invisible="not result_html"/>
+                <footer>
+                    <button name="action_run" type="object" string="Show" class="btn-primary"/>
+                    <button name="action_print" type="object" string="Print" class="btn-secondary" invisible="not result_html"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_qbo_report_wizard" model="ir.actions.act_window">
+        <field name="name">QuickBooks reports</field>
+        <field name="res_model">qbo.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="action_qbo_tieout" model="ir.actions.act_window">
+        <field name="name">Trial balance check</field>
+        <field name="res_model">qbo.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_report': 'tieout'}</field>
+    </record>
+
+    <record id="view_qbo_cutover_wizard_form" model="ir.ui.view">
+        <field name="name">qbo.cutover.wizard.form</field>
+        <field name="model">qbo.cutover.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Opening balances from QuickBooks">
+                <p class="text-muted">For a move from QuickBooks to Odoo. The trial balance on the cut over date becomes one draft journal entry. Open invoices and bills are read one by one so they keep their numbers and due dates; their total lands on the clearing account, which then nets to zero.</p>
+                <group>
+                    <group>
+                        <field name="connection_id" options="{'no_create': True}"/>
+                        <field name="company_id" invisible="1"/>
+                        <field name="cutover_date"/>
+                        <field name="import_open_items"/>
+                    </group>
+                    <group>
+                        <field name="journal_id" options="{'no_create': True}"/>
+                        <field name="clearing_account_id" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <field name="result" nolabel="1" invisible="not result"/>
+                <footer>
+                    <button name="action_run" type="object" string="Make opening balances" class="btn-primary"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_qbo_cutover_wizard" model="ir.actions.act_window">
+        <field name="name">Opening balances from QuickBooks</field>
+        <field name="res_model">qbo.cutover.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

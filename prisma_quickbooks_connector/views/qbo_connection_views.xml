@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_qbo_connection_form" model="ir.ui.view">
+        <field name="name">qbo.connection.form</field>
+        <field name="model">qbo.connection</field>
+        <field name="arch" type="xml">
+            <form string="QuickBooks company">
+                <header>
+                    <button name="action_connect" type="object" string="Connect to QuickBooks" class="btn-primary" invisible="state == 'connected'"/>
+                    <button name="action_setup" type="object" string="Finish setup" class="btn-primary" invisible="setup_done or state != 'connected'"/>
+                    <button name="action_check_changes" type="object" string="Check for changes" invisible="state != 'connected'"/>
+                    <button name="action_refresh_lists" type="object" string="Read lists" invisible="state != 'connected'"/>
+                    <button name="action_check_balances" type="object" string="Compare balances" invisible="state != 'connected'"/>
+                    <button name="action_test" type="object" string="Test" invisible="state != 'connected'"/>
+                    <button name="action_disconnect" type="object" string="Disconnect" invisible="state != 'connected'" confirm="Disconnect this QuickBooks company? Links and history stay; you can connect again later."/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,connected"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not sending_paused">
+                    <strong>Automatic sending is paused</strong>: too many documents need attention (see Pause sending on People and alerts). Fix or ignore them in the Queue and it starts again by itself. Buttons still work.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_jobs" type="object" class="oe_stat_button" icon="fa-exclamation-triangle">
+                            <field name="job_attention_count" widget="statinfo" string="Need attention"/>
+                        </button>
+                        <button name="action_open_jobs" type="object" class="oe_stat_button" icon="fa-hourglass-half">
+                            <field name="job_pending_count" widget="statinfo" string="Waiting"/>
+                        </button>
+                        <button name="action_open_bindings" type="object" class="oe_stat_button" icon="fa-link">
+                            <field name="binding_count" widget="statinfo" string="Linked"/>
+                        </button>
+                        <button name="action_open_account_map" type="object" class="oe_stat_button" icon="fa-sitemap">
+                            <field name="unmapped_count" widget="statinfo" string="Not mapped"/>
+                        </button>
+                        <button name="action_open_mismatches" type="object" class="oe_stat_button" icon="fa-balance-scale">
+                            <field name="mismatch_count" widget="statinfo" string="Balances differ"/>
+                        </button>
+                        <button name="action_open_logs" type="object" class="oe_stat_button" icon="fa-tachometer">
+                            <field name="read_calls_month" widget="statinfo" string="Reads this month"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Sandbox" bg_color="text-bg-warning" invisible="environment != 'sandbox'"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Name of this QuickBooks company in Odoo"/></h1>
+                    </div>
+                    <group>
+                        <group string="Connection">
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'connected'"/>
+                            <field name="environment" widget="radio" readonly="state == 'connected'"/>
+                            <field name="token_status"/>
+                            <field name="realm_id" invisible="not realm_id"/>
+                            <field name="connected_at" invisible="not connected_at"/>
+                            <field name="refresh_expires_at" invisible="not refresh_expires_at"/>
+                            <field name="setup_done" invisible="1"/>
+                        </group>
+                        <group string="QuickBooks company" invisible="not realm_id">
+                            <field name="qbo_company_name"/>
+                            <field name="qbo_legal_name"/>
+                            <field name="qbo_country"/>
+                            <field name="home_currency_id"/>
+                            <field name="books_closed_until"/>
+                            <field name="last_reference_sync"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Sync" name="page_sync">
+                            <group>
+                                <group>
+                                    <field name="sync_active" string="Sync on"/>
+                                    <field name="sync_from" string="Documents dated from"/>
+                                    <field name="export_trigger" string="Send documents"/>
+                                </group>
+                                <group>
+                                    <field name="use_webhooks" string="Use webhooks"/>
+                                    <field name="conflict_policy" string="When both sides changed"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="What goes where" name="page_directions">
+                            <group>
+                                <group>
+                                    <field name="dir_customers" string="Customers"/>
+                                    <field name="dir_vendors" string="Vendors"/>
+                                    <field name="dir_products" string="Products and services"/>
+                                    <field name="dir_invoices" string="Invoices and credit notes"/>
+                                    <field name="dir_bills" string="Vendor bills and refunds"/>
+                                    <field name="dir_payments" string="Customer payments"/>
+                                    <field name="dir_bill_payments" string="Vendor payments"/>
+                                </group>
+                                <group>
+                                    <field name="dir_entries" string="Journal entries"/>
+                                    <field name="dir_sales_receipts" string="Sales receipts and refunds"/>
+                                    <field name="dir_expenses" string="Expenses, checks, deposits, transfers"/>
+                                    <field name="dir_estimates" string="Quotations as estimates"/>
+                                    <field name="dir_purchase_orders" string="Purchase orders"/>
+                                    <field name="dir_stock" string="Stock adjustments"/>
+                                    <field name="dir_attachments" string="Attach the PDF"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Contacts" name="page_contacts">
+                            <group>
+                                <group>
+                                    <field name="partner_match" string="Find contacts by"/>
+                                    <field name="name_format" string="Name in QuickBooks"/>
+                                    <field name="customer_suffix" string="Suffix when a customer name is taken"/>
+                                    <field name="vendor_suffix" string="Suffix when a vendor name is taken"/>
+                                    <field name="currency_customers" string="Foreign currency contacts"/>
+                                </group>
+                                <group>
+                                    <field name="send_tax_id" string="Tax ID"/>
+                                    <field name="sub_customers" string="Sub customers and projects"/>
+                                    <field name="import_create_partners" string="Create contacts that are missing"/>
+                                    <field name="partner_category_id" string="Tag for contacts from QuickBooks"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Products" name="page_products">
+                            <group>
+                                <group>
+                                    <field name="item_mode" string="Items in QuickBooks"/>
+                                    <field name="single_item_name" string="Item used for every line" invisible="item_mode != 'single'"/>
+                                    <field name="item_name_format" string="Item name" invisible="item_mode != 'product'"/>
+                                    <field name="storable_as" string="Stored products become" invisible="item_mode != 'product'"/>
+                                    <field name="item_category_mode" string="QuickBooks categories" invisible="item_mode != 'product'"/>
+                                    <field name="product_match" string="Find products by"/>
+                                </group>
+                                <group>
+                                    <field name="export_sale_price" string="Send the sales price"/>
+                                    <field name="export_cost" string="Send the cost"/>
+                                    <field name="import_create_products" string="Create products that are missing"/>
+                                    <field name="product_category_id" string="Category for products from QuickBooks"/>
+                                    <field name="inventory_asset_account_id" string="Inventory asset account" options="{'no_create': True}"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Invoices and bills" name="page_documents">
+                            <group>
+                                <group>
+                                    <field name="doc_number_mode" string="Document number"/>
+                                    <field name="doc_number_prefix" string="Number prefix" invisible="doc_number_mode != 'prefix'"/>
+                                    <field name="duplicate_number" string="Number already used"/>
+                                    <field name="tax_mode" string="Tax handling"/>
+                                    <field name="send_tax_amount" string="Keep the Odoo tax amount"/>
+                                    <field name="us_bill_tax" string="US tax on vendor bills"/>
+                                    <field name="discount_mode" string="Discounts"/>
+                                    <field name="total_tolerance" string="Allowed difference in totals"/>
+                                    <field name="closed_books" string="Books closed for that date"/>
+                                    <field name="cancel_policy" string="Cancelled in Odoo"/>
+                                    <field name="qbo_void_policy" string="Voided or deleted in QuickBooks"/>
+                                    <field name="sale_journal_ids" string="Sales journals sent" widget="many2many_tags"/>
+                                    <field name="purchase_journal_ids" string="Purchase journals sent" widget="many2many_tags"/>
+                                </group>
+                                <group>
+                                    <field name="send_email" string="Email the invoice from QuickBooks"/>
+                                    <field name="fetch_pay_link" string="Keep the QuickBooks payment link"/>
+                                    <field name="online_card" string="Customers can pay by card online"/>
+                                    <field name="online_bank" string="Customers can pay by bank transfer online"/>
+                                    <field name="lookup_existing" string="Look for the document in QuickBooks first"/>
+                                    <field name="class_plan_id" string="Analytic plan sent as class"/>
+                                    <field name="location_source" string="Location comes from"/>
+                                    <field name="location_plan_id" string="Analytic plan sent as location" invisible="location_source == 'warehouse'"/>
+                                    <field name="us_bill_tax_account_id" string="Account for US bill tax" invisible="us_bill_tax != 'line'" options="{'no_create': True}"/>
+                                    <field name="discount_account_id" string="Discount account" invisible="discount_mode != 'line'" options="{'no_create': True}"/>
+                                    <field name="default_class_id" string="Class when none is set" options="{'no_create': True}"/>
+                                    <field name="default_location_id" string="Location when none is set" options="{'no_create': True}"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Payments" name="page_payments">
+                            <group>
+                                <group>
+                                    <field name="bill_payment_type" string="Vendor payments are"/>
+                                    <field name="apply_credits" string="Send credit notes applied to invoices"/>
+                                    <field name="payment_journal_id" string="Journal for payments from QuickBooks"/>
+                                    <field name="writeoff_max" string="Write off differences up to"/>
+                                </group>
+                                <group>
+                                    <field name="writeoff_account_id" string="Write-off account" invisible="not writeoff_max"/>
+                                    <field name="qbo_payment_policy" string="Payment voided in QuickBooks"/>
+                                    <field name="payment_account_id" string="Deposit to when the journal is not mapped" options="{'no_create': True}"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Journal entries" name="page_entries">
+                            <group>
+                                <group>
+                                    <field name="entry_journal_ids" string="Journals sent" widget="many2many_tags"/>
+                                </group>
+                                <group>
+                                    <field name="entry_mode" string="Sent as"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="From QuickBooks" name="page_incoming">
+                            <group>
+                                <group>
+                                    <field name="import_state" string="Documents from QuickBooks are"/>
+                                    <field name="import_from" string="Read documents dated from"/>
+                                    <field name="sale_journal_id" string="Journal for invoices"/>
+                                    <field name="purchase_journal_id" string="Journal for bills"/>
+                                    <field name="misc_journal_id" string="Journal for entries"/>
+                                </group>
+                                <group>
+                                    <field name="import_create_accounts" string="Create accounts that are missing"/>
+                                    <field name="import_create_taxes" string="Create taxes that are missing"/>
+                                    <field name="import_create_terms" string="Create payment terms that are missing"/>
+                                    <field name="import_create_analytic" string="Create analytic accounts for classes and locations"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Stock" name="page_stock">
+                            <group>
+                                <group>
+                                    <field name="stock_location_ids" string="Stock counted from" invisible="dir_stock == 'off'" widget="many2many_tags"/>
+                                </group>
+                                <group>
+                                    <field name="stock_adjust_account_id" string="Inventory adjustment account" invisible="dir_stock == 'off'" options="{'no_create': True}"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="People and alerts" name="page_people">
+                            <group>
+                                <group>
+                                    <field name="responsible_user_id" string="Responsible"/>
+                                    <field name="notify_user_ids" string="Also tell" widget="many2many_tags"/>
+                                    <field name="notify_on_attention" string="To-do when something needs attention"/>
+                                    <field name="activity_type_id" string="Activity type" invisible="not notify_on_attention"/>
+                                    <field name="activity_deadline_days" string="Days to act" invisible="not notify_on_attention"/>
+                                    <field name="daily_summary" string="Daily summary by email"/>
+                                </group>
+                                <group>
+                                    <field name="alert_mode" string="Email at once"/>
+                                    <field name="alert_emails" string="Also email" invisible="alert_mode == 'none'"/>
+                                    <field name="pause_after" string="Pause sending when this many need attention"/>
+                                    <field name="totals_check_days" string="Check totals of documents sent in the last (days)"/>
+                                    <field name="log_api_calls" string="Keep the full calls"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Health" name="page_health" invisible="not id">
+                            <field name="health_html" nolabel="1"/>
+                        </page>
+                        <page string="Mapping" name="page_mapping">
+                            <p class="text-muted">How QuickBooks' lists match Odoo. Accounts, taxes and terms are mapped by number, name and rate when they are read; check what is left.</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button name="%(action_qbo_account_map)d" type="action" string="Accounts" class="btn-secondary" context="{'search_default_connection_id': id}"/>
+                                <button name="%(action_qbo_tax_map)d" type="action" string="Tax codes" class="btn-secondary" context="{'search_default_connection_id': id}"/>
+                                <button name="%(action_qbo_term_map)d" type="action" string="Terms" class="btn-secondary" context="{'search_default_connection_id': id}"/>
+                                <button name="%(action_qbo_paymethod_map)d" type="action" string="Payment methods" class="btn-secondary" context="{'search_default_connection_id': id}"/>
+                                <button name="%(action_qbo_dimension_map)d" type="action" string="Classes and locations" class="btn-secondary" context="{'search_default_connection_id': id}"/>
+                                <button name="%(action_qbo_field_map)d" type="action" string="Extra fields" class="btn-secondary" context="{'default_connection_id': id, 'search_default_connection_id': id}"/>
+                            </div>
+                        </page>
+                        <page string="QuickBooks features" name="page_features" invisible="not realm_id">
+                            <group>
+                                <group>
+                                    <field name="is_us"/>
+                                    <field name="sales_tax_on"/>
+                                    <field name="automated_sales_tax"/>
+                                    <field name="multicurrency"/>
+                                    <field name="inventory_on"/>
+                                </group>
+                                <group>
+                                    <field name="class_tracking"/>
+                                    <field name="location_tracking"/>
+                                    <field name="location_label"/>
+                                    <field name="custom_numbers"/>
+                                    <field name="fiscal_start_month"/>
+                                    <field name="cdc_cursor"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Own Intuit app" name="page_keys" groups="base.group_system">
+                            <p class="text-muted">Only when this QuickBooks company connects through another Intuit app than the one in Settings.</p>
+                            <group>
+                                <field name="client_id"/>
+                                <field name="client_secret" password="True"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_qbo_connection_list" model="ir.ui.view">
+        <field name="name">qbo.connection.list</field>
+        <field name="model">qbo.connection</field>
+        <field name="arch" type="xml">
+            <list string="QuickBooks companies">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="qbo_company_name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="environment"/>
+                <field name="state" widget="badge" decoration-success="state == 'connected'" decoration-danger="state in ('expired', 'disconnected')"/>
+                <field name="job_attention_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_qbo_connection_kanban" model="ir.ui.view">
+        <field name="name">qbo.connection.kanban</field>
+        <field name="model">qbo.connection</field>
+        <field name="arch" type="xml">
+            <kanban class="o_qbo_dashboard" create="1">
+                <field name="state"/>
+                <field name="environment"/>
+                <field name="feature_reports"/>
+                <field name="feature_technical"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <field name="name" class="fw-bold fs-4"/>
+                                <div class="text-muted"><field name="qbo_company_name"/></div>
+                            </div>
+                            <field name="state" widget="badge" decoration-success="state == 'connected'" decoration-danger="state in ('expired', 'disconnected')"/>
+                        </div>
+                        <div class="row mt-3 text-center">
+                            <div class="col"><a name="action_open_jobs" type="object"><div class="fs-3 text-danger"><field name="job_attention_count"/></div><div class="small">Need attention</div></a></div>
+                            <div class="col"><a name="action_open_jobs" type="object"><div class="fs-3"><field name="job_pending_count"/></div><div class="small">Waiting</div></a></div>
+                            <div class="col" invisible="not feature_technical"><a name="action_open_bindings" type="object"><div class="fs-3 text-success"><field name="binding_count"/></div><div class="small">Linked records</div></a></div>
+                        </div>
+                        <div class="row mt-2 text-center">
+                            <div class="col"><a name="action_open_account_map" type="object"><div class="fs-5"><field name="unmapped_count"/></div><div class="small">Not mapped</div></a></div>
+                            <div class="col" invisible="not feature_reports"><a name="action_open_mismatches" type="object"><div class="fs-5"><field name="mismatch_count"/></div><div class="small">Balances differ</div></a></div>
+                            <div class="col" invisible="not feature_technical"><a name="action_open_logs" type="object"><div class="fs-5"><field name="read_calls_month"/></div><div class="small">Reads this month</div></a></div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2 flex-wrap">
+                            <button name="action_connect" type="object" class="btn btn-primary btn-sm" invisible="state == 'connected'">Connect</button>
+                            <button name="action_check_changes" type="object" class="btn btn-secondary btn-sm" invisible="state != 'connected'">Check for changes</button>
+                            <span class="small text-muted ms-auto"><field name="token_status"/></span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_qbo_connection_search" model="ir.ui.view">
+        <field name="name">qbo.connection.search</field>
+        <field name="model">qbo.connection</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="qbo_company_name"/>
+                <filter name="connected" string="Connected" domain="[('state', '=', 'connected')]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_qbo_connection" model="ir.actions.act_window">
+        <field name="name">QuickBooks companies</field>
+        <field name="res_model">qbo.connection</field>
+        <field name="path">quickbooks-companies</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a QuickBooks company</p>
+            <p>Fill in the Intuit app keys in Settings, add a QuickBooks company here and press Connect. You sign in with Intuit, pick the company and come back connected.</p>
+        </field>
+    </record>
+</odoo>
