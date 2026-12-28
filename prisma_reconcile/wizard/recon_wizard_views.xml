@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_recon_run_wizard_form" model="ir.ui.view">
+        <field name="name">recon.run.wizard.form</field>
+        <field name="model">recon.run.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="comparison_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    <field name="period_preset"/>
+                    <field name="date_from" readonly="period_preset != 'custom'"/>
+                    <field name="date_to" readonly="period_preset != 'custom'"/>
+                    <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company"/>
+                    <field name="background"/>
+                </group>
+                <footer>
+                    <button name="action_run" type="object" string="Run" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_recon_run_wizard" model="ir.actions.act_window">
+        <field name="name">Run reconciliations</field>
+        <field name="res_model">recon.run.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_recon_recipe_wizard_form" model="ir.ui.view">
+        <field name="name">recon.recipe.wizard.form</field>
+        <field name="model">recon.recipe.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>Tick the comparisons to create. Only recipes whose apps are installed are listed. Each one is a normal
+                    comparison you can change afterwards.</p>
+                <group><field name="company_id" groups="base.group_multi_company"/></group>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="selected" widget="boolean_toggle"/>
+                        <field name="name"/>
+                        <field name="summary"/>
+                        <field name="exists"/>
+                        <field name="code" column_invisible="True"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create" type="object" string="Create" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_recon_recipe_wizard" model="ir.actions.act_window">
+        <field name="name">Recipes</field>
+        <field name="res_model">recon.recipe.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_recon_adjust_wizard_form" model="ir.ui.view">
+        <field name="name">recon.adjust.wizard.form</field>
+        <field name="model">recon.adjust.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>A draft journal entry is created with one pair of lines per difference. Check it before posting.</p>
+                <group>
+                    <group>
+                        <field name="journal_id"/>
+                        <field name="date"/>
+                        <field name="ref"/>
+                    </group>
+                    <group>
+                        <field name="account_id"/>
+                        <field name="counter_account_id"/>
+                        <field name="sign"/>
+                        <field name="use_partner"/>
+                        <field name="total" readonly="1"/>
+                    </group>
+                </group>
+                <field name="line_ids" readonly="1">
+                    <list>
+                        <field name="name"/>
+                        <field name="difference"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create" type="object" string="Create draft entry" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_recon_import_wizard_form" model="ir.ui.view">
+        <field name="name">recon.import.wizard.form</field>
+        <field name="model">recon.import.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>Import a comparison exported from this or another database.</p>
+                <group>
+                    <field name="file_data" filename="file_name"/>
+                    <field name="file_name" invisible="1"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_recon_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import a comparison</field>
+        <field name="res_model">recon.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_recon_line_wizard_form" model="ir.ui.view">
+        <field name="name">recon.line.wizard.form</field>
+        <field name="model">recon.line.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="reason_id" options="{'no_create': True}"/>
+                    <field name="resolution"/>
+                    <field name="assigned_user_id"/>
+                    <field name="note"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Apply" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_recon_file_wizard_form" model="ir.ui.view">
+        <field name="name">recon.file.wizard.form</field>
+        <field name="model">recon.file.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="content" nolabel="1"/>
+                <footer><button special="cancel" string="Close"/></footer>
+            </form>
+        </field>
+    </record>
+</odoo>

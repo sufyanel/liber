@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_recon_run" model="ir.actions.report">
+        <field name="name">Reconciliation working paper</field>
+        <field name="model">recon.run</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">prisma_reconcile.report_recon_run</field>
+        <field name="print_report_name">'Reconciliation %s' % object.name.replace('/', ' ')</field>
+        <field name="binding_model_id" ref="model_recon_run"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_recon_run">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="run">
+                <t t-call="web.external_layout">
+                    <t t-set="comparison" t-value="run.comparison_id"/>
+                    <t t-set="sources" t-value="comparison._column_sources()"/>
+                    <div class="page">
+                        <h3 t-out="comparison.name"/>
+                        <table class="table table-sm table-borderless mb-3" style="width: 100%">
+                            <tr>
+                                <td><strong>Run</strong><br/><span t-out="run.name"/></td>
+                                <td><strong>Period</strong><br/><span t-out="run.period_label"/></td>
+                                <td><strong>Companies</strong><br/><span t-out="', '.join(run.company_ids.mapped('name'))"/></td>
+                                <td><strong>Result</strong><br/><span t-field="run.result"/></td>
+                                <td><strong>Review</strong><br/><span t-field="run.review_state"/></td>
+                            </tr>
+                        </table>
+
+                        <h5>Totals</h5>
+                        <table class="table table-sm">
+                            <thead><tr><th>Measure</th><th>Source</th><th class="text-end">Total</th><th class="text-end">Difference vs A</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="run.summary_ids" t-as="s">
+                                    <td t-out="s.measure_id.name"/>
+                                    <td><t t-out="s.letter"/> <t t-out="s.source_id.name"/></td>
+                                    <td class="text-end" t-out="'{:,.2f}'.format(s.total)"/>
+                                    <td class="text-end" t-out="'{:,.2f}'.format(s.difference)"/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <p>
+                            Lines: <t t-out="run.line_count"/> ·
+                            agree: <t t-out="run.matched_count"/> ·
+                            different: <t t-out="run.different_count"/> ·
+                            only in A: <t t-out="run.only_base_count"/> ·
+                            missing in A: <t t-out="run.only_other_count"/> ·
+                            <strong>unexplained difference: <t t-out="'{:,.2f}'.format(run.unexplained_difference)"/></strong>
+                        </p>
+
+                        <h5>Differences</h5>
+                        <t t-set="diff_lines" t-value="run.line_ids.filtered(lambda l: l.status != 'matched')"/>
+                        <p t-if="not diff_lines">No differences.</p>
+                        <table class="table table-sm" t-if="diff_lines" style="font-size: 9pt">
+                            <thead>
+                                <tr><th>Key</th><th>Status</th><th class="text-end">A</th><th class="text-end">B</th>
+                                    <th class="text-end">Difference</th><th>Reason</th><th>Resolution</th><th>Note</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="diff_lines[:500]" t-as="l">
+                                    <td t-out="l.name"/>
+                                    <td><span t-field="l.status"/></td>
+                                    <td class="text-end" t-out="'{:,.2f}'.format(l.base_value)"/>
+                                    <td class="text-end" t-out="'{:,.2f}'.format(l.other_value)"/>
+                                    <td class="text-end" t-out="'{:,.2f}'.format(l.difference)"/>
+                                    <td t-out="l.reason_id.name or ''"/>
+                                    <td><span t-field="l.resolution"/></td>
+                                    <td t-out="l.note or ''"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-if="len(diff_lines) &gt; 500" class="text-muted">Only the first 500 differences are printed. The Excel export has all lines.</p>
+
+                        <t t-if="run.finding_ids">
+                            <h5>Findings</h5>
+                            <table class="table table-sm" style="font-size: 9pt">
+                                <thead><tr><th>Line</th><th>Explainer</th><th class="text-end">Records</th><th class="text-end">Amount</th><th>Explains</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="run.finding_ids[:300]" t-as="f">
+                                        <td t-out="f.line_name or 'Whole run'"/>
+                                        <td t-out="f.explainer_id.name or ''"/>
+                                        <td class="text-end" t-out="f.count"/>
+                                        <td class="text-end" t-out="'{:,.2f}'.format(f.amount)"/>
+                                        <td t-out="'Yes' if f.explains else ''"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="run.note">
+                            <h5>Conclusion</h5>
+                            <div t-field="run.note"/>
+                        </t>
+
+                        <table class="table table-sm mt-4" style="width: 100%">
+                            <tr>
+                                <td style="width: 50%"><strong>Prepared by</strong><br/>
+                                    <span t-out="run.prepared_by.name or ''"/><br/><span t-field="run.prepared_on"/></td>
+                                <td><strong>Approved by</strong><br/>
+                                    <span t-out="run.approved_by.name or ('Automatically' if run.review_state == 'auto' else '')"/><br/>
+                                    <span t-field="run.approved_on"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
