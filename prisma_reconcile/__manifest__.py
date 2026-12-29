@@ -1,6 +1,6 @@
 {
     'name': 'Reconciliation Workbench',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.2.0',
     'category': 'Accounting/Accounting',
     'summary': 'Find out why two numbers do not agree: compare any balances, reports, models, files or other '
                'databases by key, period and tolerance, explain every difference and sign it off',
@@ -39,6 +39,7 @@ Compare any two or more sources and see, line by line, what agrees and what does
         'views/recon_run_views.xml',
         'wizard/recon_wizard_views.xml',
         'report/recon_report.xml',
+        'views/res_config_settings_views.xml',
         'views/recon_menus.xml',
     ],
     'assets': {

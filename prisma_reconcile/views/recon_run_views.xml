@@ -10,29 +10,24 @@
                   decoration-success="status != 'matched' and resolution in ('explained', 'accepted', 'fixed')">
                 <header>
                     <button name="action_set_resolution" type="object" string="Explain"/>
-                    <button name="action_adjust" type="object" string="Adjusting entry" groups="account.group_account_invoice"/>
+                    <button name="action_adjust" type="object" string="Create Adjustment" groups="account.group_account_invoice"/>
                 </header>
-                <field name="run_id" optional="hide" readonly="1"/>
-                <field name="comparison_id" optional="show" readonly="1"/>
+                <field name="comparison_id" string="Reconciliation" optional="show" readonly="1"/>
+                <field name="run_id" string="Result" optional="hide" readonly="1"/>
                 <field name="name" readonly="1"/>
-                <field name="status" widget="badge" readonly="1" decoration-success="status == 'matched'"
+                <field name="status" string="Match" widget="badge" readonly="1" decoration-success="status == 'matched'"
                        decoration-danger="status == 'different'" decoration-warning="status in ('only_base', 'only_other')"/>
                 <field name="base_value" readonly="1" sum="A"/>
                 <field name="other_value" readonly="1" sum="B"/>
-                <field name="difference" readonly="1" sum="Difference"/>
-                <field name="diff_pct" readonly="1" optional="hide"/>
-                <field name="count_label" readonly="1" optional="show"/>
-                <field name="rule_name" readonly="1" optional="hide"/>
-                <field name="finding_count" string="Findings" readonly="1" optional="show"/>
+                <field name="difference" string="Difference" readonly="1" sum="Difference"/>
                 <field name="reason_id" options="{'no_create': True}"/>
-                <field name="resolution"/>
-                <field name="assigned_user_id" widget="many2one_avatar_user" optional="show"/>
                 <field name="note" optional="show"/>
-                <field name="carried_forward" optional="hide" readonly="1"/>
-                <field name="adjustment_move_id" optional="hide" readonly="1"/>
-                <button name="action_open_base" type="object" icon="fa-search" title="Open the records of A"/>
-                <button name="action_open_other" type="object" icon="fa-search-plus" title="Open the records of B"/>
-                <button name="action_open_line" type="object" icon="fa-expand" title="Details"/>
+                <field name="resolution" string="Status" widget="badge" optional="show" invisible="status == 'matched'" decoration-danger="resolution == 'open'"
+                       decoration-warning="resolution == 'to_fix'" decoration-success="resolution in ('explained', 'accepted', 'fixed')"/>
+                <field name="assigned_user_id" widget="many2one_avatar_user" optional="hide"/>
+                <button name="action_open_base" type="object" string="A" icon="visibility" class="btn-link" title="Show the records behind side A" invisible="status == 'only_other'"/>
+                <button name="action_open_other" type="object" string="B" icon="visibility" class="btn-link" title="Show the records behind side B" invisible="status == 'only_base'"/>
+                <button name="action_open_line" type="object" icon="open_in_new" class="btn-link" title="Open"/>
             </list>
         </field>
     </record>
@@ -43,71 +38,67 @@
         <field name="arch" type="xml">
             <form create="0">
                 <header>
-                    <button name="action_open_base" type="object" string="Records of A" class="btn-secondary"/>
-                    <button name="action_open_other" type="object" string="Records of B" class="btn-secondary"/>
-                    <button name="action_adjust" type="object" string="Adjusting entry" groups="account.group_account_invoice"
+                    <button name="action_open_base" type="object" string="Side A Records" icon="visibility" invisible="status == 'only_other'"/>
+                    <button name="action_open_other" type="object" string="Side B Records" icon="visibility" invisible="status == 'only_base'"/>
+                    <button name="action_adjust" type="object" string="Create Adjustment" groups="account.group_account_invoice"
                             invisible="status == 'matched' or adjustment_move_id"/>
-                    <field name="status" widget="statusbar" readonly="1"/>
                 </header>
                 <sheet>
-                    <div class="oe_title"><h2><field name="name" readonly="1"/></h2></div>
+                    <field name="run_review_state" invisible="1"/>
+                    <field name="run_is_simple" invisible="1"/>
+                    <div class="oe_title">
+                        <field name="status" widget="badge" readonly="1" decoration-success="status == 'matched'"
+                               decoration-danger="status == 'different'" decoration-warning="status in ('only_base', 'only_other')"/>
+                        <h2><field name="name" readonly="1"/></h2>
+                    </div>
                     <group>
                         <group>
-                            <field name="run_id" readonly="1"/>
                             <field name="base_value" readonly="1"/>
                             <field name="other_value" readonly="1"/>
-                            <field name="difference" readonly="1"/>
-                            <field name="count_label" readonly="1"/>
+                            <field name="difference" string="Difference (B - A)" readonly="1"/>
                             <field name="rule_name" readonly="1" invisible="not rule_name"/>
                         </group>
                         <group>
                             <field name="reason_id" options="{'no_create': True}" readonly="run_review_state in ('approved', 'auto')"/>
-                            <field name="resolution" readonly="run_review_state in ('approved', 'auto')"/>
+                            <field name="resolution" string="Status" readonly="run_review_state in ('approved', 'auto')"/>
                             <field name="assigned_user_id" widget="many2one_avatar_user" readonly="run_review_state in ('approved', 'auto')"/>
                             <field name="adjustment_move_id" readonly="1" invisible="not adjustment_move_id"/>
-                            <field name="carried_forward" readonly="1" invisible="not carried_forward"/>
-                            <field name="run_review_state" invisible="1"/>
                         </group>
                     </group>
-                    <field name="note" placeholder="Explanation, evidence, next step" readonly="run_review_state in ('approved', 'auto')"/>
+                    <field name="note" placeholder="Why is there a difference? What will be done?" readonly="run_review_state in ('approved', 'auto')"/>
                     <notebook>
-                        <page string="Values" name="values">
-                            <field name="value_ids" readonly="1">
-                                <list>
-                                    <field name="measure_id"/>
-                                    <field name="letter" string="Col."/>
-                                    <field name="source_id"/>
-                                    <field name="value"/>
-                                    <field name="difference"/>
-                                    <field name="matched"/>
-                                    <button name="action_open" type="object" icon="fa-search" title="Open the records"/>
-                                </list>
-                            </field>
-                        </page>
-                        <page string="Lines matched" name="rows" invisible="not row_ids">
-                            <field name="row_ids" readonly="1">
-                                <list>
-                                    <field name="letter" string="Col."/>
-                                    <field name="date"/>
-                                    <field name="key_label" optional="show"/>
-                                    <field name="reference"/>
-                                    <field name="description"/>
-                                    <field name="amount" sum="Total"/>
-                                    <field name="file_row" optional="hide"/>
-                                    <button name="action_open" type="object" icon="fa-external-link" title="Open" invisible="not res_id"/>
-                                </list>
-                            </field>
-                        </page>
-                        <page string="Findings" name="findings" invisible="not finding_ids">
+                        <page string="Automatic Checks" name="findings" invisible="not finding_ids">
                             <field name="finding_ids" readonly="1">
                                 <list>
                                     <field name="explainer_id"/>
-                                    <field name="reason_id"/>
-                                    <field name="count"/>
+                                    <field name="count" string="Records"/>
                                     <field name="amount"/>
-                                    <field name="explains"/>
+                                    <field name="explains" string="Explains It"/>
                                     <field name="help_text"/>
-                                    <button name="action_open" type="object" icon="fa-search" title="Open the records"/>
+                                    <button name="action_open" type="object" icon="visibility" class="btn-link" title="Show the records"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Matched Transactions" name="rows" invisible="not row_ids">
+                            <field name="row_ids" readonly="1">
+                                <list>
+                                    <field name="letter" string="Side"/>
+                                    <field name="date"/>
+                                    <field name="reference"/>
+                                    <field name="description"/>
+                                    <field name="amount" sum="Total"/>
+                                    <button name="action_open" type="object" icon="open_in_new" class="btn-link" title="Open" invisible="not res_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Values per Side" name="values" invisible="run_is_simple">
+                            <field name="value_ids" readonly="1">
+                                <list>
+                                    <field name="measure_id" string="Measure"/>
+                                    <field name="source_id" string="Side"/>
+                                    <field name="value"/>
+                                    <field name="difference" string="Difference vs A"/>
+                                    <button name="action_open" type="object" icon="visibility" class="btn-link" title="Show the records"/>
                                 </list>
                             </field>
                         </page>
@@ -127,43 +118,44 @@
                 <field name="comparison_id"/>
                 <field name="reason_id"/>
                 <field name="assigned_user_id"/>
-                <filter name="not_matched" string="Not agreeing" domain="[('status', '!=', 'matched')]"/>
-                <filter name="latest" string="Latest runs" domain="[('run_is_latest', '=', True)]"/>
+                <filter name="not_matched" string="Not Matching" domain="[('status', '!=', 'matched')]"/>
+                <filter name="latest" string="Latest Results" domain="[('run_is_latest', '=', True)]"/>
                 <separator/>
-                <filter name="open" string="Open" domain="[('status', '!=', 'matched'), ('resolution', '=', 'open')]"/>
-                <filter name="to_fix" string="To correct" domain="[('resolution', '=', 'to_fix')]"/>
-                <filter name="done" string="Explained or accepted" domain="[('resolution', 'in', ('explained', 'accepted', 'fixed'))]"/>
+                <filter name="open" string="To Explain" domain="[('status', '!=', 'matched'), ('resolution', '=', 'open')]"/>
+                <filter name="to_fix" string="To Correct" domain="[('resolution', '=', 'to_fix')]"/>
+                <filter name="done" string="Explained or Accepted" domain="[('resolution', 'in', ('explained', 'accepted', 'fixed'))]"/>
                 <separator/>
                 <filter name="different" string="Different" domain="[('status', '=', 'different')]"/>
                 <filter name="only_base" string="Only in A" domain="[('status', '=', 'only_base')]"/>
-                <filter name="only_other" string="Missing in A" domain="[('status', '=', 'only_other')]"/>
-                <filter name="with_findings" string="With findings" domain="[('finding_count', '>', 0)]"/>
+                <filter name="only_other" string="Only in B" domain="[('status', '=', 'only_other')]"/>
+                <filter name="with_findings" string="Found by Automatic Checks" domain="[('finding_count', '>', 0)]"/>
                 <separator/>
-                <filter name="mine" string="Mine" domain="[('assigned_user_id', '=', uid)]"/>
+                <filter name="mine" string="Assigned to Me" domain="[('assigned_user_id', '=', uid)]"/>
                 <group>
-                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
-                    <filter name="group_resolution" string="Resolution" context="{'group_by': 'resolution'}"/>
+                    <filter name="group_status" string="Match" context="{'group_by': 'status'}"/>
+                    <filter name="group_resolution" string="Status" context="{'group_by': 'resolution'}"/>
                     <filter name="group_reason" string="Reason" context="{'group_by': 'reason_id'}"/>
-                    <filter name="group_comparison" string="Comparison" context="{'group_by': 'comparison_id'}"/>
-                    <filter name="group_run" string="Run" context="{'group_by': 'run_id'}"/>
+                    <filter name="group_comparison" string="Reconciliation" context="{'group_by': 'comparison_id'}"/>
+                    <filter name="group_run" string="Result" context="{'group_by': 'run_id'}"/>
                 </group>
             </search>
         </field>
     </record>
 
     <record id="action_recon_run_line" model="ir.actions.act_window">
-        <field name="name">Differences</field>
+        <field name="name">Differences to Explain</field>
         <field name="res_model">recon.run.line</field>
         <field name="view_mode">list,form,pivot</field>
         <field name="context">{'search_default_open': 1, 'search_default_latest': 1}</field>
-        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No open difference</p></field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Nothing to explain</p><p>Every difference of the latest results has a reason.</p></field>
     </record>
 
     <record id="view_recon_run_line_pivot" model="ir.ui.view">
         <field name="name">recon.run.line.pivot</field>
         <field name="model">recon.run.line</field>
         <field name="arch" type="xml">
-            <pivot>
+            <pivot string="Differences Analysis">
+                <field name="comparison_id" type="row"/>
                 <field name="reason_id" type="row"/>
                 <field name="resolution" type="col"/>
                 <field name="difference" type="measure"/>
@@ -185,7 +177,7 @@
                 <field name="explains"/>
                 <field name="note" optional="show"/>
                 <field name="help_text" optional="show"/>
-                <button name="action_open" type="object" icon="fa-search" title="Open the records"/>
+                <button name="action_open" type="object" icon="visibility" class="btn-link" title="Show the records"/>
             </list>
         </field>
     </record>
@@ -196,21 +188,21 @@
         <field name="model">recon.run</field>
         <field name="arch" type="xml">
             <list create="0" decoration-danger="state == 'error' or changed_after_approval" decoration-muted="state == 'queued'">
-                <field name="name"/>
-                <field name="comparison_id"/>
+                <field name="comparison_id" string="Reconciliation"/>
+                <field name="name" optional="show" string="Reference"/>
                 <field name="period_label" string="Period"/>
-                <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="show"/>
+                <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="hide"/>
                 <field name="run_date"/>
                 <field name="state" optional="hide"/>
                 <field name="result" widget="badge" decoration-success="result == 'clean'" decoration-info="result == 'explained'"
                        decoration-danger="result == 'differences'"/>
-                <field name="total_base" optional="show"/>
-                <field name="total_other" optional="show"/>
-                <field name="total_difference" optional="show"/>
+                <field name="total_base" string="A" optional="hide"/>
+                <field name="total_other" string="B" optional="hide"/>
+                <field name="total_difference" string="Difference" optional="show"/>
                 <field name="unexplained_difference"/>
                 <field name="review_state" widget="badge" decoration-success="review_state in ('approved', 'auto')"
                        decoration-warning="review_state == 'to_review'"/>
-                <field name="changed_after_approval" optional="show"/>
+                <field name="changed_after_approval" optional="hide"/>
                 <field name="origin" optional="hide"/>
                 <field name="is_latest" optional="hide"/>
             </list>
@@ -221,8 +213,7 @@
         <field name="name">recon.run.graph</field>
         <field name="model">recon.run</field>
         <field name="arch" type="xml">
-            <graph type="line">
-                <field name="run_date" interval="day"/>
+            <graph string="Results Analysis" type="bar">
                 <field name="comparison_id" type="row"/>
                 <field name="unexplained_difference" type="measure"/>
             </graph>
@@ -249,18 +240,18 @@
                 <field name="name"/>
                 <field name="comparison_id"/>
                 <field name="category_id"/>
-                <filter name="latest" string="Latest runs" domain="[('is_latest', '=', True)]"/>
+                <filter name="latest" string="Latest Results" domain="[('is_latest', '=', True)]"/>
                 <separator/>
-                <filter name="differences" string="With differences" domain="[('result', '=', 'differences')]"/>
-                <filter name="to_review" string="To review" domain="[('review_state', '=', 'to_review')]"/>
+                <filter name="differences" string="With Differences" domain="[('result', '=', 'differences')]"/>
+                <filter name="to_review" string="To Approve" domain="[('review_state', '=', 'to_review')]"/>
                 <filter name="approved" string="Approved" domain="[('review_state', 'in', ('approved', 'auto'))]"/>
-                <filter name="changed" string="Changed after approval" domain="[('changed_after_approval', '=', True)]"/>
+                <filter name="changed" string="Changed After Approval" domain="[('changed_after_approval', '=', True)]"/>
                 <filter name="errors" string="Errors" domain="[('state', '=', 'error')]"/>
                 <separator/>
-                <filter name="run_date" string="Run date" date="run_date"/>
+                <filter name="run_date" string="Checked On" date="run_date"/>
                 <group>
-                    <filter name="group_comparison" string="Comparison" context="{'group_by': 'comparison_id'}"/>
-                    <filter name="group_review" string="Review" context="{'group_by': 'review_state'}"/>
+                    <filter name="group_comparison" string="Reconciliation" context="{'group_by': 'comparison_id'}"/>
+                    <filter name="group_review" string="Status" context="{'group_by': 'review_state'}"/>
                     <filter name="group_category" string="Category" context="{'group_by': 'category_id'}"/>
                 </group>
             </search>
@@ -273,130 +264,131 @@
         <field name="arch" type="xml">
             <form create="0">
                 <header>
-                    <button name="action_recompute" type="object" string="Compute again" class="btn-primary"
-                            invisible="review_state in ('approved', 'auto') or state == 'running'"/>
-                    <button name="action_submit" type="object" string="Submit for review"
+                    <button name="action_submit" type="object" string="Send for Approval" class="oe_highlight" data-hotkey="v"
                             invisible="state != 'done' or review_state not in ('draft', 'reopened')"/>
-                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                    <button name="action_approve" type="object" string="Approve" class="oe_highlight" data-hotkey="a"
                             groups="prisma_reconcile.group_recon_reviewer" invisible="state != 'done' or review_state in ('approved', 'auto')"/>
-                    <button name="action_reopen" type="object" string="Reopen"
+                    <button name="action_recompute" type="object" string="Check Again" data-hotkey="q"
+                            invisible="review_state in ('approved', 'auto') or state == 'running'"/>
+                    <button name="action_reopen" type="object" string="Reopen" data-hotkey="r"
                             groups="prisma_reconcile.group_recon_reviewer" invisible="review_state not in ('approved', 'auto', 'to_review')"/>
-                    <button name="action_print" type="object" string="Working paper" invisible="state != 'done'"/>
-                    <button name="action_export_xlsx" type="object" string="Excel" invisible="state != 'done'"/>
+                    <button name="action_print" type="object" string="Print" icon="print" invisible="state != 'done'"/>
+                    <button name="action_export_xlsx" type="object" string="Export" icon="download" invisible="state != 'done'"/>
                     <field name="review_state" widget="statusbar" statusbar_visible="draft,to_review,approved"/>
                 </header>
                 <div class="alert alert-danger mb-0" role="alert" invisible="state != 'error'">
-                    <strong>The run failed: </strong><field name="error" readonly="1"/>
+                    <strong>The check could not be done: </strong><field name="error" readonly="1"/>
                 </div>
                 <div class="alert alert-warning mb-0" role="alert" invisible="not changed_after_approval">
-                    The numbers changed after this run was approved. Compute the period again and review it.
+                    The numbers changed after this result was approved. Check the period again.
                 </div>
                 <div class="alert alert-info mb-0" role="alert" invisible="state != 'queued'">
-                    This run is queued and will be computed in the background.
+                    This check is queued and will be done in the background.
                 </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_open_lines" type="object" class="oe_stat_button" icon="fa-list">
-                            <div class="o_stat_info"><span class="o_stat_value"><field name="open_count"/></span><span class="o_stat_text">Open lines</span></div>
+                        <button name="action_open_lines" type="object" class="oe_stat_button" icon="format_list_bulleted">
+                            <field name="open_count" widget="statinfo" string="To Explain"/>
                         </button>
-                        <button name="action_open_findings" type="object" class="oe_stat_button" icon="fa-lightbulb-o" invisible="not finding_count">
-                            <field name="finding_count" widget="statinfo" string="Findings"/>
+                        <button name="action_open_comparison" type="object" class="oe_stat_button" icon="settings">
+                            <div class="o_stat_info"><span class="o_stat_text">Configuration</span></div>
                         </button>
                     </div>
+                    <widget name="web_ribbon" title="Matching" bg_color="text-bg-success" invisible="state != 'done' or result != 'clean'"/>
+                    <widget name="web_ribbon" title="Explained" bg_color="text-bg-info" invisible="state != 'done' or result != 'explained'"/>
+                    <widget name="web_ribbon" title="Error" bg_color="text-bg-danger" invisible="state != 'error'"/>
+                    <field name="state" invisible="1"/>
+                    <field name="result" invisible="1"/>
+                    <field name="changed_after_approval" invisible="1"/>
+                    <field name="is_simple" invisible="1"/>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
-                        <h3><field name="comparison_id" readonly="1"/></h3>
                     </div>
                     <group>
                         <group>
+                            <field name="comparison_id" string="Reconciliation" readonly="1"/>
                             <field name="period_label" string="Period"/>
-                            <field name="company_ids" widget="many2many_tags" readonly="1" groups="base.group_multi_company"/>
-                            <field name="result" widget="badge" decoration-success="result == 'clean'" decoration-info="result == 'explained'"
-                                   decoration-danger="result == 'differences'"/>
                             <field name="run_date"/>
-                            <field name="duration"/>
-                            <field name="state" invisible="1"/>
-                            <field name="changed_after_approval" invisible="1"/>
+                            <field name="prepared_by" widget="many2one_avatar_user" invisible="not prepared_by"/>
+                            <field name="approved_by" widget="many2one_avatar_user" invisible="not approved_by"/>
                         </group>
                         <group>
-                            <field name="primary_measure_name" string="Main measure"/>
-                            <field name="total_base"/>
-                            <field name="total_other"/>
-                            <field name="total_difference"/>
+                            <label for="total_base" string="Side A"/>
+                            <div class="d-flex gap-2"><field name="total_base" class="oe_inline"/><span class="text-muted"><field name="side_a_name" class="oe_inline"/></span></div>
+                            <label for="total_other" string="Side B"/>
+                            <div class="d-flex gap-2"><field name="total_other" class="oe_inline"/><span class="text-muted"><field name="side_b_name" class="oe_inline"/></span></div>
+                            <field name="total_difference" string="Difference (B - A)"/>
                             <field name="unexplained_difference" class="fw-bold"/>
-                            <field name="prepared_by" invisible="not prepared_by"/>
-                            <field name="approved_by" invisible="not approved_by"/>
-                            <field name="approved_on" invisible="not approved_on"/>
                         </group>
                     </group>
-                    <div class="d-flex flex-wrap gap-3 my-2 o_recon_counts">
-                        <span class="badge text-bg-secondary">Lines <field name="line_count" class="ms-1"/></span>
-                        <span class="badge text-bg-success">Agree <field name="matched_count" class="ms-1"/></span>
-                        <span class="badge text-bg-danger">Different <field name="different_count" class="ms-1"/></span>
-                        <span class="badge text-bg-warning">Only in A <field name="only_base_count" class="ms-1"/></span>
-                        <span class="badge text-bg-warning">Missing in A <field name="only_other_count" class="ms-1"/></span>
-                        <span class="badge text-bg-info">Explained <field name="explained_count" class="ms-1"/></span>
-                    </div>
                     <notebook>
                         <page string="Lines" name="lines">
-                            <field name="line_ids" readonly="review_state in ('approved', 'auto')"
-                                   context="{'list_view_ref': 'prisma_reconcile.view_recon_run_line_list'}">
+                            <field name="line_ids" readonly="review_state in ('approved', 'auto')">
                                 <list editable="bottom" create="0" delete="0" limit="80"
                                       decoration-muted="status == 'matched'"
-                                      decoration-danger="status != 'matched' and resolution == 'open'"
-                                      decoration-success="status != 'matched' and resolution in ('explained', 'accepted', 'fixed')">
+                                      decoration-danger="status != 'matched' and resolution == 'open'">
                                     <field name="name" readonly="1"/>
-                                    <field name="status" widget="badge" readonly="1" decoration-success="status == 'matched'"
+                                    <field name="status" string="Match" widget="badge" readonly="1" decoration-success="status == 'matched'"
                                            decoration-danger="status == 'different'" decoration-warning="status in ('only_base', 'only_other')"/>
-                                    <field name="base_value" readonly="1"/>
-                                    <field name="other_value" readonly="1"/>
-                                    <field name="difference" readonly="1"/>
-                                    <field name="count_label" readonly="1" optional="show"/>
-                                    <field name="finding_count" string="Findings" readonly="1" optional="show"/>
+                                    <field name="base_value" readonly="1" sum="Total A"/>
+                                    <field name="other_value" readonly="1" sum="Total B"/>
+                                    <field name="difference" string="Difference" readonly="1" sum="Total Difference"/>
                                     <field name="reason_id" options="{'no_create': True}"/>
-                                    <field name="resolution"/>
+                                    <field name="resolution" string="Status" widget="badge" optional="show" invisible="status == 'matched'"
+                                           decoration-danger="resolution == 'open'" decoration-warning="resolution == 'to_fix'"
+                                           decoration-success="resolution in ('explained', 'accepted', 'fixed')"/>
                                     <field name="note" optional="hide"/>
-                                    <button name="action_open_base" type="object" icon="fa-search" title="Open the records of A"/>
-                                    <button name="action_open_other" type="object" icon="fa-search-plus" title="Open the records of B"/>
-                                    <button name="action_open_line" type="object" icon="fa-expand" title="Details"/>
+                                    <button name="action_open_base" type="object" string="A" icon="visibility" class="btn-link" title="Show the records behind side A" invisible="status == 'only_other'"/>
+                                    <button name="action_open_other" type="object" string="B" icon="visibility" class="btn-link" title="Show the records behind side B" invisible="status == 'only_base'"/>
+                                    <button name="action_open_line" type="object" icon="open_in_new" class="btn-link" title="Open"/>
                                 </list>
                             </field>
+                            <div class="text-muted small mt-2">
+                                <field name="line_count" class="d-inline"/> lines ·
+                                <field name="matched_count" class="d-inline"/> matching ·
+                                <field name="different_count" class="d-inline"/> different ·
+                                <field name="only_base_count" class="d-inline"/> only in A ·
+                                <field name="only_other_count" class="d-inline"/> only in B
+                            </div>
                         </page>
-                        <page string="Totals" name="totals">
-                            <field name="summary_ids" readonly="1">
-                                <list>
-                                    <field name="measure_id"/>
-                                    <field name="letter" string="Col."/>
-                                    <field name="source_id"/>
-                                    <field name="total"/>
-                                    <field name="difference"/>
-                                </list>
-                            </field>
-                        </page>
-                        <page string="General findings" name="findings" invisible="not run_finding_ids">
+                        <page string="Automatic Checks" name="findings" invisible="not run_finding_ids">
                             <field name="run_finding_ids" readonly="1">
                                 <list>
-                                    <field name="explainer_id"/>
-                                    <field name="reason_id"/>
-                                    <field name="count"/>
-                                    <field name="amount"/>
-                                    <field name="note"/>
-                                    <field name="help_text"/>
-                                    <button name="action_open" type="object" icon="fa-search" title="Open the records"/>
+                                    <field name="explainer_id" string="Check"/>
+                                    <field name="count" string="Records"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="note" optional="hide"/>
+                                    <field name="help_text" string="What to Do"/>
+                                    <button name="action_open" type="object" icon="visibility" class="btn-link" title="Show the records"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Totals per Side" name="totals" invisible="is_simple">
+                            <field name="summary_ids" readonly="1">
+                                <list>
+                                    <field name="measure_id" string="Measure"/>
+                                    <field name="source_id" string="Side"/>
+                                    <field name="total"/>
+                                    <field name="difference" string="Difference vs A"/>
                                 </list>
                             </field>
                         </page>
                         <page string="Conclusion" name="note">
-                            <field name="note" placeholder="Conclusion of the preparer, follow-up actions" readonly="review_state in ('approved', 'auto')"/>
+                            <field name="note" placeholder="What was found and what will be done" readonly="review_state in ('approved', 'auto')"/>
                         </page>
-                        <page string="Technical" name="technical" groups="prisma_reconcile.group_recon_manager">
+                        <page string="Other Info" name="other">
                             <group>
-                                <field name="origin"/>
-                                <field name="timings"/>
-                                <field name="fingerprint"/>
-                                <field name="previous_run_id"/>
+                                <group>
+                                    <field name="origin" string="Started"/>
+                                    <field name="company_ids" widget="many2many_tags" readonly="1" groups="base.group_multi_company"/>
+                                    <field name="approved_on" invisible="not approved_on"/>
+                                    <field name="previous_run_id" string="Previous Result"/>
+                                </group>
+                                <group groups="base.group_no_one">
+                                    <field name="duration"/>
+                                    <field name="timings"/>
+                                </group>
                             </group>
-                            <field name="config_snapshot" widget="code" options="{'mode': 'javascript'}" readonly="1"/>
                         </page>
                     </notebook>
                 </sheet>
@@ -406,15 +398,28 @@
     </record>
 
     <record id="action_recon_run" model="ir.actions.act_window">
-        <field name="name">Runs</field>
+        <field name="name">Results</field>
         <field name="res_model">recon.run</field>
         <field name="view_mode">list,form,graph,pivot</field>
-        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No run yet</p><p>Run a comparison from Reconciliations.</p></field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No result yet</p><p>Click Check Now on a reconciliation.</p></field>
     </record>
     <record id="action_recon_run_review" model="ir.actions.act_window">
-        <field name="name">To review</field>
+        <field name="name">To Approve</field>
         <field name="res_model">recon.run</field>
         <field name="view_mode">list,form</field>
         <field name="context">{'search_default_to_review': 1}</field>
+    </record>
+
+    <record id="action_recon_run_report" model="ir.actions.act_window">
+        <field name="name">Results Analysis</field>
+        <field name="res_model">recon.run</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="context">{'search_default_latest': 1}</field>
+    </record>
+    <record id="action_recon_run_line_report" model="ir.actions.act_window">
+        <field name="name">Differences Analysis</field>
+        <field name="res_model">recon.run.line</field>
+        <field name="view_mode">pivot,list,form</field>
+        <field name="context">{'search_default_latest': 1, 'search_default_not_matched': 1}</field>
     </record>
 </odoo>

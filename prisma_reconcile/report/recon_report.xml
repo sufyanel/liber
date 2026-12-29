@@ -24,7 +24,7 @@
                                 <td><strong>Period</strong><br/><span t-out="run.period_label"/></td>
                                 <td><strong>Companies</strong><br/><span t-out="', '.join(run.company_ids.mapped('name'))"/></td>
                                 <td><strong>Result</strong><br/><span t-field="run.result"/></td>
-                                <td><strong>Review</strong><br/><span t-field="run.review_state"/></td>
+                                <td><strong>Approval</strong><br/><span t-field="run.review_state"/></td>
                             </tr>
                         </table>
 
@@ -43,11 +43,11 @@
 
                         <p>
                             Lines: <t t-out="run.line_count"/> ·
-                            agree: <t t-out="run.matched_count"/> ·
+                            match: <t t-out="run.matched_count"/> ·
                             different: <t t-out="run.different_count"/> ·
                             only in A: <t t-out="run.only_base_count"/> ·
-                            missing in A: <t t-out="run.only_other_count"/> ·
-                            <strong>unexplained difference: <t t-out="'{:,.2f}'.format(run.unexplained_difference)"/></strong>
+                            only in B: <t t-out="run.only_other_count"/> ·
+                            <strong>still to explain: <t t-out="'{:,.2f}'.format(run.unexplained_difference)"/></strong>
                         </p>
 
                         <h5>Differences</h5>

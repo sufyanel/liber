@@ -4,48 +4,62 @@
         <field name="name">recon.comparison.kanban</field>
         <field name="model">recon.comparison</field>
         <field name="arch" type="xml">
-            <kanban class="o_recon_kanban" sample="1">
+            <kanban class="o_recon_kanban" sample="1" can_open="0">
                 <field name="last_result"/>
-                <field name="color"/>
                 <field name="file_source_id"/>
+                <field name="open_line_count"/>
+                <field name="to_approve_count"/>
                 <templates>
+                    <t t-name="menu">
+                        <div class="container">
+                            <div class="row">
+                                <div class="col-6">
+                                    <h5 role="menuitem" class="o_kanban_card_manage_title"><span>View</span></h5>
+                                    <div role="menuitem"><a name="action_open_runs" type="object">Results</a></div>
+                                    <div role="menuitem"><a name="action_open_last" type="object">Last Result</a></div>
+                                </div>
+                                <div class="col-6">
+                                    <h5 role="menuitem" class="o_kanban_card_manage_title"><span>Check</span></h5>
+                                    <div role="menuitem"><a name="action_run_wizard" type="object">Another Period</a></div>
+                                    <div role="menuitem" t-if="record.file_source_id.raw_value"><a name="action_upload_file" type="object">Upload File</a></div>
+                                </div>
+                            </div>
+                            <div class="o_kanban_card_manage_settings row">
+                                <div class="col-12 text-end"><a class="dropdown-item" role="menuitem" type="open">Configuration</a></div>
+                            </div>
+                        </div>
+                    </t>
                     <t t-name="card">
-                        <div class="d-flex align-items-start justify-content-between">
-                            <field name="name" class="fw-bold fs-5"/>
-                            <field name="last_result" widget="badge"
-                                   decoration-success="last_result == 'clean'"
-                                   decoration-info="last_result == 'explained'"
-                                   decoration-danger="last_result in ('differences', 'error')"
-                                   decoration-muted="last_result == 'never'"/>
+                        <div class="px-2">
+                            <div class="d-flex align-items-start justify-content-between gap-2">
+                                <a name="action_open_last" type="object"><field name="name" class="fw-bold fs-4"/></a>
+                                <field name="last_result" widget="badge"
+                                       decoration-success="last_result in ('clean', 'explained')"
+                                       decoration-danger="last_result in ('differences', 'error')"
+                                       decoration-muted="last_result == 'never'"/>
+                            </div>
+                            <field name="category_id" class="d-block text-muted"/>
+                            <div class="d-flex justify-content-between align-items-end mt-3 gap-2">
+                                <div>
+                                    <button t-if="record.open_line_count.raw_value > 0" name="action_open_open_lines" type="object" class="btn btn-primary">
+                                        <field name="open_line_count"/> To Explain
+                                    </button>
+                                    <button t-else="" name="action_run" type="object" class="btn btn-primary">Check Now</button>
+                                </div>
+                                <div class="text-end small text-nowrap">
+                                    <div t-if="record.open_line_count.raw_value > 0"><a name="action_run" type="object">Check Now</a></div>
+                                    <div t-if="record.to_approve_count.raw_value > 0">
+                                        <a name="action_open_to_approve" type="object">To Approve <field name="to_approve_count"/></a>
+                                    </div>
+                                    <div t-if="record.last_result.raw_value != 'never'" class="text-muted">
+                                        Still to Explain <field name="last_unexplained" class="fw-bold text-body"/>
+                                    </div>
+                                    <div t-if="record.last_result.raw_value != 'never'" class="text-muted">
+                                        <field name="last_run_date"/>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="text-muted small">
-                            <field name="category_id"/>
-                            <span invisible="not code"> · <field name="code"/></span>
-                            · <field name="mode"/>
-                        </div>
-                        <div class="mt-2 d-flex gap-4" invisible="last_result == 'never'">
-                            <div>
-                                <div class="small text-muted">Unexplained</div>
-                                <field name="last_unexplained" class="fs-5"/>
-                            </div>
-                            <div>
-                                <div class="small text-muted">Last run</div>
-                                <field name="last_run_date" widget="remaining_days" class="small"/>
-                            </div>
-                            <div>
-                                <div class="small text-muted">Review</div>
-                                <field name="last_review_state" class="small"/>
-                            </div>
-                        </div>
-                        <footer class="mt-2">
-                            <div class="d-flex gap-2">
-                                <button name="action_run" type="object" class="btn btn-primary btn-sm">Run now</button>
-                                <button name="action_open_last" type="object" class="btn btn-secondary btn-sm" invisible="last_result == 'never'">Result</button>
-                                <button name="action_run_wizard" type="object" class="btn btn-link btn-sm">Other period</button>
-                                <button name="action_upload_file" type="object" class="btn btn-link btn-sm" invisible="not file_source_id">Upload file</button>
-                            </div>
-                            <field name="preparer_id" widget="many2one_avatar_user"/>
-                        </footer>
                     </t>
                 </templates>
             </kanban>
@@ -61,14 +75,13 @@
                 <field name="name"/>
                 <field name="code" optional="show"/>
                 <field name="category_id"/>
-                <field name="mode"/>
-                <field name="source_count" string="Sources"/>
-                <field name="schedule" optional="show"/>
+                                
+                <field name="schedule" optional="hide"/>
                 <field name="last_run_date"/>
                 <field name="last_result" widget="badge" decoration-success="last_result == 'clean'"
                        decoration-info="last_result == 'explained'" decoration-danger="last_result in ('differences', 'error')"/>
                 <field name="last_unexplained"/>
-                <field name="last_review_state" optional="show"/>
+                <field name="last_review_state" optional="hide"/>
                 <field name="preparer_id" widget="many2one_avatar_user" optional="show"/>
                 <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="hide"/>
             </list>
@@ -83,11 +96,11 @@
                 <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
                 <field name="category_id"/>
                 <field name="preparer_id"/>
-                <filter name="with_differences" string="With differences" domain="[('last_result', '=', 'differences')]"/>
-                <filter name="clean" string="Agree" domain="[('last_result', 'in', ('clean', 'explained'))]"/>
-                <filter name="never" string="Not run yet" domain="[('last_result', '=', 'never')]"/>
-                <filter name="to_review" string="To review" domain="[('last_review_state', '=', 'to_review')]"/>
-                <filter name="mine" string="My comparisons" domain="[('preparer_id', '=', uid)]"/>
+                <filter name="with_differences" string="With Differences" domain="[('last_result', '=', 'differences')]"/>
+                <filter name="clean" string="Matching" domain="[('last_result', 'in', ('clean', 'explained'))]"/>
+                <filter name="never" string="Not Checked Yet" domain="[('last_result', '=', 'never')]"/>
+                <filter name="to_review" string="To Approve" domain="[('last_review_state', '=', 'to_review')]"/>
+                <filter name="mine" string="My Reconciliations" domain="[('preparer_id', '=', uid)]"/>
                 <separator/>
                 <filter name="scheduled" string="Scheduled" domain="[('schedule', '!=', 'manual')]"/>
                 <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
@@ -106,192 +119,267 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_run" type="object" string="Run now" class="btn-primary"/>
-                    <button name="action_run_wizard" type="object" string="Run for another period"/>
-                    <button name="action_upload_file" type="object" string="Upload file" invisible="not file_source_id"/>
-                    <button name="action_open_last" type="object" string="Last result" invisible="last_result == 'never'"/>
-                    <button name="action_export_json" type="object" string="Export" groups="prisma_reconcile.group_recon_manager"
-                            help="Download this comparison as a file to import it into another database."/>
+                    <button name="action_run" type="object" string="Check Now" class="oe_highlight" data-hotkey="q"/>
+                    <button name="action_run_wizard" type="object" string="Check Another Period" data-hotkey="w"/>
+                    <button name="action_upload_file" type="object" string="Upload File" invisible="not file_source_id"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_open_runs" type="object" class="oe_stat_button" icon="fa-history">
-                            <field name="run_count" widget="statinfo" string="Runs"/>
+                        <button name="action_open_last" type="object" class="oe_stat_button" icon="check_circle" invisible="last_result == 'never'">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="last_result"/></span>
+                                <span class="o_stat_text">Last Result</span>
+                            </div>
+                        </button>
+                        <button name="action_open_open_lines" type="object" class="oe_stat_button" icon="format_list_bulleted" invisible="not open_line_count">
+                            <field name="open_line_count" widget="statinfo" string="To Explain"/>
+                        </button>
+                        <button name="action_open_runs" type="object" class="oe_stat_button" icon="history">
+                            <field name="run_count" widget="statinfo" string="Results"/>
                         </button>
                     </div>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
                     <field name="active" invisible="1"/>
                     <field name="primary_measure_id" invisible="1"/>
                     <field name="file_source_id" invisible="1"/>
+                    <field name="is_simple" invisible="1"/>
                     <div class="oe_title">
-                        <label for="name"/>
-                        <h1><field name="name" placeholder="For example Stock value vs stock accounts"/></h1>
+                        <label for="name" string="Reconciliation"/>
+                        <h1><field name="name" placeholder="e.g. Stock Value vs Stock Accounts"/></h1>
                     </div>
                     <group>
                         <group>
-                            <field name="category_id"/>
-                            <field name="code"/>
-                            <field name="mode" widget="radio"/>
+                            <field name="period_preset" string="Period"/>
+                            <field name="date_from" invisible="period_preset != 'custom'" required="period_preset == 'custom'"/>
+                            <field name="date_to" invisible="period_preset != 'custom'" required="period_preset == 'custom'"/>
+                            <field name="period_mode" string="Compare" widget="radio"/>
                         </group>
                         <group>
-                            <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company"/>
-                            <field name="company_mode" groups="base.group_multi_company"/>
-                            <field name="currency_id" groups="base.group_multi_currency"/>
-                            <field name="last_result" readonly="1"/>
-                            <field name="recipe_code" invisible="not recipe_code"/>
+                            <field name="allowed_difference" string="Allowed Difference" invisible="not is_simple"/>
+                            <field name="category_id" options="{'no_create_edit': True}"/>
+                            <field name="preparer_id" string="Responsible" widget="many2one_avatar_user"/>
+                            <field name="company_ids" string="Companies" widget="many2many_tags" groups="base.group_multi_company"/>
                         </group>
                     </group>
+                    <group invisible="not is_simple" name="sides">
+                        <group string="Side A" name="side_a">
+                            <field name="side_a_name" string="Name" placeholder="e.g. General Ledger"/>
+                            <field name="side_a_kind" string="Source"/>
+                            <field name="side_a_model_id" string="Model" options="{'no_create': True, 'no_open': True}"
+                                   invisible="side_a_kind != 'model'" required="side_a_kind == 'model'" placeholder="e.g. Journal Item"/>
+                            <field name="side_a_model_name" invisible="1"/>
+                            <field name="side_a_file_data" string="File" filename="side_a_file_name" invisible="side_a_kind != 'file'"/>
+                            <field name="side_a_file_name" invisible="1"/>
+                            <field name="side_a_report_id" string="Report" options="{'no_create': True}" invisible="side_a_kind != 'report'"/>
+                            <field name="side_a_report_codes" string="Line Codes" invisible="side_a_kind != 'report'" placeholder="e.g. TA"/>
+                            <field name="side_a_constant" string="Expected Value" invisible="side_a_kind != 'constant'"/>
+                            <field name="side_a_domain" string="Filter" widget="domain" options="{'model': 'side_a_model_name', 'in_dialog': True}"
+                                   invisible="side_a_kind != 'model' or not side_a_model_name"/>
+                            <field name="side_a_date_field" string="Date Field" widget="field_selector" options="{'model': 'side_a_model_name'}"
+                                   invisible="side_a_kind != 'model' or not side_a_model_name"/>
+                            <field name="side_a_date_field" string="Date Column" invisible="side_a_kind not in ('file', 'sql', 'remote')" placeholder="e.g. Date"/>
+                            <field name="side_a_match_field" string="Group By" widget="field_selector" options="{'model': 'side_a_model_name'}"
+                                   invisible="side_a_kind != 'model' or not side_a_model_name"/>
+                            <field name="side_a_match_field" string="Group By Column" invisible="side_a_kind not in ('file', 'sql', 'remote', 'report')" placeholder="e.g. Account"/>
+                            <field name="side_a_amount_field" string="Measure" widget="field_selector" options="{'model': 'side_a_model_name'}"
+                                   invisible="side_a_kind != 'model' or not side_a_model_name"/>
+                            <field name="side_a_amount_field" string="Measure Column" invisible="side_a_kind not in ('file', 'sql', 'remote', 'report')" placeholder="e.g. Balance"/>
+                            <field name="side_a_sign" string="Sign" widget="radio" options="{'horizontal': True}" invisible="side_a_kind == 'constant'"/>
+                            <field name="side_a_formula" string="Formula" invisible="side_a_kind == 'constant' or not side_a_formula"/>
+                            <field name="side_a_formula" string="Formula" groups="base.group_no_one" invisible="side_a_kind == 'constant' or side_a_formula" placeholder="e.g. (debit or 0) - (credit or 0)"/>
+                            <field name="side_a_columns" string="Columns Found" readonly="1" invisible="side_a_kind != 'file' or not side_a_columns"/>
+                            <field name="side_a_id" invisible="1"/>
+                            <button name="action_side_settings" type="object" string="More Options" icon="tune" class="btn-link ps-0"
+                                    context="{'side': 'a'}" invisible="not side_a_id" colspan="2"/>
+                        </group>
+                        <group string="Side B" name="side_b">
+                            <field name="side_b_name" string="Name" placeholder="e.g. General Ledger"/>
+                            <field name="side_b_kind" string="Source"/>
+                            <field name="side_b_model_id" string="Model" options="{'no_create': True, 'no_open': True}"
+                                   invisible="side_b_kind != 'model'" required="side_b_kind == 'model'" placeholder="e.g. Journal Item"/>
+                            <field name="side_b_model_name" invisible="1"/>
+                            <field name="side_b_file_data" string="File" filename="side_b_file_name" invisible="side_b_kind != 'file'"/>
+                            <field name="side_b_file_name" invisible="1"/>
+                            <field name="side_b_report_id" string="Report" options="{'no_create': True}" invisible="side_b_kind != 'report'"/>
+                            <field name="side_b_report_codes" string="Line Codes" invisible="side_b_kind != 'report'" placeholder="e.g. TA"/>
+                            <field name="side_b_constant" string="Expected Value" invisible="side_b_kind != 'constant'"/>
+                            <field name="side_b_domain" string="Filter" widget="domain" options="{'model': 'side_b_model_name', 'in_dialog': True}"
+                                   invisible="side_b_kind != 'model' or not side_b_model_name"/>
+                            <field name="side_b_date_field" string="Date Field" widget="field_selector" options="{'model': 'side_b_model_name'}"
+                                   invisible="side_b_kind != 'model' or not side_b_model_name"/>
+                            <field name="side_b_date_field" string="Date Column" invisible="side_b_kind not in ('file', 'sql', 'remote')" placeholder="e.g. Date"/>
+                            <field name="side_b_match_field" string="Group By" widget="field_selector" options="{'model': 'side_b_model_name'}"
+                                   invisible="side_b_kind != 'model' or not side_b_model_name"/>
+                            <field name="side_b_match_field" string="Group By Column" invisible="side_b_kind not in ('file', 'sql', 'remote', 'report')" placeholder="e.g. Account"/>
+                            <field name="side_b_amount_field" string="Measure" widget="field_selector" options="{'model': 'side_b_model_name'}"
+                                   invisible="side_b_kind != 'model' or not side_b_model_name"/>
+                            <field name="side_b_amount_field" string="Measure Column" invisible="side_b_kind not in ('file', 'sql', 'remote', 'report')" placeholder="e.g. Balance"/>
+                            <field name="side_b_sign" string="Sign" widget="radio" options="{'horizontal': True}" invisible="side_b_kind == 'constant'"/>
+                            <field name="side_b_formula" string="Formula" invisible="side_b_kind == 'constant' or not side_b_formula"/>
+                            <field name="side_b_formula" string="Formula" groups="base.group_no_one" invisible="side_b_kind == 'constant' or side_b_formula" placeholder="e.g. (debit or 0) - (credit or 0)"/>
+                            <field name="side_b_columns" string="Columns Found" readonly="1" invisible="side_b_kind != 'file' or not side_b_columns"/>
+                            <field name="side_b_id" invisible="1"/>
+                            <button name="action_side_settings" type="object" string="More Options" icon="tune" class="btn-link ps-0"
+                                    context="{'side': 'b'}" invisible="not side_b_id" colspan="2"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="is_simple">
+                        This reconciliation has more than two sides or several Group By fields or measures. Set it up in the Sides and Matching tabs.
+                    </div>
                     <notebook>
-                        <page string="Sources" name="sources">
-                            <p class="text-muted">The first source (A) is the base. Every other source is compared with it.
-                                Click a source to set where its numbers come from.</p>
+                        <page string="Sides" name="sources" invisible="is_simple">
                             <field name="source_ids" context="{'default_comparison_id': id}">
                                 <list>
                                     <field name="sequence" widget="handle"/>
-                                    <field name="letter" string="Col."/>
+                                    <field name="letter" string="Side"/>
                                     <field name="name"/>
-                                    <field name="source_type"/>
-                                    <field name="model_id"/>
+                                    <field name="source_type" string="Source"/>
+                                    <field name="model_id" string="Model"/>
                                     <field name="file_name" optional="show"/>
-                                    <field name="date_path" optional="show"/>
-                                    <field name="date_mode" optional="show"/>
-                                    <field name="merge_into_id" optional="show"/>
+                                    <field name="merge_into_id" string="Added To" optional="show"/>
                                 </list>
                             </field>
                         </page>
-                        <page string="Keys and measures" name="keys">
+                        <page string="Matching" name="matching">
                             <group>
-                                <group string="Keys" colspan="2">
-                                    <p class="text-muted" colspan="2" invisible="mode != 'total'">Totals only: keys are not used.</p>
-                                    <field name="key_ids" nolabel="1" colspan="2" context="{'default_comparison_id': id}">
+                                <group>
+                                    <field name="mode" string="Compare By" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="date_grouping" string="Split Lines By"/>
+                                    <field name="ignore_zero" string="Hide Zero Lines"/>
+                                    <field name="store_matched" string="Keep Matching Lines"/>
+                                </group>
+                            </group>
+                            <div invisible="mode != 'match'">
+                                <h5 class="mt-2">Matching Rules</h5>
+                                <p class="text-muted">Rules used to pair transactions one by one, for example bank lines with payments. They are tried from top to bottom.</p>
+                                <field name="match_rule_ids" context="{'default_comparison_id': id}">
+                                    <list>
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="name"/>
+                                        <field name="date_window" string="Max Days Apart"/>
+                                        <field name="reference_mode" string="Reference"/>
+                                        <field name="group_mode" string="Lines Combined"/>
+                                        <field name="active" widget="boolean_toggle"/>
+                                    </list>
+                                    <form>
+                                        <group>
+                                            <group>
+                                                <field name="name"/>
+                                                <field name="reference_mode" string="Reference"/>
+                                                <field name="similarity" string="Min Similarity (%)" invisible="reference_mode != 'similar'"/>
+                                                <field name="use_key" string="Same Group By on Both Sides"/>
+                                            </group>
+                                            <group>
+                                                <field name="amount_tolerance" string="Amount Tolerance"/>
+                                                <field name="date_window" string="Max Days Apart"/>
+                                                <field name="group_mode" string="Lines Combined"/>
+                                                <field name="max_group" string="Max Lines Combined" invisible="group_mode == 'one_one'"/>
+                                                <field name="active"/>
+                                            </group>
+                                        </group>
+                                    </form>
+                                </field>
+                            </div>
+                            <h5 class="mt-3">Group By and Measures</h5>
+                            <group>
+                                <group colspan="2">
+                                    <field name="key_ids" string="Group By" context="{'default_comparison_id': id}">
                                         <list editable="bottom">
                                             <field name="sequence" widget="handle"/>
                                             <field name="name"/>
                                             <field name="ignore_case"/>
-                                            <field name="trim"/>
                                             <field name="remove_spaces" optional="show"/>
-                                            <field name="remove_punctuation" optional="show"/>
                                             <field name="strip_zeros" optional="show"/>
-                                            <field name="regex" optional="hide"/>
-                                            <field name="empty_label" optional="hide"/>
+                                            <field name="remove_punctuation" optional="hide"/>
+                                            <field name="trim" optional="hide"/>
+                                            <field name="regex" optional="hide" groups="base.group_no_one"/>
                                         </list>
                                     </field>
-                                </group>
-                                <group string="Measures" colspan="2">
-                                    <field name="measure_ids" nolabel="1" colspan="2" context="{'default_comparison_id': id}">
+                                    <field name="measure_ids" string="Measures" context="{'default_comparison_id': id}">
                                         <list editable="bottom">
                                             <field name="sequence" widget="handle"/>
                                             <field name="name"/>
                                             <field name="kind"/>
-                                            <field name="is_primary"/>
-                                            <field name="digits" optional="show"/>
-                                            <field name="tolerance_abs"/>
-                                            <field name="tolerance_pct"/>
-                                            <field name="alert_threshold" optional="show"/>
-                                            <field name="code" optional="hide"/>
+                                            <field name="tolerance_abs" string="Allowed Difference"/>
+                                            <field name="tolerance_pct" string="Allowed Difference (%)" optional="show"/>
+                                            <field name="is_primary" string="Main"/>
+                                            <field name="digits" optional="hide"/>
+                                            <field name="alert_threshold" optional="hide"/>
                                         </list>
                                     </field>
                                 </group>
                             </group>
+                            <div invisible="mode == 'total'">
+                                <h5 class="mt-3">Value Mapping</h5>
+                                <p class="text-muted">When the two sides write the same thing differently, for example old account codes or names from another system.</p>
+                                <field name="key_map_ids" context="{'default_comparison_id': id}">
+                                    <list editable="bottom">
+                                        <field name="comparison_id" column_invisible="True"/>
+                                        <field name="from_value" string="Value"/>
+                                        <field name="to_value" string="Counts As"/>
+                                        <field name="source_id" string="Only on Side" options="{'no_create': True}"/>
+                                        <field name="key_id" string="Group By" options="{'no_create': True}"/>
+                                        <field name="note" optional="show"/>
+                                    </list>
+                                </field>
+                            </div>
                         </page>
-                        <page string="Period" name="period">
-                            <group>
-                                <group>
-                                    <field name="period_mode" widget="radio"/>
-                                    <field name="period_preset"/>
-                                    <field name="date_from" invisible="period_preset != 'custom'"/>
-                                    <field name="date_to" invisible="period_preset != 'custom'"/>
-                                </group>
-                                <group>
-                                    <field name="date_grouping" invisible="mode == 'total'"/>
-                                    <field name="ignore_zero"/>
-                                    <field name="store_matched"/>
-                                    <field name="line_limit"/>
-                                    <field name="run_in_background"/>
-                                </group>
-                            </group>
-                        </page>
-                        <page string="Matching rules" name="rules" invisible="mode != 'match'">
-                            <p class="text-muted">Rules are tried from top to bottom on the lines not matched yet.</p>
-                            <field name="match_rule_ids" context="{'default_comparison_id': id}">
-                                <list editable="bottom">
-                                    <field name="sequence" widget="handle"/>
-                                    <field name="name"/>
-                                    <field name="use_key"/>
-                                    <field name="amount_tolerance"/>
-                                    <field name="date_window"/>
-                                    <field name="reference_mode"/>
-                                    <field name="similarity" invisible="reference_mode != 'similar'"/>
-                                    <field name="group_mode"/>
-                                    <field name="max_group" invisible="group_mode == 'one_one'"/>
-                                    <field name="active" widget="boolean_toggle"/>
-                                </list>
-                            </field>
-                        </page>
-                        <page string="Value mapping" name="mapping" invisible="mode == 'total'">
-                            <p class="text-muted">Translate values that the sources write differently, for example old account
-                                codes, customer names in another system, or several codes that belong together.</p>
-                            <field name="key_map_ids" context="{'default_comparison_id': id}">
-                                <list editable="bottom">
-                                    <field name="comparison_id" column_invisible="True"/>
-                                    <field name="key_id" options="{'no_create': True}"/>
-                                    <field name="source_id" options="{'no_create': True}"/>
-                                    <field name="from_value"/>
-                                    <field name="to_value"/>
-                                    <field name="note" optional="show"/>
-                                </list>
-                            </field>
-                        </page>
-                        <page string="Explainers" name="explainers">
-                            <p class="text-muted">Explainers look for the usual causes of a difference after each run, and
-                                can explain lines automatically when the records found total the difference.</p>
+                        <page string="Automatic Checks" name="explainers">
+                            <p class="text-muted">After each check these searches look for the usual causes of a difference. When what they find adds up to the difference, the line is explained automatically.</p>
                             <field name="explainer_ids" context="{'default_comparison_id': id}">
                                 <list>
                                     <field name="sequence" widget="handle"/>
                                     <field name="name"/>
-                                    <field name="model_id"/>
                                     <field name="reason_id"/>
-                                    <field name="auto_explain"/>
+                                    <field name="model_id" optional="show"/>
                                     <field name="active" widget="boolean_toggle"/>
                                 </list>
                             </field>
                         </page>
-                        <page string="Review and schedule" name="review">
+                        <page string="Approval" name="review">
                             <group>
-                                <group string="Review">
-                                    <field name="preparer_id" widget="many2one_avatar_user"/>
-                                    <field name="reviewer_ids" widget="many2many_avatar_user"/>
-                                    <field name="require_review"/>
+                                <group string="Approval">
+                                    <field name="reviewer_ids" widget="many2many_avatar_user" string="Approvers"/>
                                     <field name="segregate"/>
-                                    <field name="auto_certify"/>
+                                    <field name="auto_certify" string="Approve Automatically"/>
                                     <field name="auto_certify_amount" invisible="auto_certify != 'threshold'"/>
-                                    <field name="recheck_approved"/>
+                                    <field name="recheck_approved" string="Re-check Approved Periods"/>
                                     <field name="recheck_count" invisible="not recheck_approved"/>
                                 </group>
-                                <group string="Schedule and alerts">
-                                    <field name="schedule"/>
-                                    <field name="next_run" invisible="schedule == 'manual'"/>
-                                    <field name="notify_user_ids" widget="many2many_avatar_user"/>
-                                    <field name="notify_on"/>
-                                    <field name="create_activity"/>
+                                <group string="Scheduling">
+                                    <field name="schedule" string="Check Automatically"/>
+                                    <field name="next_run" string="Next Check" invisible="schedule == 'manual'"/>
+                                    <field name="notify_user_ids" widget="many2many_avatar_user" string="Notify"/>
+                                    <field name="notify_on" string="Notify When"/>
+                                    <field name="create_activity" string="Schedule an Activity"/>
                                 </group>
                             </group>
                         </page>
-                        <page string="Adjustments" name="adjust">
-                            <p class="text-muted">Defaults for draft adjusting entries created from differences.</p>
+                        <page string="Other Info" name="other">
                             <group>
-                                <group>
+                                <group string="Adjustment Entries">
                                     <field name="adj_journal_id"/>
-                                    <field name="adj_sign"/>
+                                    <field name="adj_account_id" string="Account"/>
+                                    <field name="adj_counter_account_id" string="Counterpart Account"/>
+                                    <field name="adj_sign" string="Amount Booked"/>
                                 </group>
-                                <group>
-                                    <field name="adj_account_id"/>
-                                    <field name="adj_counter_account_id"/>
+                                <group string="Companies and Currency">
+                                    <field name="company_mode"/>
+                                    <field name="currency_id"/>
+                                </group>
+                                <group string="Technical" groups="base.group_no_one">
+                                    <field name="code"/>
+                                    <field name="line_limit"/>
+                                    <field name="run_in_background"/>
+                                    <field name="recipe_code" readonly="1"/>
+                                    <button name="action_export_json" type="object" string="Export" icon="download" class="btn-link ps-0" colspan="2"/>
                                 </group>
                             </group>
                         </page>
                         <page string="Description" name="description">
-                            <field name="description" placeholder="What is compared, why it should agree and how to read the result"/>
+                            <field name="description" placeholder="Why these numbers should agree and how to read the result"/>
                         </page>
                     </notebook>
                 </sheet>
@@ -301,12 +389,18 @@
     </record>
 
     <record id="action_recon_comparison" model="ir.actions.act_window">
-        <field name="name">Reconciliations</field>
+        <field name="name">Overview</field>
         <field name="res_model">recon.comparison</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Find out why two numbers do not agree</p>
-            <p>Start from a recipe (Configuration, Recipes) or create a comparison: pick the sources, the keys and the measures.</p>
+            <p>Click New, or add ready-made reconciliations from Configuration &gt; Templates.</p>
         </field>
+    </record>
+
+    <record id="action_recon_comparison_config" model="ir.actions.act_window">
+        <field name="name">Reconciliations</field>
+        <field name="res_model">recon.comparison</field>
+        <field name="view_mode">list,form</field>
     </record>
 </odoo>

@@ -40,9 +40,9 @@ class ReconReason(models.Model):
     description = fields.Text(translate=True, help='What this reason means and what is usually done about it.')
     category_id = fields.Many2one('recon.category', help='Leave empty to offer the reason everywhere.')
     resolution = fields.Selection([
-        ('explained', 'Explained, no action'),
-        ('to_fix', 'Needs a correction'),
-        ('accepted', 'Accepted difference'),
+        ('explained', 'Explained'),
+        ('to_fix', 'To Correct'),
+        ('accepted', 'Accepted'),
     ], default='explained', required=True,
         help='The resolution given to a line when this reason is chosen.')
     active = fields.Boolean(default=True)
@@ -50,18 +50,18 @@ class ReconReason(models.Model):
 
 class ReconKey(models.Model):
     _name = 'recon.key'
-    _description = 'Key Part of a Comparison'
+    _description = 'Match Field'
     _order = 'sequence, id'
 
     comparison_id = fields.Many2one('recon.comparison', required=True, ondelete='cascade', index=True)
     sequence = fields.Integer(default=10)
     name = fields.Char(required=True, help='What this part of the key is, for example Account, Partner or Product.')
     ignore_case = fields.Boolean(default=True)
-    trim = fields.Boolean(string='Trim spaces', default=True)
+    trim = fields.Boolean(string='Trim Spaces', default=True)
     remove_spaces = fields.Boolean(help='Remove every space, for example in VAT or IBAN numbers.')
     remove_punctuation = fields.Boolean(help='Remove dots, dashes, slashes and similar characters.')
-    strip_zeros = fields.Boolean(string='Remove leading zeros', help='0001200 and 1200 become the same key.')
-    regex = fields.Char(string='Keep only (regular expression)',
+    strip_zeros = fields.Boolean(string='Remove Leading Zeros', help='0001200 and 1200 become the same key.')
+    regex = fields.Char(string='Keep Only (regular Expression)',
                         help='Keep only the part matched by this expression, for example ^\\d{4} for the first four '
                              'digits of an account code. If there is a group in the expression, the first group is kept.')
     empty_label = fields.Char(default='(empty)', translate=True)
@@ -100,7 +100,7 @@ class ReconKey(models.Model):
 
 class ReconMeasure(models.Model):
     _name = 'recon.measure'
-    _description = 'Measure Compared'
+    _description = 'Number Compared'
     _order = 'sequence, id'
 
     comparison_id = fields.Many2one('recon.comparison', required=True, ondelete='cascade', index=True)
@@ -111,13 +111,13 @@ class ReconMeasure(models.Model):
         ('amount', 'Amount'),
         ('quantity', 'Quantity'),
         ('count', 'Count'),
-        ('other', 'Other number'),
+        ('other', 'Other'),
     ], default='amount', required=True,
         help='Amounts can be converted to the comparison currency; counts are shown without decimals.')
     digits = fields.Integer(default=2, help='Decimals used to round values before comparing and to show them.')
-    tolerance_abs = fields.Float(string='Tolerance (amount)', help='Differences up to this amount count as matched.')
-    tolerance_pct = fields.Float(string='Tolerance (%)', help='Differences up to this percentage of the base value count as matched.')
-    is_primary = fields.Boolean(string='Main measure', help='Shown in the lists, totals and alerts. The first measure is used when none is marked.')
+    tolerance_abs = fields.Float(string='Allowed Difference', help='Differences up to this amount count as matched.')
+    tolerance_pct = fields.Float(string='Allowed difference (%)', help='Differences up to this percentage of the base value count as matched.')
+    is_primary = fields.Boolean(string='Main Measure', help='Shown in the lists, totals and alerts. The first measure is used when none is marked.')
     alert_threshold = fields.Float(help='Alerts are sent only when the total absolute difference of this measure is above this amount.')
 
     @api.depends('name')
@@ -135,7 +135,7 @@ class ReconMeasure(models.Model):
 
 class ReconKeyMap(models.Model):
     _name = 'recon.key.map'
-    _description = 'Key Value Mapping'
+    _description = 'Value Translation'
     _order = 'source_id, key_id, from_value'
 
     comparison_id = fields.Many2one('recon.comparison', required=True, ondelete='cascade', index=True)
@@ -156,29 +156,29 @@ class ReconMatchRule(models.Model):
     sequence = fields.Integer(default=10)
     name = fields.Char(required=True)
     active = fields.Boolean(default=True)
-    use_key = fields.Boolean(string='Same key', default=True, help='Both sides must have the same key (for example the same partner).')
+    use_key = fields.Boolean(string='Same Key', default=True, help='Both sides must have the same key (for example the same partner).')
     reference_mode = fields.Selection([
-        ('none', 'Not used'),
+        ('none', 'Ignored'),
         ('equal', 'Equal'),
-        ('contains', 'One contains the other'),
+        ('contains', 'One Contains the Other'),
         ('similar', 'Similar'),
     ], default='none', required=True)
     similarity = fields.Integer(default=80, help='Minimum similarity in percent when the reference mode is Similar.')
     amount_tolerance = fields.Float(help='Largest difference between the amounts that still matches.')
-    date_window = fields.Integer(string='Date window (days)', default=0,
+    date_window = fields.Integer(string='Date Window (days)', default=0,
                                  help='Largest number of days between the two dates. Use -1 to ignore dates.')
     group_mode = fields.Selection([
-        ('one_one', 'One to one'),
-        ('many_one', 'Several compared lines to one base line'),
-        ('one_many', 'One compared line to several base lines'),
+        ('one_one', 'One to One'),
+        ('many_one', 'Many B Lines to One A Line'),
+        ('one_many', 'One B Line to Many A Lines'),
     ], default='one_one', required=True)
-    max_group = fields.Integer(string='Largest group', default=3,
+    max_group = fields.Integer(string='Largest Group', default=3,
                                help='Largest number of lines combined in one match. Higher values are slower.')
 
 
 class ReconExplainer(models.Model):
     _name = 'recon.explainer'
-    _description = 'Explainer (search for usual causes)'
+    _description = 'Automatic Check'
     _order = 'sequence, id'
 
     comparison_id = fields.Many2one('recon.comparison', required=True, ondelete='cascade', index=True)
@@ -188,23 +188,23 @@ class ReconExplainer(models.Model):
     reason_id = fields.Many2one('recon.reason', required=True)
     model_id = fields.Many2one('ir.model', required=True, ondelete='cascade',
                                domain="[('transient', '=', False)]")
-    model_name = fields.Char(related='model_id.model', string='Model name')
+    model_name = fields.Char(related='model_id.model', string='Model Name')
     domain = fields.Char(default='[]',
                          help='Records that could explain a difference. You can use date_from, date_to, company_ids '
                               'and the comparison keys in the domain.')
-    date_path = fields.Char(string='Date field', help='Filter the records on the run period with this field.')
+    date_path = fields.Char(string='Date Field', help='Filter the records on the run period with this field.')
     period_filter = fields.Selection([
-        ('period', 'Inside the period'),
-        ('as_of', 'Up to the end of the period'),
-        ('none', 'No date filter'),
+        ('period', 'In the Period'),
+        ('as_of', 'Up to Period End'),
+        ('none', 'No Date Filter'),
     ], default='period', required=True)
-    company_path = fields.Char(string='Company field', default='company_id')
+    company_path = fields.Char(string='Company Field', default='company_id')
     key_paths = fields.Char(help='Fields giving the key of each record, separated by commas, in the order of the '
                                  'comparison keys. Leave empty to report the findings for the whole run.')
-    amount_path = fields.Char(string='Amount field', help='Field totalled to see if the records explain the difference. '
+    amount_path = fields.Char(string='Amount Field', help='Field totalled to see if the records explain the difference. '
                                                        'Leave empty to only count the records.')
     factor = fields.Float(default=1.0, help='Multiply the amount, for example -1 to turn credits into positive values.')
     auto_explain = fields.Boolean(default=True,
                                   help='When the records found total the difference of a line, set the line to explained.')
-    help_text = fields.Text(string='What to do', translate=True,
+    help_text = fields.Text(string='What to Do', translate=True,
                             help='Advice shown with the findings, for example how to correct the records.')

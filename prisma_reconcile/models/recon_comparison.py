@@ -20,18 +20,18 @@ from .recon_source import bucket_label
 _logger = logging.getLogger(__name__)
 
 PERIOD_PRESETS = [
-    ('this_month', 'This month'),
-    ('last_month', 'Last month'),
-    ('this_quarter', 'This quarter'),
-    ('last_quarter', 'Last quarter'),
-    ('this_year', 'This calendar year'),
-    ('last_year', 'Last calendar year'),
-    ('this_fiscal_year', 'This fiscal year'),
-    ('last_fiscal_year', 'Last fiscal year'),
-    ('last_30_days', 'Last 30 days'),
+    ('this_month', 'This Month'),
+    ('last_month', 'Last Month'),
+    ('this_quarter', 'This Quarter'),
+    ('last_quarter', 'Last Quarter'),
+    ('this_year', 'This Year'),
+    ('last_year', 'Last Year'),
+    ('this_fiscal_year', 'This Fiscal Year'),
+    ('last_fiscal_year', 'Last Fiscal Year'),
+    ('last_30_days', 'Last 30 Days'),
     ('today', 'Today'),
-    ('all', 'All dates'),
-    ('custom', 'Custom dates'),
+    ('all', 'All Dates'),
+    ('custom', 'Custom'),
 ]
 
 STATUS_ORDER = {'different': 4, 'only_base': 3, 'only_other': 2, 'matched': 0}
@@ -39,7 +39,7 @@ STATUS_ORDER = {'different': 4, 'only_base': 3, 'only_other': 2, 'matched': 0}
 
 class ReconComparison(models.Model):
     _name = 'recon.comparison'
-    _description = 'Reconciliation Comparison'
+    _description = 'Reconciliation'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'sequence, name'
 
@@ -50,103 +50,103 @@ class ReconComparison(models.Model):
     color = fields.Integer()
     category_id = fields.Many2one('recon.category', tracking=True)
     description = fields.Html(help='What is compared, why the numbers should agree and how to read the result.')
-    recipe_code = fields.Char(readonly=True, help='Recipe this comparison was created from.')
+    recipe_code = fields.Char(readonly=True, string='Template', help='Template this reconciliation was created from.')
 
     company_ids = fields.Many2many('res.company', string='Companies', default=lambda self: self.env.company,
                                    help='Leave empty to use the companies selected when running.')
     company_mode = fields.Selection([
-        ('together', 'All companies together'),
-        ('each', 'One run per company'),
-    ], default='together', required=True)
-    currency_id = fields.Many2one('res.currency', string='Convert amounts to',
+        ('together', 'All Companies Together'),
+        ('each', 'One Result per Company'),
+    ], default='together', required=True, string='Multi-Company')
+    currency_id = fields.Many2one('res.currency', string='Convert to Currency',
                                   help='Convert amounts of each company (and of files) to this currency at the end '
                                        'of the period. Leave empty to keep company currency amounts.')
 
     mode = fields.Selection([
-        ('balance', 'Balances by key'),
-        ('total', 'Totals only'),
-        ('match', 'Transaction matching'),
+        ('balance', 'Total per Group'),
+        ('total', 'Grand Total Only'),
+        ('match', 'Match Transactions'),
     ], default='balance', required=True, tracking=True,
-        help='Balances by key: totals per account, partner, product... Totals only: one number per source. '
-             'Transaction matching: pair individual lines (for example bank lines with payments).')
+        help='Total per Group: one line per account, partner, product... Grand Total Only: one number per side. '
+             'Match Transactions: pair individual lines, for example bank lines with payments.')
     period_mode = fields.Selection([
-        ('as_of', 'Balance at the end of the period'),
-        ('period', 'Movements inside the period'),
-        ('none', 'No date filter'),
-    ], default='period', required=True,
+        ('as_of', 'Balance at Period End'),
+        ('period', 'Movements in the Period'),
+        ('none', 'All Dates'),
+    ], default='period', required=True, string='Dates',
         help='Sources can override this, for example a balance on one side and movements on the other.')
-    period_preset = fields.Selection(PERIOD_PRESETS, default='last_month', required=True)
-    date_from = fields.Date()
-    date_to = fields.Date()
+    period_preset = fields.Selection(PERIOD_PRESETS, default='last_month', required=True, string='Period')
+    date_from = fields.Date(string='From')
+    date_to = fields.Date(string='To')
     date_grouping = fields.Selection([
-        ('none', 'No'),
-        ('day', 'By day'),
-        ('week', 'By week'),
-        ('month', 'By month'),
-        ('quarter', 'By quarter'),
-        ('year', 'By year'),
-    ], default='none', required=True, string='Split by period',
+        ('none', 'No Split'),
+        ('day', 'Day'),
+        ('week', 'Week'),
+        ('month', 'Month'),
+        ('quarter', 'Quarter'),
+        ('year', 'Year'),
+    ], default='none', required=True, string='Split Lines by',
         help='Add the period to the key, so each month (for example) is compared separately.')
 
-    source_ids = fields.One2many('recon.source', 'comparison_id', string='Sources', copy=True)
-    key_ids = fields.One2many('recon.key', 'comparison_id', string='Keys', copy=True)
-    measure_ids = fields.One2many('recon.measure', 'comparison_id', string='Measures', copy=True)
-    key_map_ids = fields.One2many('recon.key.map', 'comparison_id', string='Value mapping', copy=True)
-    match_rule_ids = fields.One2many('recon.match.rule', 'comparison_id', string='Matching rules', copy=True)
-    explainer_ids = fields.One2many('recon.explainer', 'comparison_id', string='Explainers', copy=True)
+    source_ids = fields.One2many('recon.source', 'comparison_id', string='Sides', copy=True)
+    key_ids = fields.One2many('recon.key', 'comparison_id', string='Match Fields', copy=True)
+    measure_ids = fields.One2many('recon.measure', 'comparison_id', string='Numbers', copy=True)
+    key_map_ids = fields.One2many('recon.key.map', 'comparison_id', string='Translate Values', copy=True)
+    match_rule_ids = fields.One2many('recon.match.rule', 'comparison_id', string='Matching Rules', copy=True)
+    explainer_ids = fields.One2many('recon.explainer', 'comparison_id', string='Automatic Checks', copy=True)
     source_count = fields.Integer(compute='_compute_counts')
-    file_source_id = fields.Many2one('recon.source', compute='_compute_counts', string='File source')
+    file_source_id = fields.Many2one('recon.source', compute='_compute_counts', string='File Source')
 
-    ignore_zero = fields.Boolean(string='Hide lines where everything is zero', default=True)
-    store_matched = fields.Boolean(string='Keep matched lines', default=True,
+    ignore_zero = fields.Boolean(string='Hide Lines Where Everything is Zero', default=True)
+    store_matched = fields.Boolean(string='Keep Matched Lines', default=True,
                                    help='Keep the lines that agree in the results. Turn off for very large comparisons.')
-    line_limit = fields.Integer(default=50000, help='Largest number of lines kept per run.')
-    run_in_background = fields.Boolean(help='Queue runs and compute them in the background.')
+    line_limit = fields.Integer(string='Most Lines Kept', default=50000, help='Largest number of lines kept per check.')
+    run_in_background = fields.Boolean(string='Check in the Background', help='Useful for very large data: the check is queued and done a minute later.')
 
     preparer_id = fields.Many2one('res.users', string='Preparer', default=lambda self: self.env.user, tracking=True)
     reviewer_ids = fields.Many2many('res.users', 'recon_comparison_reviewer_rel', string='Reviewers',
                                     help='Users who may approve runs. Leave empty to allow every reviewer.')
     require_review = fields.Boolean(default=True, help='Runs must be approved before they count as done.')
-    segregate = fields.Boolean(string='Reviewer must differ from preparer', default=True)
+    segregate = fields.Boolean(string='Approver Must Be Someone Else', default=lambda self: self.env.company.recon_segregate)
     auto_certify = fields.Selection([
         ('never', 'Never'),
-        ('clean', 'When there is no unexplained difference'),
-        ('threshold', 'When the unexplained difference is below a threshold'),
-        ('zero', 'When every value is zero'),
-    ], default='never', required=True, string='Approve automatically')
+        ('clean', 'When Nothing Is Left to Explain'),
+        ('threshold', 'When What Is Left Is Below a Threshold'),
+        ('zero', 'When Every Value Is Zero'),
+    ], default='never', required=True, string='Approve Automatically')
     auto_certify_amount = fields.Float(string='Threshold')
-    recheck_approved = fields.Boolean(string='Re-check approved periods',
+    recheck_approved = fields.Boolean(string='Re-check Approved Periods',
                                       help='Every day, compute the last approved periods again and warn when a '
                                            'number has changed after approval.')
-    recheck_count = fields.Integer(string='Periods to re-check', default=3)
+    recheck_count = fields.Integer(string='Periods to Re-check', default=3)
 
     schedule = fields.Selection([
-        ('manual', 'Only when run by hand'),
-        ('daily', 'Every day'),
-        ('weekly', 'Every week'),
-        ('monthly', 'Every month'),
+        ('manual', 'Manually'),
+        ('daily', 'Daily'),
+        ('weekly', 'Weekly'),
+        ('monthly', 'Monthly'),
     ], default='manual', required=True, tracking=True)
     next_run = fields.Datetime()
     notify_user_ids = fields.Many2many('res.users', 'recon_comparison_notify_rel', string='Notify',
                                        help='Users told about the result of scheduled runs.')
     notify_on = fields.Selection([
-        ('always', 'After every run'),
-        ('differences', 'Only when there are differences'),
-        ('change', 'Only when the result changed'),
+        ('always', 'Always'),
+        ('differences', 'When There Are Differences'),
+        ('change', 'When the Result Changes'),
     ], default='differences', required=True)
     create_activity = fields.Boolean(default=True, help='Give the preparer a to-do when a run has differences.')
 
-    adj_journal_id = fields.Many2one('account.journal', string='Journal for adjustments')
-    adj_account_id = fields.Many2one('account.account', string='Account to adjust')
-    adj_counter_account_id = fields.Many2one('account.account', string='Counterpart account')
-    adj_sign = fields.Selection([('plus', 'Book the difference (B - A)'), ('minus', 'Book the opposite (A - B)')],
-                                default='plus', string='Amount booked')
+    adj_journal_id = fields.Many2one('account.journal', string='Adjustment Journal', default=lambda self: self.env.company.recon_adj_journal_id)
+    adj_account_id = fields.Many2one('account.account', string='Account to Adjust')
+    adj_counter_account_id = fields.Many2one('account.account', string='Counterpart Account')
+    adj_sign = fields.Selection([('plus', 'Difference (B - A)'), ('minus', 'Opposite (A - B)')],
+                                default='plus', string='Amount Booked')
 
     run_ids = fields.One2many('recon.run', 'comparison_id', string='Runs')
     run_count = fields.Integer(compute='_compute_counts')
     last_run_id = fields.Many2one('recon.run', compute='_compute_last_run', store=True)
     last_result = fields.Selection([
-        ('never', 'Not run yet'), ('clean', 'Agrees'), ('explained', 'Differences explained'),
+        ('never', 'Not Checked'), ('clean', 'Matching'), ('explained', 'Explained'),
         ('differences', 'Differences'), ('error', 'Error'),
     ], compute='_compute_last_run', store=True, default='never')
     last_difference = fields.Float(compute='_compute_last_run', store=True)
@@ -182,7 +182,7 @@ class ReconComparison(models.Model):
     def _check_sources(self):
         for rec in self:
             if rec.mode == 'match' and any(s.source_type == 'constant' for s in rec.source_ids):
-                raise ValidationError(self.env._('Transaction matching cannot use an expected value source.'))
+                raise ValidationError(self.env._('Match Transactions cannot use a Fixed Value side.'))
 
     def _column_sources(self):
         self.ensure_one()
@@ -253,20 +253,20 @@ class ReconComparison(models.Model):
         if len(runs) == 1:
             return runs.action_open()
         return {'type': 'ir.actions.act_window', 'res_model': 'recon.run', 'view_mode': 'list,form',
-                'domain': [('id', 'in', runs.ids)], 'name': self.env._('Runs')}
+                'domain': [('id', 'in', runs.ids)], 'name': self.env._('Results')}
 
     def action_run_wizard(self):
         return {
             'type': 'ir.actions.act_window', 'res_model': 'recon.run.wizard', 'view_mode': 'form', 'target': 'new',
-            'context': {'default_comparison_ids': [(6, 0, self.ids)]}, 'name': self.env._('Run reconciliation'),
+            'context': {'default_comparison_ids': [(6, 0, self.ids)]}, 'name': self.env._('Check a Period'),
         }
 
     def _start_runs(self, date_from, date_to, company_ids=None, background=None, origin='manual'):
         self.ensure_one()
         if not self.source_ids:
-            raise UserError(self.env._('Add at least one source to "%s".', self.name))
+            raise UserError(self.env._('Set up the sides of "%s" first.', self.name))
         if not self.measure_ids:
-            raise UserError(self.env._('Add at least one measure to "%s".', self.name))
+            raise UserError(self.env._('Add a Measure to "%s" first (Matching tab).', self.name))
         companies = self.env['res.company'].browse(company_ids) if company_ids else (self.company_ids or self.env.company)
         groups = [companies] if self.company_mode == 'together' else [c for c in companies]
         runs = self.env['recon.run']
@@ -637,7 +637,7 @@ class ReconComparison(models.Model):
             except Exception as exc:  # noqa: BLE001 - an explainer must never stop a run
                 _logger.warning('Explainer %s failed: %s', explainer.name, exc)
                 Finding.create({'run_id': run.id, 'explainer_id': explainer.id, 'reason_id': explainer.reason_id.id,
-                                'note': self.env._('Could not run: %s', exc)})
+                                'note': self.env._('Could not check: %s', exc)})
                 continue
             if not records:
                 continue
@@ -727,7 +727,7 @@ class ReconComparison(models.Model):
                     rec._start_runs(*rec._default_period(), background=False, origin='schedule')
             except Exception as exc:  # noqa: BLE001
                 _logger.exception('Scheduled reconciliation %s failed', rec.name)
-                rec.message_post(body=self.env._('Scheduled run failed: %s', exc))
+                rec.message_post(body=self.env._('Scheduled check failed: %s', exc))
             rec._compute_next_run(now)
             if not odoo_module.current_test:
                 self.env.cr.commit()
@@ -770,12 +770,13 @@ class ReconComparison(models.Model):
     def action_upload_file(self):
         self.ensure_one()
         return {'type': 'ir.actions.act_window', 'res_model': 'recon.source', 'res_id': self.file_source_id.id,
-                'view_mode': 'form', 'target': 'new', 'name': self.env._('Upload the file')}
+                'view_mode': 'form', 'target': 'new', 'name': self.env._('Upload File: %s', self.file_source_id.name),
+                'views': [(self.env.ref('prisma_reconcile.view_recon_source_upload_form').id, 'form')]}
 
     def action_open_runs(self):
         self.ensure_one()
         return {'type': 'ir.actions.act_window', 'res_model': 'recon.run', 'view_mode': 'list,form,graph,pivot',
-                'domain': [('comparison_id', '=', self.id)], 'name': self.env._('Runs of %s', self.name),
+                'domain': [('comparison_id', '=', self.id)], 'name': self.env._('Results: %s', self.name),
                 'context': {'default_comparison_id': self.id}}
 
     def action_open_last(self):
@@ -839,7 +840,7 @@ class ReconComparison(models.Model):
     def _import_dict(self, data, overrides=None):
         """Create a comparison from a dictionary (export file or recipe). Skips parts whose model is missing."""
         if data.get('format') not in (None, 'prisma_reconcile/1'):
-            raise UserError(self.env._('This file is not a reconciliation comparison.'))
+            raise UserError(self.env._('This file is not an exported reconciliation.'))
         IrModel = self.env['ir.model']
         category = False
         if data.get('category'):

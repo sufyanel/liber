@@ -163,7 +163,7 @@ class TestReconEngine(ReconCommon):
         part = self._aml_source(comp, 'Others', 30, domain="[('ref', '!=', 'R1')]")
         third = self._aml_source(comp, 'Third', 40)
         part.merge_into_id = comp.source_ids.filtered(lambda s: s.name == 'R1 only')
-        self.assertEqual(part.letter, 'B+')
+        self.assertEqual(part.letter, 'B (added)')
         self.assertEqual(third.letter, 'C')
         run = self._run(comp)
         self.assertEqual(run.result, 'clean')
@@ -247,6 +247,62 @@ class TestReconEngine(ReconCommon):
             self.env['recon.source.measure'].create({'source_id': src.id, 'measure_id': comp.measure_ids.id, 'path': 'balance'})
         run = self._run(comp)
         self.assertEqual(run.result, 'clean')
+
+    def test_simple_screen(self):
+        aml = self.env['ir.model']._get('account.move.line')
+        comp = self.env['recon.comparison'].create({
+            'name': 'Simple', 'period_preset': 'custom', 'date_from': date(2026, 11, 1), 'date_to': date(2026, 11, 30),
+            'match_label': 'Account', 'number_label': 'Balance',
+            'side_a_name': 'All', 'side_a_kind': 'model', 'side_a_model_id': aml.id,
+            'side_a_domain': "[('account_id', 'in', %s)]" % (self.acc_a | self.acc_b).ids,
+            'side_a_date_field': 'date', 'side_a_match_field': 'account_id', 'side_a_amount_field': 'balance',
+            'side_b_name': 'Without R2', 'side_b_kind': 'model', 'side_b_model_id': aml.id,
+            'side_b_domain': "[('account_id', 'in', %s), ('ref', '!=', 'R2')]" % (self.acc_a | self.acc_b).ids,
+            'side_b_date_field': 'date', 'side_b_match_field': 'account_id', 'side_b_amount_field': 'balance',
+        })
+        self.assertTrue(comp.is_simple)
+        self.assertEqual(len(comp.source_ids), 2)
+        self.assertEqual(comp.mode, 'balance')
+        run = self._run(comp)
+        self.assertEqual(run.different_count, 1)
+        self.assertEqual(run.side_a_name, 'All')
+        comp.allowed_difference = 60.0
+        self.assertEqual(self._run(comp).result, 'clean')
+        comp.write({'side_b_sign': 'reverse', 'side_b_formula': 'rec.debit - rec.credit'})
+        self.assertEqual(comp.side_b_id.measure_ids.factor, -1.0)
+        self.assertEqual(comp.side_b_formula, 'rec.debit - rec.credit')
+        comp.write({'side_a_match_field': False, 'side_b_match_field': False})
+        self.assertEqual(comp.mode, 'total')
+
+    def test_odoo_style_helpers(self):
+        aml = self.env['ir.model']._get('account.move.line')
+        self.env.company.write({'recon_allowed_difference': 0.5, 'recon_segregate': False})
+        comp = self.env['recon.comparison'].create({
+            'name': 'Labels', 'period_preset': 'custom', 'date_from': date(2026, 11, 1), 'date_to': date(2026, 11, 30),
+            'side_a_name': 'All', 'side_a_kind': 'model', 'side_a_model_id': aml.id,
+            'side_a_domain': "[('account_id', 'in', %s)]" % (self.acc_a | self.acc_b).ids,
+            'side_a_date_field': 'date', 'side_a_match_field': 'account_id', 'side_a_amount_field': 'balance',
+            'side_b_name': 'Without R2', 'side_b_kind': 'model', 'side_b_model_id': aml.id,
+            'side_b_domain': "[('account_id', 'in', %s), ('ref', '!=', 'R2')]" % (self.acc_a | self.acc_b).ids,
+            'side_b_date_field': 'date', 'side_b_match_field': 'account_id', 'side_b_amount_field': 'balance',
+        })
+        # labels come from the fields picked, defaults from Settings
+        self.assertEqual(comp.match_label, 'Account')
+        self.assertEqual(comp.number_label, 'Balance')
+        self.assertEqual(comp.allowed_difference, 0.5)
+        self.assertFalse(comp.segregate)
+        run = self._run(comp)
+        comp.invalidate_recordset()
+        self.assertEqual(comp.open_line_count, run.open_count)
+        self.assertTrue(comp.open_line_count)
+        self.assertEqual(comp.action_open_open_lines()['domain'], [('run_id', '=', run.id)])
+        run.action_submit()
+        comp.invalidate_recordset()
+        self.assertEqual(comp.to_approve_count, 1)
+        self.assertEqual(run.action_open_comparison()['res_id'], comp.id)
+        settings = self.env['res.config.settings'].create({'recon_allowed_difference': 2.0})
+        settings.execute()
+        self.assertEqual(self.env.company.recon_allowed_difference, 2.0)
 
     def test_preview(self):
         comp = self._comparison()

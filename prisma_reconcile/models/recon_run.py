@@ -13,15 +13,15 @@ from odoo.tools import html_escape
 _logger = logging.getLogger(__name__)
 
 LINE_STATUS = [
-    ('matched', 'Agrees'),
+    ('matched', 'Matching'),
     ('different', 'Different'),
     ('only_base', 'Only in A'),
-    ('only_other', 'Missing in A'),
+    ('only_other', 'Only in B'),
 ]
 RESOLUTION = [
-    ('open', 'Open'),
+    ('open', 'To Explain'),
     ('explained', 'Explained'),
-    ('to_fix', 'To correct'),
+    ('to_fix', 'To Correct'),
     ('fixed', 'Corrected'),
     ('accepted', 'Accepted'),
 ]
@@ -29,7 +29,7 @@ RESOLUTION = [
 
 class ReconRun(models.Model):
     _name = 'recon.run'
-    _description = 'Reconciliation Run'
+    _description = 'Reconciliation Result'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'run_date desc, id desc'
 
@@ -37,36 +37,46 @@ class ReconRun(models.Model):
     comparison_id = fields.Many2one('recon.comparison', required=True, ondelete='cascade', index=True, tracking=True)
     category_id = fields.Many2one(related='comparison_id.category_id', store=True)
     mode = fields.Selection(related='comparison_id.mode')
-    date_from = fields.Date()
-    date_to = fields.Date()
+    date_from = fields.Date(string='From')
+    date_to = fields.Date(string='To')
     period_label = fields.Char(compute='_compute_period_label')
     company_ids = fields.Many2many('res.company', string='Companies')
     currency_id = fields.Many2one('res.currency', compute='_compute_currency')
-    origin = fields.Selection([('manual', 'By hand'), ('schedule', 'Scheduled'), ('api', 'API')], default='manual')
+    origin = fields.Selection([('manual', 'Manual'), ('schedule', 'Scheduled'), ('api', 'API')], default='manual')
     state = fields.Selection([
-        ('queued', 'Queued'), ('draft', 'Not computed'), ('running', 'Running'), ('done', 'Done'), ('error', 'Error'),
+        ('queued', 'Queued'), ('draft', 'Not Checked'), ('running', 'Running'), ('done', 'Done'), ('error', 'Error'),
     ], default='draft', tracking=True)
     result = fields.Selection([
-        ('clean', 'Agrees'), ('explained', 'Differences explained'), ('differences', 'Differences'),
+        ('clean', 'Matching'), ('explained', 'Explained'), ('differences', 'Differences'),
     ], tracking=True)
     review_state = fields.Selection([
-        ('draft', 'In preparation'), ('to_review', 'To review'), ('approved', 'Approved'),
-        ('auto', 'Approved automatically'), ('reopened', 'Reopened'),
-    ], default='draft', tracking=True, string='Review')
-    prepared_by = fields.Many2one('res.users', readonly=True)
+        ('draft', 'Draft'), ('to_review', 'To Approve'), ('approved', 'Approved'),
+        ('auto', 'Auto-Approved'), ('reopened', 'Reopened'),
+    ], default='draft', tracking=True, string='Approval')
+    prepared_by = fields.Many2one('res.users', readonly=True, string='Prepared by')
     prepared_on = fields.Datetime(readonly=True)
-    approved_by = fields.Many2one('res.users', readonly=True)
-    approved_on = fields.Datetime(readonly=True)
-    run_date = fields.Datetime(readonly=True)
+    approved_by = fields.Many2one('res.users', readonly=True, string='Approved by')
+    approved_on = fields.Datetime(readonly=True, string='Approved on')
+    run_date = fields.Datetime(readonly=True, string='Checked on')
     duration = fields.Float(readonly=True, string='Duration (s)')
     error = fields.Text(readonly=True)
     timings = fields.Text(readonly=True)
     note = fields.Html(string='Conclusion')
+    side_a_name = fields.Char(compute='_compute_side_names', string='Side a')
+    side_b_name = fields.Char(compute='_compute_side_names', string='Side B')
+
+    @api.depends('comparison_id.source_ids.name', 'comparison_id.source_ids.sequence')
+    def _compute_side_names(self):
+        for run in self:
+            columns = run.comparison_id._column_sources() if run.comparison_id else []
+            run.side_a_name = columns[0].name if len(columns) > 0 else False
+            run.side_b_name = columns[1].name if len(columns) > 1 else False
+    is_simple = fields.Boolean(related='comparison_id.is_simple')
 
     line_ids = fields.One2many('recon.run.line', 'run_id', string='Lines')
     summary_ids = fields.One2many('recon.run.summary', 'run_id', string='Totals')
-    finding_ids = fields.One2many('recon.run.finding', 'run_id', string='Findings')
-    run_finding_ids = fields.One2many('recon.run.finding', 'run_id', domain=[('line_id', '=', False)], string='General findings')
+    finding_ids = fields.One2many('recon.run.finding', 'run_id', string='Automatic Check Findings')
+    run_finding_ids = fields.One2many('recon.run.finding', 'run_id', domain=[('line_id', '=', False)], string='General Findings')
 
     line_count = fields.Integer(readonly=True)
     matched_count = fields.Integer(readonly=True)
@@ -74,18 +84,18 @@ class ReconRun(models.Model):
     only_base_count = fields.Integer(readonly=True)
     only_other_count = fields.Integer(readonly=True)
     stored_line_count = fields.Integer(compute='_compute_live_counts')
-    open_count = fields.Integer(compute='_compute_live_counts', string='Open lines')
+    open_count = fields.Integer(compute='_compute_live_counts', string='To Explain')
     explained_count = fields.Integer(compute='_compute_live_counts')
     finding_count = fields.Integer(compute='_compute_live_counts')
-    total_base = fields.Float(readonly=True, string='Total A')
+    total_base = fields.Float(readonly=True, string='Total a')
     total_other = fields.Float(readonly=True, string='Total B')
     total_difference = fields.Float(readonly=True, string='Difference (B - A)')
-    total_abs_difference = fields.Float(readonly=True, string='Sum of differences')
-    unexplained_difference = fields.Float(compute='_compute_unexplained', store=True)
+    total_abs_difference = fields.Float(readonly=True, string='Sum of Differences')
+    unexplained_difference = fields.Float(compute='_compute_unexplained', store=True, string='Still to Explain')
     fingerprint = fields.Char(readonly=True, copy=False)
     changed_after_approval = fields.Boolean(readonly=True, tracking=True)
     previous_run_id = fields.Many2one('recon.run', readonly=True)
-    is_latest = fields.Boolean(string='Latest for its period', readonly=True, index=True,
+    is_latest = fields.Boolean(string='Latest for Its Period', readonly=True, index=True,
                                help='The most recent run of this comparison for the same period and companies.')
     config_snapshot = fields.Text(readonly=True)
     primary_measure_name = fields.Char(compute='_compute_currency')
@@ -139,7 +149,7 @@ class ReconRun(models.Model):
         self.ensure_one()
         comparison = self.comparison_id
         if self.review_state in ('approved', 'auto'):
-            raise UserError(self.env._('Run %s is approved. Reopen it before computing it again.', self.name))
+            raise UserError(self.env._('Result %s is approved. Reopen it before checking it again.', self.name))
         started = time_mod.time()
         self.write({'state': 'running', 'error': False})
         self.line_ids.unlink()
@@ -294,7 +304,7 @@ class ReconRun(models.Model):
     def action_submit(self):
         for run in self:
             if run.state != 'done':
-                raise UserError(self.env._('Compute the run before submitting it.'))
+                raise UserError(self.env._('Check it first, then send it for approval.'))
             run.write({'review_state': 'to_review', 'prepared_by': self.env.user.id, 'prepared_on': fields.Datetime.now()})
             reviewers = run.comparison_id.reviewer_ids
             for user in reviewers[:5]:
@@ -308,12 +318,12 @@ class ReconRun(models.Model):
         for run in self:
             comparison = run.comparison_id
             if run.state != 'done':
-                raise UserError(self.env._('Compute the run before approving it.'))
+                raise UserError(self.env._('Check it first, then approve it.'))
             if comparison.reviewer_ids and self.env.user not in comparison.reviewer_ids \
                     and not self.env.user.has_group('prisma_reconcile.group_recon_manager'):
                 raise AccessError(self.env._('You are not a reviewer of %s.', comparison.name))
             if comparison.segregate and run.prepared_by == self.env.user:
-                raise UserError(self.env._('You prepared this run, so another reviewer must approve it.'))
+                raise UserError(self.env._('You prepared this result, so another reviewer must approve it.'))
             run.write({'review_state': 'approved', 'approved_by': self.env.user.id,
                        'approved_on': fields.Datetime.now(), 'changed_after_approval': False})
             run.activity_feedback(['mail.mail_activity_data_todo'])
@@ -334,14 +344,19 @@ class ReconRun(models.Model):
         self.ensure_one()
         action = self.env['ir.actions.act_window']._for_xml_id('prisma_reconcile.action_recon_run_line')
         action['domain'] = [('run_id', '=', self.id)]
-        action['context'] = {'search_default_not_matched': 1, 'default_run_id': self.id}
-        action['name'] = self.env._('Lines of %s', self.name)
+        action['context'] = {'search_default_open': 1, 'default_run_id': self.id}
+        action['name'] = self.env._('To Explain: %s', self.name)
         return action
+
+    def action_open_comparison(self):
+        self.ensure_one()
+        return {'type': 'ir.actions.act_window', 'res_model': 'recon.comparison', 'res_id': self.comparison_id.id,
+                'view_mode': 'form', 'views': [(False, 'form')]}
 
     def action_open_findings(self):
         self.ensure_one()
         return {'type': 'ir.actions.act_window', 'res_model': 'recon.run.finding', 'view_mode': 'list,form',
-                'domain': [('run_id', '=', self.id)], 'name': self.env._('Findings of %s', self.name)}
+                'domain': [('run_id', '=', self.id)], 'name': self.env._('Automatic Checks: %s', self.name)}
 
     def action_export_xlsx(self):
         self.ensure_one()
@@ -353,39 +368,40 @@ class ReconRun(models.Model):
 
 class ReconRunLine(models.Model):
     _name = 'recon.run.line'
-    _description = 'Reconciliation Line'
+    _description = 'Reconciliation Result Line'
     _order = 'run_id desc, sequence, id'
 
     run_id = fields.Many2one('recon.run', required=True, ondelete='cascade', index=True)
     comparison_id = fields.Many2one(related='run_id.comparison_id', store=True, index=True)
     run_review_state = fields.Selection(related='run_id.review_state')
-    run_date_to = fields.Date(related='run_id.date_to', store=True, string='Period end')
-    run_is_latest = fields.Boolean(related='run_id.is_latest', store=True, string='Latest run')
+    run_date_to = fields.Date(related='run_id.date_to', store=True, string='Period End')
+    run_is_latest = fields.Boolean(related='run_id.is_latest', store=True, string='Latest Run')
+    run_is_simple = fields.Boolean(related='run_id.is_simple')
     sequence = fields.Integer()
     key_text = fields.Char(index=True)
-    name = fields.Char(string='Key')
+    name = fields.Char(string='Line')
     key_labels = fields.Json()
-    status = fields.Selection(LINE_STATUS, required=True, default='matched', index=True)
+    status = fields.Selection(LINE_STATUS, required=True, default='matched', index=True, string='Match')
     base_value = fields.Float(string='A')
     other_value = fields.Float(string='B')
     difference = fields.Float(string='Difference (B - A)')
-    max_difference = fields.Float(string='Largest difference', help='Largest absolute difference of the main measure across sources.')
+    max_difference = fields.Float(string='Largest Difference', help='Largest absolute difference of the main measure across sources.')
     diff_pct = fields.Float(compute='_compute_pct', string='Difference %')
     drills = fields.Json()
     counts = fields.Json()
     count_label = fields.Char(compute='_compute_count_label', string='Records')
     value_ids = fields.One2many('recon.run.value', 'line_id', string='Values')
-    row_ids = fields.One2many('recon.run.row', 'line_id', string='Lines matched')
-    finding_ids = fields.One2many('recon.run.finding', 'line_id', string='Findings')
+    row_ids = fields.One2many('recon.run.row', 'line_id', string='Matched Transactions')
+    finding_ids = fields.One2many('recon.run.finding', 'line_id', string='Found by Checks')
     finding_count = fields.Integer(compute='_compute_finding_count', store=True)
     reason_id = fields.Many2one('recon.reason', index=True)
-    resolution = fields.Selection(RESOLUTION, default='open', required=True, index=True)
-    note = fields.Text()
-    assigned_user_id = fields.Many2one('res.users', string='Owner')
-    rule_name = fields.Char(string='Matched by')
-    other_source_id = fields.Many2one('recon.source', string='Compared source')
+    resolution = fields.Selection(RESOLUTION, default='open', required=True, index=True, string='Status')
+    note = fields.Text(string='Explanation')
+    assigned_user_id = fields.Many2one('res.users', string='Assigned to')
+    rule_name = fields.Char(string='Matched by Rule')
+    other_source_id = fields.Many2one('recon.source', string='Compared Source')
     carried_forward = fields.Boolean(help='The explanation was copied from the previous run of the same period.')
-    adjustment_move_id = fields.Many2one('account.move', string='Adjusting entry', readonly=True)
+    adjustment_move_id = fields.Many2one('account.move', string='Adjustment Entry', readonly=True)
 
     @api.depends('base_value', 'difference')
     def _compute_pct(self):
@@ -416,7 +432,7 @@ class ReconRunLine(models.Model):
     def write(self, vals):
         if not self.env.context.get('recon_system') and any(
                 l.run_id.review_state in ('approved', 'auto') for l in self):
-            raise UserError(self.env._('This run is approved. Reopen it to change its lines.'))
+            raise UserError(self.env._('This result is approved. Reopen it to change its lines.'))
         if 'reason_id' in vals and vals.get('reason_id') and 'resolution' not in vals:
             reason = self.env['recon.reason'].browse(vals['reason_id'])
             if all(l.resolution == 'open' for l in self):
@@ -426,11 +442,18 @@ class ReconRunLine(models.Model):
     def _drill_action(self, source):
         self.ensure_one()
         drills = (self.drills or {}).get(str(source.id)) or []
+        if source.source_type == 'constant':
+            return self.action_open_line()
+        if source.source_type == 'report' and source.report_id:
+            return {'type': 'ir.actions.client', 'tag': 'account_report', 'name': source.report_id.name,
+                    'context': {'report_id': source.report_id.id}}
         if self.row_ids:
             rows = self.row_ids.filtered(lambda r: r.source_id == source and r.res_model and r.res_id)
             if rows:
                 return {'type': 'ir.actions.act_window', 'res_model': rows[0].res_model, 'view_mode': 'list,form',
                         'domain': [('id', 'in', rows.mapped('res_id'))], 'name': source.name}
+            if self.row_ids.filtered(lambda r: r.source_id == source):
+                return self.action_open_line()
         if not drills:
             raise UserError(self.env._('There is nothing to open for %s on this line.', source.name))
         first = drills[0]
@@ -439,7 +462,12 @@ class ReconRunLine(models.Model):
             for d in drills:
                 rows += d.get('file_rows') or []
             return self.env['recon.file.wizard'].open_rows(source, rows, self.name)
-        model = first['model']
+        if first.get('origin') == 'report' and source.report_id:
+            return {'type': 'ir.actions.client', 'tag': 'account_report', 'name': source.report_id.name,
+                    'context': {'report_id': source.report_id.id}}
+        model = first.get('model')
+        if not model:
+            raise UserError(self.env._('There is nothing to open for %s on this line.', source.name))
         if any(d.get('domain') is None for d in drills):
             domain = Domain('id', 'in', [i for d in drills for i in d.get('ids', [])])
         else:
@@ -463,11 +491,11 @@ class ReconRunLine(models.Model):
 
     def action_set_resolution(self):
         return {'type': 'ir.actions.act_window', 'res_model': 'recon.line.wizard', 'view_mode': 'form', 'target': 'new',
-                'context': {'active_ids': self.ids}, 'name': self.env._('Explain lines')}
+                'context': {'active_ids': self.ids}, 'name': self.env._('Explain Differences')}
 
     def action_adjust(self):
         return {'type': 'ir.actions.act_window', 'res_model': 'recon.adjust.wizard', 'view_mode': 'form', 'target': 'new',
-                'context': {'active_ids': self.ids}, 'name': self.env._('Create adjusting entry')}
+                'context': {'active_ids': self.ids}, 'name': self.env._('Create Adjustment')}
 
 
 class ReconRunValue(models.Model):
@@ -480,8 +508,8 @@ class ReconRunValue(models.Model):
     source_id = fields.Many2one('recon.source', ondelete='cascade')
     letter = fields.Char(related='source_id.letter')
     value = fields.Float()
-    difference = fields.Float(string='Difference vs A')
-    matched = fields.Boolean(string='Within tolerance')
+    difference = fields.Float(string='Difference vs a')
+    matched = fields.Boolean(string='Within Tolerance')
 
     def action_open(self):
         self.ensure_one()
@@ -503,7 +531,7 @@ class ReconRunRow(models.Model):
     amount = fields.Float()
     res_model = fields.Char()
     res_id = fields.Integer()
-    file_row = fields.Integer(string='File row')
+    file_row = fields.Integer(string='File Row')
 
     def action_open(self):
         self.ensure_one()
@@ -515,21 +543,21 @@ class ReconRunRow(models.Model):
 
 class ReconRunFinding(models.Model):
     _name = 'recon.run.finding'
-    _description = 'Explainer Finding'
+    _description = 'Found by an Automatic Check'
     _order = 'run_id, line_id, id'
 
     run_id = fields.Many2one('recon.run', required=True, ondelete='cascade', index=True)
     line_id = fields.Many2one('recon.run.line', ondelete='cascade', index=True)
-    line_name = fields.Char(related='line_id.name', string='Line key')
-    explainer_id = fields.Many2one('recon.explainer', ondelete='set null')
+    line_name = fields.Char(related='line_id.name', string='Line Key')
+    explainer_id = fields.Many2one('recon.explainer', ondelete='set null', string='Check')
     reason_id = fields.Many2one('recon.reason')
-    count = fields.Integer(string='Records found')
+    count = fields.Integer(string='Records Found')
     amount = fields.Float()
-    explains = fields.Boolean(string='Explains the difference')
+    explains = fields.Boolean(string='Explains the Difference')
     res_model = fields.Char()
     res_ids = fields.Json()
     note = fields.Char()
-    help_text = fields.Text(related='explainer_id.help_text', string='What to do')
+    help_text = fields.Text(related='explainer_id.help_text', string='What to Do')
 
     def action_open(self):
         self.ensure_one()
@@ -549,4 +577,4 @@ class ReconRunSummary(models.Model):
     source_id = fields.Many2one('recon.source', ondelete='cascade')
     letter = fields.Char(related='source_id.letter')
     total = fields.Float()
-    difference = fields.Float(string='Difference vs A')
+    difference = fields.Float(string='Difference vs a')

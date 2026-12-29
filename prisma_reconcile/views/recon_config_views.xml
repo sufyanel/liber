@@ -51,27 +51,27 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
-                    <div class="oe_title"><label for="name"/><h2><field name="name" placeholder="What this explainer looks for"/></h2></div>
+                    <div class="oe_title"><label for="name"/><h2><field name="name" placeholder="What this check looks for"/></h2></div>
                     <group>
                         <group>
                             <field name="reason_id"/>
-                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model_id" string="Model" options="{'no_create': True}"/>
                             <field name="model_name" invisible="1"/>
-                            <field name="auto_explain"/>
+                            <field name="auto_explain" string="Explain Lines Automatically"/>
                             <field name="active"/>
                         </group>
                         <group>
                             <field name="date_path" widget="field_selector" options="{'model': 'model_name'}" invisible="not model_name"/>
                             <field name="period_filter"/>
                             <field name="company_path" widget="field_selector" options="{'model': 'model_name'}" invisible="not model_name"/>
-                            <field name="amount_path" widget="field_selector" options="{'model': 'model_name'}" invisible="not model_name"/>
+                            <field name="amount_path" string="Amount" widget="field_selector" options="{'model': 'model_name'}" invisible="not model_name"/>
                             <field name="factor"/>
                         </group>
                     </group>
-                    <label for="domain"/>
+                    <label for="domain" string="Filter"/>
                     <field name="domain" widget="domain" options="{'model': 'model_name', 'in_dialog': True}" invisible="not model_name"/>
                     <group>
-                        <field name="key_paths" placeholder="account_id, partner_id"/>
+                        <field name="key_paths" string="Group By Fields" placeholder="account_id"/>
                         <field name="help_text" placeholder="What to do when these records are found"/>
                     </group>
                 </sheet>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.prisma.reconcile</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="90"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Reconciliation" string="Reconciliation" name="prisma_reconcile" groups="prisma_reconcile.group_recon_manager">
+                    <block title="Defaults" name="recon_defaults">
+                        <setting id="recon_allowed_difference" string="Allowed Difference" company_dependent="1"
+                                 help="Differences up to this amount count as matching on new reconciliations.">
+                            <field name="recon_allowed_difference"/>
+                        </setting>
+                        <setting id="recon_segregate" string="Approver Must Be Someone Else" company_dependent="1"
+                                 help="The person who prepared a result cannot approve it.">
+                            <field name="recon_segregate"/>
+                        </setting>
+                        <setting id="recon_adj_journal" string="Adjustment Journal" company_dependent="1"
+                                 help="Journal used when you create an adjustment entry from a difference.">
+                            <field name="recon_adj_journal_id" options="{'no_create': True}"/>
+                        </setting>
+                    </block>
+                    <block title="Setup" name="recon_setup">
+                        <setting id="recon_templates" string="Templates" help="Add ready-made reconciliations for the apps you use.">
+                            <button name="action_recon_templates" type="object" string="Templates" icon="east" class="btn-link"/>
+                        </setting>
+                        <setting id="recon_reasons" string="Reasons" help="Reasons you pick when you explain a difference.">
+                            <button name="action_recon_reasons" type="object" string="Reasons" icon="east" class="btn-link"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_recon_config_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'prisma_reconcile', 'bin_size': False}</field>
+    </record>
+</odoo>

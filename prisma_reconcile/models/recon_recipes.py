@@ -481,7 +481,7 @@ def intercompany_balances(env, company):
         'category': 'Intercompany',
         'mode': 'balance', 'period_mode': 'as_of', 'period_preset': 'last_month', 'company_mode': 'together',
         'description': '<p>What each company is owed by another company should equal what the other company owes it. '
-                       'Run it with all companies selected. Differences are invoices booked by one side only, '
+                       'Check it with all companies selected. Differences are invoices booked by one side only, '
                        'timing, or exchange rates.</p>',
         'keys': [_key('Creditor', sequence=10), _key('Debtor', sequence=20)],
         'measures': [_measure('Balance', is_primary=True, tolerance_abs=0.01)],

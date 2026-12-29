@@ -6,17 +6,17 @@
     </record>
 
     <record id="privilege_recon" model="res.groups.privilege">
-        <field name="name">Reconciliation Workbench</field>
+        <field name="name">Reconciliation</field>
         <field name="sequence">45</field>
         <field name="category_id" ref="module_category_recon"/>
     </record>
 
     <record id="group_recon_user" model="res.groups">
-        <field name="name">Preparer</field>
+        <field name="name">User</field>
         <field name="sequence">10</field>
         <field name="privilege_id" ref="privilege_recon"/>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
-        <field name="comment">Runs comparisons, explains differences, adds notes and submits runs for review.</field>
+        <field name="comment">Checks reconciliations, explains differences and sends results for approval.</field>
     </record>
 
     <record id="group_recon_reviewer" model="res.groups">
@@ -24,7 +24,7 @@
         <field name="sequence">20</field>
         <field name="privilege_id" ref="privilege_recon"/>
         <field name="implied_ids" eval="[(4, ref('group_recon_user'))]"/>
-        <field name="comment">Everything a preparer can do, and approves or reopens runs prepared by others.</field>
+        <field name="comment">Everything a user can do, plus approves or reopens results prepared by others.</field>
     </record>
 
     <record id="group_recon_manager" model="res.groups">
@@ -33,6 +33,6 @@
         <field name="privilege_id" ref="privilege_recon"/>
         <field name="implied_ids" eval="[(4, ref('group_recon_reviewer'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
-        <field name="comment">Creates and changes comparisons, sources, recipes, reasons and schedules.</field>
+        <field name="comment">Creates and changes reconciliations, templates, reasons, schedules and Settings.</field>
     </record>
 </odoo>

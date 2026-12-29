@@ -48,11 +48,11 @@ class ReconController(http.Controller):
             ('Comparison', comparison.name), ('Run', run.name), ('Period', run.period_label),
             ('Companies', ', '.join(run.company_ids.mapped('name'))),
             ('Result', dict(run._fields['result'].selection).get(run.result, '')),
-            ('Review', dict(run._fields['review_state'].selection).get(run.review_state, '')),
+            ('Approval', dict(run._fields['review_state'].selection).get(run.review_state, '')),
             ('Prepared by', run.prepared_by.name or ''), ('Approved by', run.approved_by.name or ''),
-            ('Lines', run.line_count), ('Agree', run.matched_count), ('Different', run.different_count),
-            ('Only in A', run.only_base_count), ('Missing in A', run.only_other_count),
-            ('Unexplained difference', run.unexplained_difference),
+            ('Lines', run.line_count), ('Match', run.matched_count), ('Different', run.different_count),
+            ('Only in A', run.only_base_count), ('Only in B', run.only_other_count),
+            ('Still to explain', run.unexplained_difference),
         ]
         for r, (k, v) in enumerate(info):
             sheet.write(r, 0, k, bold)

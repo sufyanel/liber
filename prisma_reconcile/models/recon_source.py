@@ -67,59 +67,60 @@ def bucket_label(value, granularity):
 
 class ReconSource(models.Model):
     _name = 'recon.source'
-    _description = 'Reconciliation Source'
+    _description = 'Reconciliation Side'
     _order = 'sequence, id'
 
     comparison_id = fields.Many2one('recon.comparison', required=True, ondelete='cascade', index=True)
     sequence = fields.Integer(default=10)
     name = fields.Char(required=True, help='What this source is, for example General ledger, Stock valuation, Bank statement.')
+    advanced = fields.Boolean(related='comparison_id.advanced')
     letter = fields.Char(compute='_compute_letter', help='A for the base source, then B, C and so on.')
-    is_base = fields.Boolean(compute='_compute_letter', string='Base source')
+    is_base = fields.Boolean(compute='_compute_letter', string='Base Source')
     source_type = fields.Selection([
-        ('model', 'Odoo records'),
-        ('file', 'Uploaded file (CSV or Excel)'),
-        ('sql', 'SQL query'),
-        ('remote', 'Another Odoo database'),
-        ('report', 'Accounting report (balance sheet, P&L...)'),
-        ('constant', 'Expected value'),
-    ], default='model', required=True)
+        ('model', 'Odoo Records'),
+        ('file', 'Uploaded File'),
+        ('sql', 'SQL Query'),
+        ('remote', 'Another Odoo Database'),
+        ('report', 'Accounting Report'),
+        ('constant', 'Fixed Value'),
+    ], default='model', required=True, string='Source')
     note = fields.Text(help='Where the data comes from and anything to know about it.')
-    merge_into_id = fields.Many2one('recon.source', string='Add to source', ondelete='set null',
+    merge_into_id = fields.Many2one('recon.source', string='Add to Side', ondelete='set null',
                                     domain="[('comparison_id', '=', comparison_id), ('id', '!=', id), ('merge_into_id', '=', False)]",
                                     help='Add the numbers of this source to another source instead of showing it as its '
                                          'own column, for example moves in plus moves out.')
 
     # Odoo records
     model_id = fields.Many2one('ir.model', string='Model', ondelete='cascade', domain="[('transient', '=', False)]")
-    model_name = fields.Char(related='model_id.model', string='Model name')
+    model_name = fields.Char(related='model_id.model', string='Model Name')
     domain = fields.Char(default='[]', help='Which records to take. date_from, date_to, company_ids, context_today, '
                                              'datetime and relativedelta can be used in the domain.')
-    date_path = fields.Char(string='Date field', help='Field (or column) used for the period filter and period buckets.')
+    date_path = fields.Char(string='Date Field', help='Field (or column) used for the period filter and period buckets.')
     date_mode = fields.Selection([
-        ('inherit', 'As set on the comparison'),
-        ('period', 'Inside the period'),
-        ('as_of', 'Up to the end of the period'),
-        ('none', 'No date filter'),
+        ('inherit', 'As on the Reconciliation'),
+        ('period', 'In the Period'),
+        ('as_of', 'Up to Period End'),
+        ('none', 'No Date Filter'),
     ], default='inherit', required=True)
-    company_path = fields.Char(string='Company field', compute='_compute_company_path', store=True, readonly=False)
+    company_path = fields.Char(string='Company Field', compute='_compute_company_path', store=True, readonly=False)
     context_expr = fields.Char(string='Context',
                                help='Extra context, as a Python dictionary, for values that depend on it. Example for '
                                     'stock value at the end of the period: {"to_date": date_to}')
     compute_mode = fields.Selection([
         ('auto', 'Automatic'),
-        ('group', 'Grouped in the database (fast)'),
-        ('records', 'Record by record (any field, slower)'),
+        ('group', 'Grouped (Fast)'),
+        ('records', 'Record by Record (Slower)'),
     ], default='auto', required=True,
         help='Automatic groups in the database when every field is stored, otherwise reads record by record.')
     record_limit = fields.Integer(default=200000, help='Largest number of records read record by record.')
-    as_superuser = fields.Boolean(string='Read with full access',
+    as_superuser = fields.Boolean(string='Read with Full Access',
                                   help='Read every record whatever the rights of the user running the comparison.')
 
     # Journal items helpers
     is_move_line = fields.Boolean(compute='_compute_is_move_line')
     account_ids = fields.Many2many('account.account', string='Accounts')
-    account_codes = fields.Char(string='Account codes starting with', help='Comma separated, for example 12, 1400, 2100.')
-    account_type_filter = fields.Char(string='Account types', help='Comma separated technical types, for example '
+    account_codes = fields.Char(string='Account Codes Starting with', help='Comma separated, for example 12, 1400, 2100.')
+    account_type_filter = fields.Char(string='Account Types', help='Comma separated technical types, for example '
                                                                     'asset_receivable, liability_payable.')
     journal_ids = fields.Many2many('account.journal', string='Journals')
     posted_only = fields.Boolean(default=True, help='Only posted journal entries.')
@@ -133,10 +134,10 @@ class ReconSource(models.Model):
                                  default='auto')
     decimal_separator = fields.Selection([('.', 'Dot'), (',', 'Comma')], default='.')
     date_format = fields.Char(help='For example %d/%m/%Y. Common formats are detected when empty.')
-    file_currency_id = fields.Many2one('res.currency', string='File currency',
+    file_currency_id = fields.Many2one('res.currency', string='File Currency',
                                        help='Amounts in the file are converted from this currency when the comparison has a currency.')
     row_filter = fields.Char(help='Keep only rows for which this expression is true, for example status == "posted".')
-    file_columns = fields.Text(compute='_compute_file_columns', string='Columns found')
+    file_columns = fields.Text(compute='_compute_file_columns', string='Columns Found')
 
     # SQL
     sql_query = fields.Text(help='A SELECT query. Use %(date_from)s, %(date_to)s and %(company_ids)s as parameters. '
@@ -146,22 +147,22 @@ class ReconSource(models.Model):
     remote_url = fields.Char(string='URL', help='For example https://mycompany.odoo.com')
     remote_db = fields.Char(string='Database')
     remote_login = fields.Char(string='Login')
-    remote_key = fields.Char(string='API key or password', groups='prisma_reconcile.group_recon_manager')
-    remote_model = fields.Char(string='Remote model')
+    remote_key = fields.Char(string='API Key or Password', groups='prisma_reconcile.group_recon_manager')
+    remote_model = fields.Char(string='Remote Model')
     remote_domain = fields.Char(default='[]')
 
     # Accounting report
     report_id = fields.Many2one('account.report', string='Report',
                                 help='Needs the Accounting reports app. Keys: "line" (line code or name), "account" '
                                      '(accounts of unfolded lines) or "name". Measures: the column, for example balance.')
-    report_unfold = fields.Boolean(string='Unfold to accounts', help='Read the account lines under each report line.')
-    report_line_codes = fields.Char(string='Only these line codes', help='Comma separated report line codes, for example TA, LE.')
-    report_all_entries = fields.Boolean(string='Include draft entries')
+    report_unfold = fields.Boolean(string='Unfold to Accounts', help='Read the account lines under each report line.')
+    report_line_codes = fields.Char(string='Only These Line Codes', help='Comma separated report line codes, for example TA, LE.')
+    report_all_entries = fields.Boolean(string='Include Draft Entries')
 
-    key_ids = fields.One2many('recon.source.key', 'source_id', string='Keys', copy=True)
+    key_ids = fields.One2many('recon.source.key', 'source_id', string='Group By', copy=True)
     measure_ids = fields.One2many('recon.source.measure', 'source_id', string='Measures', copy=True)
-    reference_path = fields.Char(string='Reference field', help='Used by transaction matching rules that compare references.')
-    label_path = fields.Char(string='Description field', help='Shown for each line in transaction matching.')
+    reference_path = fields.Char(string='Reference Field', help='Used by transaction matching rules that compare references.')
+    label_path = fields.Char(string='Description Field', help='Shown for each line in transaction matching.')
     last_preview = fields.Html(readonly=True, sanitize=False)
 
     @api.depends('sequence', 'merge_into_id', 'comparison_id.source_ids')
@@ -173,7 +174,7 @@ class ReconSource(models.Model):
                 src.is_base = i == 0
             for src in comparison.source_ids - columns:
                 target = src.merge_into_id
-                src.letter = '%s+' % (chr(65 + list(columns).index(target)) if target in columns else '?')
+                src.letter = '%s (added)' % (chr(65 + list(columns).index(target)) if target in columns else '?')
                 src.is_base = False
         for src in self.filtered(lambda s: not s.comparison_id):
             src.letter, src.is_base = 'A', True
@@ -205,7 +206,7 @@ class ReconSource(models.Model):
     def _check_sql(self):
         for src in self.filtered(lambda s: s.source_type == 'sql'):
             if not self.env.user.has_group('base.group_system') and not self.env.su:
-                raise AccessError(self.env._('Only administrators can create SQL sources.'))
+                raise AccessError(self.env._('Only administrators can use SQL Query sides.'))
             query = (src.sql_query or '').strip().rstrip(';').lower()
             if query and not (query.startswith('select') or query.startswith('with')):
                 raise ValidationError(self.env._('The SQL query must start with SELECT or WITH.'))
@@ -239,7 +240,7 @@ class ReconSource(models.Model):
         if self.context_expr:
             extra = safe_eval(self.context_expr, self._eval_context(ctx))
             if not isinstance(extra, dict):
-                raise UserError(self.env._('The context of source "%s" must be a dictionary.', self.name))
+                raise UserError(self.env._('The context of side "%s" must be a dictionary.', self.name))
             env = env(context=dict(env.context, **{k: (fields.Date.to_string(v) if isinstance(v, date) else v)
                                                    for k, v in extra.items()}))
         return env
@@ -485,18 +486,34 @@ class ReconSource(models.Model):
             return value, selection.get(value, value or '')
         return value, ('' if value in (None, False) else str(value))
 
+    @staticmethod
+    def _fallback_label(record):
+        """Readable name for a record whose display name is empty, for example an order line without description."""
+        parts = []
+        for fname in ('order_id', 'move_id', 'picking_id', 'production_id', 'product_id', 'partner_id', 'name'):
+            field = record._fields.get(fname)
+            if not field:
+                continue
+            val = record[fname]
+            text = val.display_name if isinstance(val, models.BaseModel) else val
+            if text and text not in parts:
+                parts.append(str(text))
+            if len(parts) == 2:
+                break
+        return ' · '.join(parts) or '%s %s' % (record._description, record.id)
+
     def _value_and_label(self, value, line=None):
         if isinstance(value, models.BaseModel):
             if not value:
                 return False, ''
             if len(value) == 1:
-                label = value.display_name
+                label = value.display_name or self._fallback_label(value)
                 code = value.code if 'code' in value._fields and value._fields['code'].type == 'char' else False
                 if code and code not in (label or ''):
                     label = '%s %s' % (code, label)
                 return '%s,%s' % (value._name, value.id), label
             ids = sorted(value.ids)
-            return '%s,%s' % (value._name, '+'.join(map(str, ids))), ', '.join(value.mapped('display_name'))
+            return '%s,%s' % (value._name, '+'.join(map(str, ids))), ', '.join(r.display_name or self._fallback_label(r) for r in value)
         if value is None or value is False:
             return value, ''
         if isinstance(value, (date, datetime)):
@@ -747,7 +764,7 @@ class ReconSource(models.Model):
     def _read_file(self, limit=None):
         """Return (header, list of (row number, dict))."""
         if not self.file_data:
-            raise UserError(self.env._('Upload a file for source "%s".', self.name))
+            raise UserError(self.env._('Upload a file for side "%s".', self.name))
         raw = binary_bytes(self.file_data)
         name = (self.file_name or '').lower()
         header_row = max(self.header_row or 1, 1)
@@ -816,7 +833,7 @@ class ReconSource(models.Model):
 
     def _sql_dicts(self, ctx):
         if not (self.env.user.has_group('base.group_system') or self.env.su):
-            raise AccessError(self.env._('Only administrators can run SQL sources.'))
+            raise AccessError(self.env._('Only administrators can use SQL queries.'))
         params = {
             'date_from': ctx.get('date_from'), 'date_to': ctx.get('date_to'),
             'company_ids': tuple(ctx.get('company_ids') or [0]),
@@ -850,7 +867,7 @@ class ReconSource(models.Model):
         import requests
         src = self.sudo()
         if not (src.remote_url and src.remote_db and src.remote_model):
-            raise UserError(self.env._('Fill in the URL, database and model of source "%s".', self.name))
+            raise UserError(self.env._('Fill in the URL, database and model of side "%s".', self.name))
         names = set()
         for line in self.key_ids:
             if line.path:
@@ -908,7 +925,7 @@ class ReconSource(models.Model):
 
     def _report_dicts(self, ctx):
         if not self.report_id:
-            raise UserError(self.env._('Choose the report of source "%s".', self.name))
+            raise UserError(self.env._('Choose the report of side "%s".', self.name))
         report = self.report_id.with_context(allowed_company_ids=ctx.get('company_ids') or self.env.company.ids)
         if not hasattr(report, '_get_lines'):
             raise UserError(self.env._('Install the Accounting reports app to read reports.'))
@@ -951,6 +968,12 @@ class ReconSource(models.Model):
     # ------------------------------------------------------------------
     # Actions
     # ------------------------------------------------------------------
+    def action_upload_and_run(self):
+        self.ensure_one()
+        if not self.file_data:
+            raise UserError(self.env._('Choose a file first.'))
+        return self.comparison_id.action_run()
+
     def action_preview(self):
         self.ensure_one()
         comparison = self.comparison_id
@@ -988,7 +1011,7 @@ class ReconSource(models.Model):
     def action_open_records(self):
         self.ensure_one()
         if self.source_type != 'model' or not self.model_id:
-            raise UserError(self.env._('Only Odoo record sources can be opened.'))
+            raise UserError(self.env._('Only Odoo Records sides can be opened.'))
         comparison = self.comparison_id
         ctx = comparison._run_context(comparison._default_period(), comparison.company_ids.ids or self.env.company.ids)
         Model = self._get_env(ctx)[self.model_id.model]
@@ -1000,7 +1023,7 @@ class ReconSource(models.Model):
 
 class ReconSourceKey(models.Model):
     _name = 'recon.source.key'
-    _description = 'Key of a Source'
+    _description = 'Match Field of a Side'
     _order = 'sequence, id'
 
     source_id = fields.Many2one('recon.source', required=True, ondelete='cascade', index=True)
@@ -1008,9 +1031,9 @@ class ReconSourceKey(models.Model):
     sequence = fields.Integer(related='key_id.sequence', store=True)
     key_id = fields.Many2one('recon.key', required=True, ondelete='cascade',
                              domain="[('comparison_id', '=', comparison_id)]")
-    source_type = fields.Selection(related='source_id.source_type')
+    source_type = fields.Selection(related='source_id.source_type', string='Source Type')
     model_name = fields.Char(related='source_id.model_name')
-    path = fields.Char(string='Field or column',
+    path = fields.Char(string='Field or Column',
                        help='Field path (for example account_id.code or product_id.default_code) or column name. '
                             'Add :month, :quarter or :year after a date field to group by period.')
     expression = fields.Char(help='Optional Python expression to change the value, for example value[:4] or '
@@ -1025,7 +1048,7 @@ class ReconSourceKey(models.Model):
 
 class ReconSourceMeasure(models.Model):
     _name = 'recon.source.measure'
-    _description = 'Measure of a Source'
+    _description = 'Number of a Side'
     _order = 'sequence, id'
 
     source_id = fields.Many2one('recon.source', required=True, ondelete='cascade', index=True)
@@ -1033,17 +1056,17 @@ class ReconSourceMeasure(models.Model):
     sequence = fields.Integer(related='measure_id.sequence', store=True)
     measure_id = fields.Many2one('recon.measure', required=True, ondelete='cascade',
                                  domain="[('comparison_id', '=', comparison_id)]")
-    source_type = fields.Selection(related='source_id.source_type')
+    source_type = fields.Selection(related='source_id.source_type', string='Source Type')
     model_name = fields.Char(related='source_id.model_name')
-    path = fields.Char(string='Field or column', help='Numeric field or column. Leave empty to count records.')
+    path = fields.Char(string='Field or Column', help='Numeric field or column. Leave empty to count records.')
     aggregator = fields.Selection([
-        ('sum', 'Sum'), ('count', 'Count'), ('count_distinct', 'Count distinct'),
+        ('sum', 'Sum'), ('count', 'Count'), ('count_distinct', 'Count Distinct'),
         ('avg', 'Average'), ('min', 'Minimum'), ('max', 'Maximum'),
     ], default='sum', required=True)
     factor = fields.Float(default=1.0, help='Multiply the value, for example -1 for credit balances or 0.01 for cents.')
     expression = fields.Char(help='Optional Python expression per record or row. "value" is the field value; record '
                                   'sources also have "rec", files and SQL have the columns, for example debit - credit.')
-    constant = fields.Float(string='Expected value', help='For an Expected value source: the value every key should have.')
+    constant = fields.Float(string='Expected Value', help='For an Expected value source: the value every key should have.')
 
     def _eval(self, value, variables):
         try:
