@@ -285,6 +285,9 @@
                 <div class="alert alert-info mb-0" role="alert" invisible="state != 'queued'">
                     This check is queued and will be done in the background.
                 </div>
+                <div class="alert alert-info mb-0 py-2" role="status" invisible="not next_step">
+                    <field name="next_step" readonly="1" class="mb-0"/>
+                </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_lines" type="object" class="oe_stat_button" icon="format_list_bulleted">
@@ -333,6 +336,8 @@
                                     <field name="base_value" readonly="1" sum="Total A"/>
                                     <field name="other_value" readonly="1" sum="Total B"/>
                                     <field name="difference" string="Difference" readonly="1" sum="Total Difference"/>
+                                    <field name="difference_change" string="Change" readonly="1" optional="show"
+                                           decoration-danger="difference_change != 0" invisible="not difference_change"/>
                                     <field name="reason_id" options="{'no_create': True}"/>
                                     <field name="resolution" string="Status" widget="badge" optional="show" invisible="status == 'matched'"
                                            decoration-danger="resolution == 'open'" decoration-warning="resolution == 'to_fix'"

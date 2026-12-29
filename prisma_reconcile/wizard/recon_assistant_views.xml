@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_recon_assistant_form" model="ir.ui.view">
+        <field name="name">recon.assistant.form</field>
+        <field name="model">recon.assistant</field>
+        <field name="arch" type="xml">
+            <form class="o_recon_assistant">
+                <field name="step" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <div invisible="step != 'start'">
+                    <h3 class="mb-1">What do you want to check?</h3>
+                    <p class="text-muted">A reconciliation compares two lists of numbers that should agree and shows you only the lines that do not.</p>
+                    <group>
+                        <field name="path" widget="radio" nolabel="1" colspan="2"/>
+                    </group>
+                    <div class="alert alert-light border" role="status">
+                        <p class="mb-1"><b>Use a ready-made check</b>: pick from checks accountants do every month, such as customers against the receivable account, stock value against the stock accounts or a bank file against the bank account.</p>
+                        <p class="mb-0"><b>Build my own</b>: answer four short questions: the first list, the second list, what to compare them per and the period.</p>
+                    </div>
+                </div>
+                <div invisible="step != 'template'">
+                    <h3 class="mb-1">Pick a ready-made check</h3>
+                    <p class="text-muted">Only checks that fit the apps you have installed are shown. Choose an area to shorten the list.</p>
+                    <group>
+                        <field name="area" string="Area" widget="radio" options="{'horizontal': true}"/>
+                        <field name="template_id" string="Check" widget="radio" domain="area and [('area', '=', area)] or []" options="{'no_create': True}"/>
+                        <field name="template_summary" string="What It Does" readonly="1" invisible="not template_id"/>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="period_preset"/>
+                            <field name="date_from" invisible="period_preset != 'custom'" required="step == 'template' and period_preset == 'custom'"/>
+                            <field name="date_to" invisible="period_preset != 'custom'" required="step == 'template' and period_preset == 'custom'"/>
+                        </group>
+                    </group>
+                </div>
+                
+                <div invisible="step != 'first'">
+                    <h3 class="mb-1">Step 1: First list</h3>
+                    <p class="text-muted">Where do the first numbers come from?</p>
+                    <group>
+                        <field name="sidea_choice_id" string="Numbers From" widget="selection" options="{'no_create': True}" required="step == 'first'"/>
+                        <field name="sidea_choice_help" nolabel="1" colspan="2" readonly="1" invisible="not sidea_choice_id" class="text-muted fst-italic"/>
+                        <field name="sidea_choice_key" invisible="1"/>
+                        <field name="sidea_choice_model" invisible="1"/>
+                        <field name="sidea_f_account" invisible="1"/><field name="sidea_f_journal" invisible="1"/>
+                        <field name="sidea_f_partner" invisible="1"/><field name="sidea_f_product" invisible="1"/>
+                    </group>
+                    <group invisible="not sidea_choice_model or sidea_choice_key in ('file', 'remote', 'report', 'constant', 'custom')">
+                        <field name="sidea_amount_id" string="Add Up" widget="radio" options="{'no_create': True}"/>
+                        <field name="sidea_account_ids" string="Only These Accounts" placeholder="All accounts" widget="many2many_tags" invisible="not sidea_f_account" options="{'no_create': True}"/>
+                        <field name="sidea_journal_ids" string="Only These Journals" placeholder="All journals" widget="many2many_tags" invisible="not sidea_f_journal" options="{'no_create': True}"/>
+                        <field name="sidea_partner_ids" string="Only These Customers or Vendors" placeholder="All customers and vendors" widget="many2many_tags" invisible="not sidea_f_partner" options="{'no_create': True}"/>
+                        <field name="sidea_product_ids" string="Only These Products" placeholder="All products" widget="many2many_tags" invisible="not sidea_f_product" options="{'no_create': True}"/>
+                        <field name="sidea_extra_domain" string="More Filters" widget="domain" options="{'model': 'sidea_choice_model', 'in_dialog': True}"/>
+                        <field name="sidea_reverse" string="Opposite Sign"/>
+                    </group>
+                    <group invisible="sidea_choice_key != 'file'">
+                        <field name="sidea_file_data" string="File" filename="sidea_file_name"/>
+                        <field name="sidea_file_name" invisible="1"/>
+                        <field name="sidea_file_columns" string="Columns Found" readonly="1" invisible="not sidea_file_columns"/>
+                        <field name="sidea_col_date" string="Date Column" placeholder="e.g. Date"/>
+                        <field name="sidea_col_per" string="Compare Per Column" placeholder="e.g. Account"/>
+                        <div colspan="2" class="text-muted small">The columns are guessed from the titles in the file. Check them. The Compare Per column must hold what Odoo shows: the account code, the customer name or the product internal reference.</div>
+                        <field name="sidea_debit_credit" string="Debit and Credit Columns"/>
+                        <field name="sidea_col_amount" string="Amount Column" placeholder="e.g. Amount" invisible="sidea_debit_credit"/>
+                        <field name="sidea_col_debit" string="Debit Column" placeholder="e.g. Debit" invisible="not sidea_debit_credit"/>
+                        <field name="sidea_col_credit" string="Credit Column" placeholder="e.g. Credit" invisible="not sidea_debit_credit"/>
+                        <field name="sidea_reverse" string="Opposite Sign"/>
+                    </group>
+                    <group invisible="sidea_choice_key != 'remote'">
+                        <field name="sidea_remote_url" string="Database URL" placeholder="https://mycompany.odoo.com"/>
+                        <field name="sidea_remote_db" string="Database Name"/>
+                        <field name="sidea_remote_login" string="Login"/>
+                        <field name="sidea_remote_key" string="API Key" password="True"/>
+                        <field name="sidea_remote_model" string="Model"/>
+                        <field name="sidea_custom_date" string="Date Field" placeholder="e.g. invoice_date"/>
+                        <field name="sidea_custom_per" string="Compare Per Field" placeholder="e.g. partner_id"/>
+                        <field name="sidea_custom_amount" string="Amount Field" placeholder="e.g. amount_total_signed"/>
+                    </group>
+                    <group invisible="sidea_choice_key != 'report'">
+                        <field name="sidea_report_id" string="Report" options="{'no_create': True}"/>
+                        <field name="sidea_report_codes" string="Line Codes" placeholder="e.g. TA"/>
+                    </group>
+                    <group invisible="sidea_choice_key != 'constant'">
+                        <field name="sidea_constant" string="Expected Amount"/>
+                    </group>
+                    <group invisible="sidea_choice_key != 'custom'">
+                        <field name="sidea_model_id" string="Model" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="sidea_model_name" invisible="1"/>
+                        <field name="sidea_extra_domain" string="Filter" widget="domain" options="{'model': 'sidea_model_name', 'in_dialog': True}" invisible="not sidea_model_name"/>
+                        <field name="sidea_custom_date" string="Date Field" widget="field_selector" options="{'model': 'sidea_model_name'}" invisible="not sidea_model_name"/>
+                        <field name="sidea_custom_per" string="Compare Per Field" widget="field_selector" options="{'model': 'sidea_model_name'}" invisible="not sidea_model_name"/>
+                        <field name="sidea_custom_amount" string="Amount Field" widget="field_selector" options="{'model': 'sidea_model_name'}" invisible="not sidea_model_name"/>
+                        <field name="sidea_reverse" string="Opposite Sign"/>
+                    </group>
+                </div>
+                
+                <div invisible="step != 'second'">
+                    <h3 class="mb-1">Step 2: Second list</h3>
+                    <p class="text-muted">And what should they agree with?</p>
+                    <group>
+                        <field name="sideb_choice_id" string="Numbers From" widget="selection" options="{'no_create': True}" required="step == 'second'"/>
+                        <field name="sideb_choice_help" nolabel="1" colspan="2" readonly="1" invisible="not sideb_choice_id" class="text-muted fst-italic"/>
+                        <field name="sideb_choice_key" invisible="1"/>
+                        <field name="sideb_choice_model" invisible="1"/>
+                        <field name="sideb_f_account" invisible="1"/><field name="sideb_f_journal" invisible="1"/>
+                        <field name="sideb_f_partner" invisible="1"/><field name="sideb_f_product" invisible="1"/>
+                    </group>
+                    <group invisible="not sideb_choice_model or sideb_choice_key in ('file', 'remote', 'report', 'constant', 'custom')">
+                        <field name="sideb_amount_id" string="Add Up" widget="radio" options="{'no_create': True}"/>
+                        <field name="sideb_account_ids" string="Only These Accounts" placeholder="All accounts" widget="many2many_tags" invisible="not sideb_f_account" options="{'no_create': True}"/>
+                        <field name="sideb_journal_ids" string="Only These Journals" placeholder="All journals" widget="many2many_tags" invisible="not sideb_f_journal" options="{'no_create': True}"/>
+                        <field name="sideb_partner_ids" string="Only These Customers or Vendors" placeholder="All customers and vendors" widget="many2many_tags" invisible="not sideb_f_partner" options="{'no_create': True}"/>
+                        <field name="sideb_product_ids" string="Only These Products" placeholder="All products" widget="many2many_tags" invisible="not sideb_f_product" options="{'no_create': True}"/>
+                        <field name="sideb_extra_domain" string="More Filters" widget="domain" options="{'model': 'sideb_choice_model', 'in_dialog': True}"/>
+                        <field name="sideb_reverse" string="Opposite Sign"/>
+                    </group>
+                    <group invisible="sideb_choice_key != 'file'">
+                        <field name="sideb_file_data" string="File" filename="sideb_file_name"/>
+                        <field name="sideb_file_name" invisible="1"/>
+                        <field name="sideb_file_columns" string="Columns Found" readonly="1" invisible="not sideb_file_columns"/>
+                        <field name="sideb_col_date" string="Date Column" placeholder="e.g. Date"/>
+                        <field name="sideb_col_per" string="Compare Per Column" placeholder="e.g. Account"/>
+                        <div colspan="2" class="text-muted small">The columns are guessed from the titles in the file. Check them. The Compare Per column must hold what Odoo shows: the account code, the customer name or the product internal reference.</div>
+                        <field name="sideb_debit_credit" string="Debit and Credit Columns"/>
+                        <field name="sideb_col_amount" string="Amount Column" placeholder="e.g. Amount" invisible="sideb_debit_credit"/>
+                        <field name="sideb_col_debit" string="Debit Column" placeholder="e.g. Debit" invisible="not sideb_debit_credit"/>
+                        <field name="sideb_col_credit" string="Credit Column" placeholder="e.g. Credit" invisible="not sideb_debit_credit"/>
+                        <field name="sideb_reverse" string="Opposite Sign"/>
+                    </group>
+                    <group invisible="sideb_choice_key != 'remote'">
+                        <field name="sideb_remote_url" string="Database URL" placeholder="https://mycompany.odoo.com"/>
+                        <field name="sideb_remote_db" string="Database Name"/>
+                        <field name="sideb_remote_login" string="Login"/>
+                        <field name="sideb_remote_key" string="API Key" password="True"/>
+                        <field name="sideb_remote_model" string="Model"/>
+                        <field name="sideb_custom_date" string="Date Field" placeholder="e.g. invoice_date"/>
+                        <field name="sideb_custom_per" string="Compare Per Field" placeholder="e.g. partner_id"/>
+                        <field name="sideb_custom_amount" string="Amount Field" placeholder="e.g. amount_total_signed"/>
+                    </group>
+                    <group invisible="sideb_choice_key != 'report'">
+                        <field name="sideb_report_id" string="Report" options="{'no_create': True}"/>
+                        <field name="sideb_report_codes" string="Line Codes" placeholder="e.g. TA"/>
+                    </group>
+                    <group invisible="sideb_choice_key != 'constant'">
+                        <field name="sideb_constant" string="Expected Amount"/>
+                    </group>
+                    <group invisible="sideb_choice_key != 'custom'">
+                        <field name="sideb_model_id" string="Model" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="sideb_model_name" invisible="1"/>
+                        <field name="sideb_extra_domain" string="Filter" widget="domain" options="{'model': 'sideb_model_name', 'in_dialog': True}" invisible="not sideb_model_name"/>
+                        <field name="sideb_custom_date" string="Date Field" widget="field_selector" options="{'model': 'sideb_model_name'}" invisible="not sideb_model_name"/>
+                        <field name="sideb_custom_per" string="Compare Per Field" widget="field_selector" options="{'model': 'sideb_model_name'}" invisible="not sideb_model_name"/>
+                        <field name="sideb_custom_amount" string="Amount Field" widget="field_selector" options="{'model': 'sideb_model_name'}" invisible="not sideb_model_name"/>
+                        <field name="sideb_reverse" string="Opposite Sign"/>
+                    </group>
+                </div>
+                <div invisible="step != 'per'">
+                    <h3 class="mb-1">Step 3: Compare per</h3>
+                    <p class="text-muted">How the two lists are lined up. For example per customer shows one line for every customer with both amounts next to each other.</p>
+                    <group>
+                        <field name="per" invisible="1"/>
+                        <field name="per_allowed_ids" invisible="1"/>
+                        <field name="per_id" string="Compare Per" widget="radio" options="{'no_create': True}"/>
+                    </group>
+                    <h3 class="mb-1 mt-3">Step 4: Period</h3>
+                    <group>
+                        <group>
+                            <field name="period_preset"/>
+                            <field name="date_from" invisible="period_preset != 'custom'" required="step == 'per' and period_preset == 'custom'"/>
+                            <field name="date_to" invisible="period_preset != 'custom'" required="step == 'per' and period_preset == 'custom'"/>
+                        </group>
+                        <group>
+                            <field name="period_mode" widget="radio"/>
+                            <field name="allowed_difference"/>
+                        </group>
+                    </group>
+                </div>
+                <div invisible="step != 'finish'">
+                    <h3 class="mb-1">Ready</h3>
+                    <field name="sentence" readonly="1" class="fs-5"/>
+                    <group>
+                        <field name="name" string="Name" required="step == 'finish'"/>
+                    </group>
+                    <p class="text-muted">Click Create and Check to see the result now. You can change everything later on the reconciliation form.</p>
+                </div>
+                <footer>
+                    <button name="action_next" type="object" string="Next" class="btn-primary" data-hotkey="q"
+                            invisible="step in ('template', 'finish')"/>
+                    <button name="action_next" type="object" string="Create and Check" class="btn-primary" data-hotkey="q"
+                            invisible="step != 'template'"/>
+                    <button name="action_create" type="object" string="Create and Check" class="btn-primary" data-hotkey="q"
+                            invisible="step != 'finish'"/>
+                    <button name="action_create_only" type="object" string="Create Only" invisible="step not in ('template', 'finish')"/>
+                    <button name="action_back" type="object" string="Back" data-hotkey="b" invisible="step == 'start'"/>
+                    <button special="cancel" string="Discard" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_recon_assistant" model="ir.actions.server">
+        <field name="name">New Reconciliation</field>
+        <field name="model_id" ref="model_recon_assistant"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open()</field>
+        <field name="group_ids" eval="[(4, ref('prisma_reconcile.group_recon_manager'))]"/>
+    </record>
+</odoo>

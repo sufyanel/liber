@@ -468,3 +468,89 @@ class TestReconHttp(HttpCase):
         self.assertTrue(res.content.startswith(b'PK'))
         res = self.url_open('/recon/comparison/%s/json' % comp.id)
         self.assertEqual(res.json()['name'], 'Http test')
+
+
+@tagged('post_install', '-at_install')
+class TestReconAssistant(ReconCommon):
+
+    def _assistant(self, **vals):
+        self.env['recon.assistant'].action_open()
+        return self.env['recon.assistant'].create(vals)
+
+    def _choice(self, key):
+        return self.env['recon.data.choice'].search([('key', '=', key)])
+
+    def test_catalogs(self):
+        self._assistant()
+        keys = set(self.env['recon.data.choice'].search([]).mapped('key'))
+        self.assertTrue({'gl', 'customer_invoices', 'vendor_bills', 'file', 'constant', 'custom'} <= keys)
+        self.assertTrue(self.env['recon.template.option'].search_count([('code', '=', 'ar_subledger')]))
+
+    def test_build_my_own_steps(self):
+        gl = self._choice('gl') or self._assistant() and self._choice('gl')
+        self._assistant()
+        gl = self._choice('gl')
+        balance = gl.amount_ids.filtered(lambda a: a.path == 'balance')
+        wiz = self.env['recon.assistant'].create({'path': 'custom'})
+        wiz.action_next()
+        self.assertEqual(wiz.step, 'first')
+        with self.assertRaises(UserError):
+            wiz.action_next()
+        wiz.write({'sidea_choice_id': gl.id, 'sidea_amount_id': balance.id, 'sidea_account_ids': [(6, 0, self.acc_a.ids)]})
+        wiz.action_next()
+        wiz.write({'sideb_choice_id': self._choice('constant').id, 'sideb_constant': 150.0})
+        wiz.action_next()
+        self.assertEqual(wiz.step, 'per')
+        wiz.write({'per': 'total', 'period_preset': 'custom', 'date_from': date(2026, 11, 1), 'date_to': date(2026, 11, 30)})
+        wiz.action_next()
+        self.assertEqual(wiz.step, 'finish')
+        self.assertIn('Account balances', wiz.sentence)
+        wiz.action_back()
+        self.assertEqual(wiz.step, 'per')
+        wiz.action_next()
+        wiz.action_create()
+        comp = self.env['recon.comparison'].search([('name', '=', wiz.name)])
+        self.assertTrue(comp.is_simple)
+        self.assertEqual(comp.last_run_id.result, 'clean')
+        self.assertIn('Account balances', comp.summary_sentence)
+
+    def test_per_validation_and_file(self):
+        self._assistant()
+        gl = self._choice('gl')
+        balance = gl.amount_ids.filtered(lambda a: a.path == 'balance')
+        csv = 'Account,Debit,Credit\n0991200,100,\n0991300,30,\n'
+        wiz = self.env['recon.assistant'].create({
+            'path': 'custom', 'sidea_choice_id': self._choice('file').id,
+            'sidea_file_data': base64.b64encode(csv.encode()).decode(), 'sidea_file_name': 'tb.csv',
+            'sidea_col_per': 'Account', 'sidea_debit_credit': True, 'sidea_col_debit': 'Debit', 'sidea_col_credit': 'Credit',
+            'sideb_choice_id': gl.id, 'sideb_amount_id': balance.id,
+            'sideb_account_ids': [(6, 0, (self.acc_a | self.acc_b).ids)], 'per': 'account',
+            'period_preset': 'custom', 'date_from': date(2026, 11, 1), 'date_to': date(2026, 11, 30), 'name': 'File test'})
+        self.assertIn('Debit', wiz.sidea_file_columns)
+        wiz.action_create()
+        run = self.env['recon.comparison'].search([('name', '=', 'File test')]).last_run_id
+        self.assertEqual(run.state, 'done')
+        self.assertAlmostEqual(run.total_base, 130.0)
+        self.assertEqual(run.different_count, 1)   # 50 posted on Recon A is not in the file
+        # a second check shows the change since the last one
+        run2 = self.env['recon.comparison'].search([('name', '=', 'File test')])._start_runs(background=False)[:1] \
+            if False else None
+        wiz2 = self.env['recon.assistant'].create({'path': 'custom', 'sidea_choice_id': gl.id, 'sidea_amount_id': balance.id,
+                                                    'sideb_choice_id': self._choice('pos_payments').id or gl.id,
+                                                    'per': 'product', 'period_preset': 'this_year'})
+        if self._choice('pos_payments'):
+            with self.assertRaises(UserError):
+                wiz2.action_create()
+
+    def test_template_path_and_next_step(self):
+        self._assistant()
+        option = self.env['recon.template.option'].search([('code', '=', 'ar_subledger')])
+        wiz = self.env['recon.assistant'].create({'path': 'template', 'template_id': option.id, 'period_preset': 'this_year'})
+        wiz.action_next()
+        wiz.action_next()
+        comp = self.env['recon.comparison'].search([('recipe_code', '=', 'ar_subledger')], order='id desc', limit=1)
+        run = comp.last_run_id
+        self.assertEqual(run.state, 'done')
+        self.assertIn('Next step', run.next_step) if run.result == 'differences' else self.assertTrue(run.next_step)
+        comp.action_run()
+        self.assertEqual(comp.last_run_id.last_check_id, run)

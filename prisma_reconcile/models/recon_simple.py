@@ -3,7 +3,11 @@
 The fields below are views on the sides, keys and measures of the reconciliation. Writing them creates or
 updates those records, so the simple screen and the advanced screen always show the same thing.
 """
+import base64
+
 from odoo import api, fields, models
+
+from .recon_source import binary_bytes
 
 KINDS = [
     ('model', 'Odoo Records'),
@@ -197,8 +201,10 @@ class ReconComparisonSimple(models.Model):
                 }
                 if side['file_name']:
                     svals['file_name'] = side['file_name']
-                if side['file_data'] and not hasattr(side['file_data'], 'content'):
-                    svals['file_data'] = side['file_data']
+                if side['file_data']:
+                    new = binary_bytes(side['file_data'])
+                    if not src or new != binary_bytes(src.file_data):
+                        svals['file_data'] = base64.b64encode(new).decode()
                 if src:
                     src.write(svals)
                 else:
@@ -227,6 +233,34 @@ class ReconComparisonSimple(models.Model):
                 has_key = any(sides[l]['match_field'] for l in ('a', 'b'))
                 rec.mode = 'balance' if has_key else 'total'
         self.invalidate_recordset()
+
+    summary_sentence = fields.Html(compute='_compute_summary_sentence', sanitize=False, string='In Short')
+
+    @api.depends('source_ids.name', 'source_ids.model_id', 'source_ids.source_type', 'key_ids.name', 'measure_ids.name',
+                 'period_preset', 'period_mode', 'mode', 'date_grouping')
+    def _compute_summary_sentence(self):
+        from html import escape
+        presets = dict(self._fields['period_preset'].selection)
+        for rec in self:
+            sides = rec._column_sources() if rec.source_ids else []
+            if len(sides) < 2:
+                rec.summary_sentence = '<p class="text-muted mb-0">%s</p>' % escape(self.env._(
+                    'Fill in Side A and Side B below. The app adds up both sides and shows the lines that do not agree.'))
+                continue
+            names = ['<b>%s</b>' % escape(s.name or '') for s in sides]
+            measure = rec.primary_measure_id or rec.measure_ids[:1]
+            per = ', '.join(rec.key_ids.mapped('name'))
+            text = self.env._('Compares %(a)s with %(b)s', a=names[0], b=' + '.join(names[1:]))
+            if measure:
+                text += ' ' + self.env._('(%(m)s)', m=escape(measure.name.lower()))
+            if rec.mode == 'match':
+                text += ', ' + self.env._('pairing transaction by transaction')
+            elif per:
+                text += ', ' + self.env._('per <b>%(p)s</b>', p=escape(per.lower()))
+            if rec.date_grouping and rec.date_grouping != 'none':
+                text += ', ' + self.env._('split by %(g)s', g=dict(rec._fields['date_grouping'].selection)[rec.date_grouping].lower())
+            text += ', ' + self.env._('for <b>%(p)s</b>.', p=escape((presets.get(rec.period_preset) or '').lower()))
+            rec.summary_sentence = '<p class="mb-0">%s</p>' % text
 
     open_line_count = fields.Integer(compute='_compute_dashboard', string='To Explain')
     to_approve_count = fields.Integer(compute='_compute_dashboard', string='To Approve')

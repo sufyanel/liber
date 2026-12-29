@@ -4,7 +4,7 @@ import logging
 import time as time_mod
 from collections import defaultdict
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 from odoo.modules import module as odoo_module
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Domain
@@ -95,6 +95,9 @@ class ReconRun(models.Model):
     fingerprint = fields.Char(readonly=True, copy=False)
     changed_after_approval = fields.Boolean(readonly=True, tracking=True)
     previous_run_id = fields.Many2one('recon.run', readonly=True)
+    last_check_id = fields.Many2one('recon.run', readonly=True, string='Last Check',
+                                    help='The check done before this one, used for the Change column.')
+    next_step = fields.Html(compute='_compute_next_step', sanitize=False, string='Next Step')
     is_latest = fields.Boolean(string='Latest for Its Period', readonly=True, index=True,
                                help='The most recent run of this comparison for the same period and companies.')
     config_snapshot = fields.Text(readonly=True)
@@ -145,6 +148,30 @@ class ReconRun(models.Model):
         for run in self:
             run._compute_one()
 
+    @api.depends('state', 'result', 'review_state', 'line_ids.resolution', 'approved_by', 'approved_on')
+    def _compute_next_step(self):
+        for run in self:
+            open_lines = len(run.line_ids.filtered(lambda l: l.status != 'matched' and l.resolution == 'open'))
+            if run.state == 'error':
+                text = _('<b>Next step:</b> the check could not be done. Read the red message, correct the reconciliation '
+                         'with the Configuration button and click Check Again.')
+            elif run.state in ('queued', 'running', 'draft'):
+                text = _('<b>Next step:</b> wait until the check is done, then reload the page.')
+            elif run.review_state in ('approved', 'auto'):
+                text = _('<b>Done.</b> Approved by %(user)s. Click Print for the working paper.',
+                         user=run.approved_by.name or _('Odoo'))
+            elif run.review_state == 'to_review':
+                text = _('<b>Next step:</b> a reviewer checks the lines and the conclusion, then clicks Approve.')
+            elif open_lines:
+                text = _('<b>Next step:</b> %(count)s line(s) in red still need a reason. Pick a Reason on each one below, '
+                         'or use Results &gt; Differences to Explain to do several at once. Click A or B to see the records '
+                         'behind an amount.', count=open_lines)
+            elif run.result == 'clean':
+                text = _('<b>Both sides agree.</b> Click Send for Approval, or simply keep this result.')
+            else:
+                text = _('<b>Next step:</b> every difference has a reason. Write a short Conclusion and click Send for Approval.')
+            run.next_step = text
+
     def _compute_one(self):
         self.ensure_one()
         comparison = self.comparison_id
@@ -164,6 +191,7 @@ class ReconRun(models.Model):
                         'duration': round(time_mod.time() - started, 2)})
             return
         self._store_result(result)
+        self._fill_changes()
         comparison._explain(self, self.line_ids)
         self._carry_forward()
         counts = result['counts']
@@ -199,6 +227,18 @@ class ReconRun(models.Model):
                 old._flag_changed(self.name)
         self._auto_certify()
         comparison._notify(self, previous)
+
+    def _fill_changes(self):
+        """Difference of the same line at the last check, so a growing difference stands out."""
+        last = self.search([('comparison_id', '=', self.comparison_id.id), ('id', '!=', self.id), ('state', '=', 'done')],
+                           order='run_date desc, id desc', limit=1)
+        self.last_check_id = last
+        if not last:
+            return
+        before = {l.key_text: l.difference for l in last.line_ids}
+        for line in self.line_ids:
+            line.last_difference = before.get(line.key_text, 0.0)
+            line.difference_change = line.difference - line.last_difference
 
     def _store_result(self, result):
         comparison = self.comparison_id
@@ -379,6 +419,9 @@ class ReconRunLine(models.Model):
     run_is_simple = fields.Boolean(related='run_id.is_simple')
     sequence = fields.Integer()
     key_text = fields.Char(index=True)
+    last_difference = fields.Float(readonly=True, string='Difference at Last Check')
+    difference_change = fields.Float(readonly=True, string='Change Since Last Check',
+                                     help='How much the difference grew or shrank since the last check.')
     name = fields.Char(string='Line')
     key_labels = fields.Json()
     status = fields.Selection(LINE_STATUS, required=True, default='matched', index=True, string='Match')

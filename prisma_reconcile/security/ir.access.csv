@@ -42,3 +42,12 @@ access_recon_line_wizard_user,recon.line.wizard user,recon.line.wizard,prisma_re
 access_recon_file_wizard_user,recon.file.wizard user,recon.file.wizard,prisma_reconcile.group_recon_user,crud,
 recon_comparison_company_rule,Reconciliation comparison multi-company,recon.comparison,,crud,"['|', ('company_ids', '=', False), ('company_ids', 'in', company_ids)]"
 recon_run_company_rule,Reconciliation run multi-company,recon.run,,crud,"['|', ('company_ids', '=', False), ('company_ids', 'in', company_ids)]"
+access_recon_template_option_user,recon.template.option user,recon.template.option,prisma_reconcile.group_recon_user,r,
+access_recon_template_option_manager,recon.template.option manager,recon.template.option,prisma_reconcile.group_recon_manager,crud,
+access_recon_data_choice_user,recon.data.choice user,recon.data.choice,prisma_reconcile.group_recon_user,r,
+access_recon_data_choice_manager,recon.data.choice manager,recon.data.choice,prisma_reconcile.group_recon_manager,crud,
+access_recon_data_amount_user,recon.data.amount user,recon.data.amount,prisma_reconcile.group_recon_user,r,
+access_recon_data_amount_manager,recon.data.amount manager,recon.data.amount,prisma_reconcile.group_recon_manager,crud,
+access_recon_assistant_manager,recon.assistant manager,recon.assistant,prisma_reconcile.group_recon_manager,crud,
+access_recon_data_per_user,recon.data.per user,recon.data.per,prisma_reconcile.group_recon_user,r,
+access_recon_data_per_manager,recon.data.per manager,recon.data.per,prisma_reconcile.group_recon_manager,crud,

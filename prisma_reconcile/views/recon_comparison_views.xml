@@ -4,7 +4,11 @@
         <field name="name">recon.comparison.kanban</field>
         <field name="model">recon.comparison</field>
         <field name="arch" type="xml">
-            <kanban class="o_recon_kanban" sample="1" can_open="0">
+            <kanban class="o_recon_kanban" sample="1" can_open="0" create="0">
+                <header>
+                    <button name="%(prisma_reconcile.action_recon_assistant)d" type="action" string="New Reconciliation"
+                            class="btn-primary" display="always" groups="prisma_reconcile.group_recon_manager"/>
+                </header>
                 <field name="last_result"/>
                 <field name="file_source_id"/>
                 <field name="open_line_count"/>
@@ -146,6 +150,7 @@
                     <div class="oe_title">
                         <label for="name" string="Reconciliation"/>
                         <h1><field name="name" placeholder="e.g. Stock Value vs Stock Accounts"/></h1>
+                        <field name="summary_sentence" readonly="1" class="text-muted"/>
                     </div>
                     <group>
                         <group>
@@ -394,7 +399,7 @@
         <field name="view_mode">kanban,list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Find out why two numbers do not agree</p>
-            <p>Click New, or add ready-made reconciliations from Configuration &gt; Templates.</p>
+            <p>Click <b>New Reconciliation</b>. A short assistant asks what you want to check, in plain words, and shows the result straight away.</p>
         </field>
     </record>
 
