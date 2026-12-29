@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_cg_sync_menus" model="ir.actions.server">
+            <field name="name">Compliance: rebuild menus</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[MOD = 'compliance_governance_dashboard'
+IMD = env['ir.model.data'].sudo()
+Menu = env['ir.ui.menu'].sudo().with_context(active_test=False)
+Server = env['ir.actions.server'].sudo()
+GF = 'group_ids' if 'group_ids' in Server._fields else 'groups_id'
+MGF = 'group_ids' if 'group_ids' in Menu._fields else 'groups_id'
+VIEWER = env.ref(MOD + '.group_compliance_auditor')
+CFG = env.ref(MOD + '.compliance_settings', raise_if_not_found=False)
+MODE = (CFG.sudo().x_menu_mode if CFG else False) or 'areas'
+LOADING = not env.registry.ready
+changed = 0
+env.invalidate_all()
+
+def xref(name):
+    d = IMD.search([('module', '=', MOD), ('name', '=', name)], limit=1)
+    return env[d.model].sudo().with_context(active_test=False).browse(d.res_id).exists() if d else False
+
+def bind(name, rec):
+    d = IMD.search([('module', '=', MOD), ('name', '=', name)], limit=1)
+    if d:
+        d.write({'model': rec._name, 'res_id': rec.id, 'noupdate': True})
+    else:
+        IMD.create({'module': MOD, 'name': name, 'model': rec._name, 'res_id': rec.id, 'noupdate': True})
+
+def drop(name):
+    d = IMD.search([('module', '=', MOD), ('name', '=', name)], limit=1)
+    if d:
+        rec = env[d.model].sudo().with_context(active_test=False).browse(d.res_id).exists()
+        if rec:
+            if rec._name == 'ir.ui.menu':
+                Menu.search([('parent_id', '=', rec.id)]).write({'parent_id': root_disc.id, 'active': False})
+            rec.unlink()
+        IMD.browse(d.id).exists().unlink()
+        return 1
+    return 0
+
+def ensure_server(name, label, model, code):
+    a = xref(name)
+    if a and a._name != 'ir.actions.server':
+        drop(name)
+        a = False
+    if not a:
+        a = Server.create({'name': label, 'model_id': env['ir.model']._get_id(model), 'state': 'code', 'code': code,
+                           GF: [(6, 0, [VIEWER.id])]})
+        bind(name, a)
+        return a, 1
+    vals = {}
+    if a.name != label:
+        vals['name'] = label
+    if a.code != code:
+        vals['code'] = code
+    if vals:
+        a.write(vals)
+    return a, 0
+
+def ensure_menu(name, label, parent, action_ref, seq, active, groups):
+    m = xref(name)
+    n = 0
+    if not m:
+        vals = {'name': label, 'parent_id': parent.id, 'sequence': seq, MGF: [(6, 0, groups)], 'active': active}
+        if action_ref:
+            vals['action'] = action_ref
+        m = Menu.create(vals)
+        bind(name, m)
+        n = 1
+    vals = {}
+    if m.name != label:
+        vals['name'] = label
+    if m.parent_id != parent:
+        vals['parent_id'] = parent.id
+    if m.sequence != seq:
+        vals['sequence'] = seq
+    if action_ref and (not m.action or '%s,%d' % (m.action._name, m.action.id) != action_ref):
+        vals['action'] = action_ref
+    if not action_ref and m.action:
+        vals['action'] = False
+    if set(m[MGF].ids) != set(groups):
+        vals[MGF] = [(6, 0, groups)]
+    if m.active != active and (not LOADING or MODE != 'failing'):
+        vals['active'] = active
+    if vals:
+        m.write(vals)
+        n += 1
+    return m, n
+
+DRILL_VIEWS = {'cg_list_sale_line': ('sale.order.line', 'compliance.discrepancy.sale.order.line', 990, '<list string="Sales Line Discrepancies" create="0" edit="0" delete="0" action="OPEN_ROW" type="action">\n                    <field name="order_id"/>\n                    <field name="order_partner_id" string="Customer"/>\n                    <field name="salesman_id" optional="show" widget="many2one_avatar_user"/>\n                    <field name="product_id"/>\n                    <field name="product_uom_qty" string="Ordered"/>\n                    <field name="qty_delivered" string="Delivered"/>\n                    <field name="qty_invoiced" string="Invoiced"/>\n                    <field name="price_unit"/>\n                    <field name="discount" string="Disc. %"/>\n                    <field name="price_subtotal" sum="Total"/>\n                    <field name="untaxed_amount_to_invoice" string="To Invoice" sum="Total" optional="show"/>\n                    <field name="currency_id" column_invisible="1"/>\n                </list>'), 'cg_list_sale_order': ('sale.order', 'compliance.discrepancy.sale.order', 990, '<list string="Sales Order Discrepancies" create="0" edit="0" delete="0">\n                    <field name="name"/>\n                    <field name="partner_id"/>\n                    <field name="date_order"/>\n                    <field name="user_id" widget="many2one_avatar_user"/>\n                    <field name="amount_untaxed" sum="Total"/>\n                    <field name="state" widget="badge"/>\n                    <field name="currency_id" column_invisible="1"/>\n                </list>'), 'cg_list_purchase_line': ('purchase.order.line', 'compliance.discrepancy.purchase.order.line', 990, '<list string="Purchase Line Discrepancies" create="0" edit="0" delete="0" action="OPEN_ROW" type="action">\n                    <field name="order_id"/>\n                    <field name="partner_id" string="Vendor"/>\n                    <field name="product_id"/>\n                    <field name="date_planned" string="Expected"/>\n                    <field name="product_qty" string="Ordered"/>\n                    <field name="qty_received" string="Received"/>\n                    <field name="qty_invoiced" string="Billed"/>\n                    <field name="price_unit"/>\n                    <field name="price_subtotal" sum="Total"/>\n                    <field name="currency_id" column_invisible="1"/>\n                </list>'), 'cg_list_purchase_order': ('purchase.order', 'compliance.discrepancy.purchase.order', 990, '<list string="Purchase Order Discrepancies" create="0" edit="0" delete="0">\n                    <field name="name"/>\n                    <field name="partner_id"/>\n                    <field name="date_order"/>\n                    <field name="date_planned" string="Expected"/>\n                    <field name="user_id" widget="many2one_avatar_user"/>\n                    <field name="receipt_status" widget="badge" optional="show"/>\n                    <field name="amount_untaxed" sum="Total"/>\n                    <field name="state" widget="badge"/>\n                    <field name="currency_id" column_invisible="1"/>\n                </list>'), 'cg_list_picking': ('stock.picking', 'compliance.discrepancy.stock.picking', 990, '<list string="Transfer Discrepancies" create="0" edit="0" delete="0" decoration-danger="scheduled_date &lt; current_date">\n                    <field name="name"/>\n                    <field name="picking_type_id"/>\n                    <field name="partner_id"/>\n                    <field name="origin"/>\n                    <field name="scheduled_date"/>\n                    <field name="user_id" widget="many2one_avatar_user" optional="show"/>\n                    <field name="state" widget="badge"/>\n                </list>'), 'cg_list_scrap': ('stock.move', 'compliance.discrepancy.stock.scrap', 990, '<list string="Scrap Orders" create="0" edit="0" delete="0">\n                    <field name="reference"/>\n                    <field name="date"/>\n                    <field name="product_id"/>\n                    <field name="quantity" sum="Total"/>\n                    <field name="location_id"/>\n                    <field name="origin" optional="show"/>\n                    <field name="state" widget="badge"/>\n                </list>'), 'cg_list_move_line': ('account.move.line', 'compliance.discrepancy.account.move.line', 990, '<list string="Open Items" create="0" edit="0" delete="0" action="OPEN_ROW" type="action" decoration-danger="date_maturity &lt; current_date">\n                    <field name="move_id" string="Document"/>\n                    <field name="partner_id"/>\n                    <field name="date"/>\n                    <field name="date_maturity" string="Due Date"/>\n                    <field name="account_id" optional="show"/>\n                    <field name="balance" string="Original" sum="Total" optional="show"/>\n                    <field name="amount_residual" string="Open Balance" sum="Total"/>\n                    <field name="company_currency_id" column_invisible="1"/>\n                </list>'), 'cg_list_move': ('account.move', 'compliance.discrepancy.account.move', 990, '<list string="Journal Entry Findings" create="0" edit="0" delete="0">\n                    <field name="name"/>\n                    <field name="date"/>\n                    <field name="partner_id"/>\n                    <field name="journal_id"/>\n                    <field name="ref" optional="show"/>\n                    <field name="amount_total_signed" string="Total" sum="Total"/>\n                    <field name="create_uid" string="Created by" optional="show"/>\n                    <field name="create_date" string="Created on" optional="show"/>\n                    <field name="state" widget="badge"/>\n                    <field name="company_currency_id" column_invisible="1"/>\n                </list>'), 'cg_list_bank_line': ('account.bank.statement.line', 'compliance.discrepancy.bank.statement.line', 990, '<list string="Unreconciled Bank Lines" create="0" edit="0" delete="0" action="OPEN_ROW" type="action">\n                    <field name="date"/>\n                    <field name="journal_id"/>\n                    <field name="payment_ref" string="Label"/>\n                    <field name="partner_id"/>\n                    <field name="amount" sum="Total"/>\n                    <field name="currency_id" column_invisible="1"/>\n                </list>'), 'cg_list_company': ('res.company', 'compliance.discrepancy.res.company', 990, '<list string="Lock Dates" create="0" edit="0" delete="0">\n                    <field name="name"/>\n                    <field name="fiscalyear_lock_date" string="Global Lock Date"/>\n                    <field name="tax_lock_date" optional="show"/>\n                    <field name="sale_lock_date" optional="show"/>\n                    <field name="purchase_lock_date" optional="show"/>\n                    <field name="hard_lock_date" optional="show"/>\n                </list>'), 'cg_list_partner': ('res.partner', 'compliance.discrepancy.res.partner', 990, '<list string="Partner Discrepancies" create="0" edit="0" delete="0">\n                    <field name="complete_name" string="Partner"/>\n                    <field name="vat" string="Tax ID"/>\n                    <field name="email"/>\n                    <field name="phone"/>\n                    <field name="country_id" optional="show"/>\n                    <field name="credit" string="Receivable" optional="show"/>\n                    <field name="credit_limit" optional="show"/>\n                    <field name="currency_id" column_invisible="1"/>\n                </list>'), 'cg_list_partner_bank': ('res.partner.bank', 'compliance.discrepancy.res.partner.bank', 990, '<list string="Shared Bank Accounts" create="0" edit="0" delete="0" default_order="sanitized_account_number">\n                    <field name="sanitized_account_number" string="Account (normalised)"/>\n                    <field name="account_number" string="Account as entered"/>\n                    <field name="partner_id"/>\n                    <field name="bank_name" optional="show"/>\n                    <field name="create_uid" string="Created by" optional="show"/>\n                    <field name="create_date" string="Created on" optional="show"/>\n                </list>'), 'cg_list_quant': ('stock.quant', 'compliance.discrepancy.stock.quant', 990, '<list string="Stock" create="0" edit="0" delete="0" action="OPEN_ROW" type="action">\n                    <field name="product_id"/>\n                    <field name="location_id"/>\n                    <field name="lot_id" optional="show" groups="stock.group_production_lot"/>\n                    <field name="owner_id" optional="hide" groups="stock.group_tracking_owner"/>\n                    <field name="quantity" sum="Total"/>\n                    <field name="uom_id" string="Unit"/>\n                    <field name="inventory_quantity" string="Counted" optional="show" groups="stock.group_stock_user"/>\n                    <field name="inventory_diff_quantity" string="Difference" optional="show" groups="stock.group_stock_user"/>\n                    <field name="inventory_date" optional="show"/>\n                    <field name="company_id" optional="hide" groups="base.group_multi_company"/>\n                </list>'), 'cg_list_product': ('product.product', 'compliance.discrepancy.product.product', 990, '<list string="Product Discrepancies" create="0" edit="0" delete="0">\n                    <field name="default_code" string="Reference"/>\n                    <field name="name"/>\n                    <field name="barcode" optional="show"/>\n                    <field name="categ_id" optional="show"/>\n                    <field name="lst_price" string="Sales Price"/>\n                    <field name="standard_price" string="Cost"/>\n                    <field name="qty_available" string="On Hand" optional="show" groups="stock.group_stock_user"/>\n                </list>'), 'cg_list_production': ('mrp.production', 'compliance.discrepancy.mrp.production', 990, '<list string="Manufacturing Orders" create="0" edit="0" delete="0">\n                    <field name="name"/>\n                    <field name="product_id"/>\n                    <field name="product_qty" string="Quantity"/>\n                    <field name="qty_produced" string="Produced" optional="show"/>\n                    <field name="uom_id" string="Unit"/>\n                    <field name="date_start" string="Start" optional="show"/>\n                    <field name="date_finished" string="End"/>\n                    <field name="date_deadline" string="Deadline"/>\n                    <field name="origin" optional="show"/>\n                    <field name="user_id" widget="many2one_avatar_user" optional="show"/>\n                    <field name="company_id" optional="hide" groups="base.group_multi_company"/>\n                    <field name="state" widget="badge"/>\n                </list>'), 'cg_list_workcenter': ('mrp.workcenter', 'compliance.discrepancy.mrp.workcenter', 990, '<list string="Work Centres" create="0" edit="0" delete="0">\n                    <field name="name"/>\n                    <field name="code" optional="show"/>\n                    <field name="oee" string="Efficiency (OEE %, 30 days)"/>\n                    <field name="oee_target" string="Target (%)"/>\n                    <field name="workorder_late_count" string="Late work orders"/>\n                    <field name="costs_hour" string="Cost per hour" optional="show"/>\n                    <field name="company_id" optional="hide" groups="base.group_multi_company"/>\n                </list>'), 'cg_list_users': ('res.users', 'compliance.discrepancy.res.users', 990, '<list string="User Access Findings" create="0" edit="0" delete="0">\n                    <field name="name"/>\n                    <field name="login"/>\n                    <field name="login_date" string="Last Login"/>\n                    <field name="company_id" optional="show"/>\n                </list>')}
+
+INSTALLED = set(env['ir.module.module'].sudo().search([('state', '=', 'installed')]).mapped('name'))
+for app_model in ('x_compliance_dashboard', 'x_compliance_audit_card'):
+    for rec in env[app_model].sudo().with_context(active_test=False).search([]):
+        need = [m.strip() for m in (rec.x_requires or '').split(',') if m.strip()]
+        missing = bool([m for m in need if m not in INSTALLED])
+        if bool(rec.x_app_missing) != missing:
+            rec.write({'x_app_missing': missing})
+            changed += 1
+if LOADING:
+    job = env.ref(MOD + '.cron_cg_sync_menus', raise_if_not_found=False)
+    if job:
+        job.sudo()._trigger()
+View = env['ir.ui.view'].sudo().with_context(active_test=False)
+for vxml, (vmodel, vname, vprio, varch) in DRILL_VIEWS.items():
+    if vmodel not in env:
+        continue
+    lines = []
+    for line in varch.split('\n'):
+        s = line.strip()
+        if s.startswith('<field '):
+            fname = s.split('name="', 1)[1].split('"', 1)[0]
+            if fname not in env[vmodel]._fields:
+                continue
+            if ' groups="' in s:
+                gref = s.split(' groups="', 1)[1].split('"', 1)[0]
+                if [g for g in gref.split(',') if not env.ref(g.strip().lstrip('!'), raise_if_not_found=False)]:
+                    continue
+        lines.append(line)
+    arch = '\n'.join(lines)
+    arch = arch.replace('OPEN_ROW', str(env.ref(MOD + '.action_cg_open_record').id))
+    v = xref(vxml)
+    if not v:
+        v = View.create({'name': vname, 'model': vmodel, 'type': 'tree' if '<tree' in arch else 'list', 'priority': vprio, 'arch': arch})
+        bind(vxml, v)
+        changed += 1
+    else:
+        if v.arch_db != arch or v.model != vmodel:
+            v.write({'arch': arch, 'model': vmodel, 'priority': vprio})
+        bind(vxml, v)
+
+# Warehouse and product category filters only exist once Inventory / Products are installed
+EXTRA = [('cg_pref_warehouse', 'x_warehouse_id', 'Warehouse', 'stock.warehouse',
+          'Only stock, transfers, orders and manufacturing of this warehouse.'),
+         ('cg_pref_categ', 'x_categ_id', 'Product Category', 'product.category',
+          'Only documents with products of this category (sub-categories included).')]
+if not LOADING:
+    Fields = env['ir.model.fields'].sudo()
+    for fxml, fname, flabel, frel, fhelp in EXTRA:
+        if frel in env and fname not in env['x_compliance_view_pref']._fields:
+            f = Fields.create({'model_id': env['ir.model']._get_id('x_compliance_view_pref'), 'name': fname, 'field_description': flabel,
+                               'ttype': 'many2one', 'relation': frel, 'on_delete': 'set null', 'state': 'manual', 'help': fhelp})
+            bind(fxml, f)
+            changed += 1
+    present = [e[1] for e in EXTRA if e[1] in env['x_compliance_view_pref']._fields]
+    v = xref('cg_pref_filters_extra')
+    if present:
+        arch = '<data><xpath expr="//field[@name=\'x_doc_user_id\']" position="after">%s</xpath></data>' % ''.join(
+            ['<field name="%s" options="{\'no_create\': True}"/>' % f for f in present])
+        if not v:
+            v = View.create({'name': 'x.compliance.view.pref.filters.extra', 'model': 'x_compliance_view_pref', 'type': 'form',
+                             'inherit_id': env.ref(MOD + '.view_compliance_view_pref_filters').id, 'arch': arch})
+            bind('cg_pref_filters_extra', v)
+            changed += 1
+        elif v.arch_db != arch or not v.active:
+            v.write({'arch': arch, 'active': True})
+    elif v:
+        changed += drop('cg_pref_filters_extra')
+
+root_dash = env.ref(MOD + '.menu_compliance_dashboards')
+root_disc = env.ref(MOD + '.menu_compliance_discrepancies')
+
+for d in IMD.search([('module', '=', MOD), ('model', '=', 'ir.ui.menu'), '|', '|',
+                     ('name', '=like', 'menu_dash_%'), ('name', '=like', 'menu_ctl_%'), ('name', '=like', 'menu_disc_%')]):
+    if d.name != 'menu_disc_all':
+        changed += drop(d.name)
+for d in IMD.search([('module', '=', MOD), ('name', '=like', 'cg_auto_action_dash_%')]):
+    changed += drop(d.name)
+
+OPEN_DASH = """d = env['x_compliance_dashboard'].search([('id', '=', %d)])
+if d:
+    action = {'type': 'ir.actions.act_window', 'name': d.x_name, 'res_model': 'x_compliance_dashboard', 'res_id': d.id,
+              'view_mode': 'form', 'views': [[env.ref('compliance_governance_dashboard.view_compliance_dashboard_form').id, 'form']],
+              'target': 'current'}
+else:
+    action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+        'title': 'Not available', 'type': 'warning',
+        'message': 'This dashboard is not shared with you. A Compliance Manager can give you access.'}}
+"""
+OPEN_DISC = """ids = env['x_compliance_audit_card'].search([('x_dashboard_id', '=', %d)]).ids
+action = env.ref('compliance_governance_dashboard.action_compliance_all_discrepancies').with_context(cg_card_ids=ids or [0]).run()
+"""
+OPEN_CTL = """c = env['x_compliance_audit_card'].search([('id', '=', %d)])
+if c:
+    action = env.ref('compliance_governance_dashboard.action_compliance_drill').with_context(
+        active_model='x_compliance_audit_card', active_id=c.id, active_ids=c.ids).run()
+else:
+    action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+        'title': 'Not available', 'type': 'warning',
+        'message': 'This control was removed or is not shared with you.'}}
+"""
+
+dashes = env['x_compliance_dashboard'].sudo().search([], order='x_sequence, id')
+cards = env['x_compliance_audit_card'].sudo().with_context(active_test=False).search([], order='x_sequence, id')
+area_groups = {}
+area_visible = {}
+for d in dashes:
+    groups = d.x_group_ids.ids or [VIEWER.id]
+    visible = not d.x_menu_hidden and not d.x_app_missing
+    seq = -1 if d.x_scope == 'all' else (d.x_sequence or 50)
+    act, n = ensure_server('cg_auto_open_dash_%d' % d.id, d.x_name, 'x_compliance_dashboard', OPEN_DASH % d.id)
+    changed += n
+    m, n = ensure_menu('cg_auto_menu_dash_%d' % d.id, d.x_name, root_dash, 'ir.actions.server,%d' % act.id, seq, visible, groups)
+    changed += n
+    if d.x_scope in ('all', 'custom'):
+        continue
+    short = d.x_short_name or d.x_name
+    area_groups[d.id] = groups
+    area_visible[d.id] = visible
+    sact, n = ensure_server('cg_auto_action_disc_%d' % d.id, 'All %s discrepancies' % short, 'x_compliance_exception', OPEN_DISC % d.id)
+    changed += n
+    # compact mode: the area entry opens its discrepancies directly, no sub-menu
+    flat = MODE == 'areas'
+    dm, n = ensure_menu('cg_auto_menu_disc_%d' % d.id, d.x_name, root_disc, ('ir.actions.server,%d' % sact.id) if flat else False,
+                        seq, visible, groups)
+    changed += n
+    am, n = ensure_menu('cg_auto_menu_disc_all_%d' % d.id, 'All %s discrepancies' % short, dm, 'ir.actions.server,%d' % sact.id, 0,
+                        visible and not flat, groups)
+    changed += n
+for c in cards:
+    area = c.x_dashboard_id
+    parent = xref('cg_auto_menu_disc_%d' % area.id) if area else False
+    show = bool(parent) and bool(c.x_active) and not c.x_menu_hidden and not c.x_app_missing and area_visible.get(area.id, False) and MODE != 'areas'
+    if show and MODE == 'failing':
+        show = c.x_status == 'fail'
+    act, n = ensure_server('cg_auto_action_ctl_%d' % c.id, c.x_name, 'x_compliance_audit_card', OPEN_CTL % c.id)
+    changed += n
+    m, n = ensure_menu('cg_auto_menu_ctl_%d' % c.id, c.x_name, parent or root_disc, 'ir.actions.server,%d' % act.id,
+                       c.x_sequence or 100, show, area_groups.get(area.id, [VIEWER.id]))
+    changed += n
+if not LOADING:
+    ids_d, ids_c = set(dashes.ids), set(cards.ids)
+    live = {'cg_auto_menu_ctl_': ids_c, 'cg_auto_action_ctl_': ids_c, 'cg_auto_menu_disc_all_': ids_d, 'cg_auto_menu_disc_': ids_d,
+            'cg_auto_menu_dash_': ids_d, 'cg_auto_action_disc_': ids_d, 'cg_auto_open_dash_': ids_d}
+    for prefix in ['cg_auto_menu_ctl_', 'cg_auto_menu_disc_all_', 'cg_auto_menu_disc_', 'cg_auto_menu_dash_',
+                   'cg_auto_action_ctl_', 'cg_auto_action_disc_', 'cg_auto_open_dash_']:
+        for d in IMD.search([('module', '=', MOD), ('name', '=like', prefix + '%')]):
+            tail = d.name[len(prefix):]
+            if tail.isdigit() and int(tail) not in live[prefix]:
+                changed += drop(d.name)
+if changed:
+    log('Compliance dashboard: %d menu element(s) synchronised' % changed)
+    action = {'type': 'ir.actions.client', 'tag': 'reload'}
+]]></field>
+        </record>
+        <function model="ir.actions.server" name="run" eval="[ref('action_cg_sync_menus')]"/>
+        <record id="cron_cg_sync_menus" model="ir.cron">
+            <field name="name">Compliance: menus of added controls and areas</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="code">env.ref('compliance_governance_dashboard.action_cg_sync_menus').sudo().run()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="active" eval="True"/>
+        </record>
+        <!-- Automation Rules (Settings > Technical > Automation Rules) -->
+        <record id="automation_cg_control_save" model="base.automation">
+            <field name="name">Compliance: menus when a control is saved</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="trigger">on_create_or_write</field>
+            <field name="trigger_field_ids" eval="[(6, 0, [ref('field_x_compliance_card_name'), ref('field_x_compliance_audit_card_x_active'), ref('field_x_compliance_audit_card_x_dashboard_id'), ref('field_x_compliance_card_sequence'), ref('field_x_compliance_audit_card_x_menu_hidden')])]"/>
+            <field name="active" eval="True"/>
+        </record>
+        <record id="automation_cg_control_save_action" model="ir.actions.server">
+            <field name="name">Compliance: menus when a control is saved</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="base_automation_id" ref="automation_cg_control_save"/>
+            <field name="usage">base_automation</field>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[env.ref('compliance_governance_dashboard.action_cg_sync_menus').sudo().run()
+]]></field>
+        </record>
+        <record id="automation_cg_control_delete" model="base.automation">
+            <field name="name">Compliance: remove menus of a deleted control</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="trigger">on_unlink</field>
+            <field name="active" eval="True"/>
+        </record>
+        <record id="automation_cg_control_delete_action" model="ir.actions.server">
+            <field name="name">Compliance: remove menus of a deleted control</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="base_automation_id" ref="automation_cg_control_delete"/>
+            <field name="usage">base_automation</field>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[# The records still exist at this point: remove their menus and actions right away.
+MOD = 'compliance_governance_dashboard'
+IMD = env['ir.model.data'].sudo()
+Menu = env['ir.ui.menu'].sudo().with_context(active_test=False)
+root_disc = env.ref(MOD + '.menu_compliance_discrepancies')
+for r in records:
+    for prefix in ['cg_auto_menu_ctl_', 'cg_auto_action_ctl_']:
+        d = IMD.search([('module', '=', MOD), ('name', '=', prefix + str(r.id))], limit=1)
+        if d:
+            did = d.id
+            rec = env[d.model].sudo().with_context(active_test=False).browse(d.res_id).exists()
+            if rec:
+                if rec._name == 'ir.ui.menu':
+                    Menu.search([('parent_id', '=', rec.id)]).write({'parent_id': root_disc.id, 'active': False})
+                rec.unlink()
+            IMD.browse(did).exists().unlink()
+]]></field>
+        </record>
+        <record id="automation_cg_area_save" model="base.automation">
+            <field name="name">Compliance: menus when an area or dashboard is saved</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="trigger">on_create_or_write</field>
+            <field name="trigger_field_ids" eval="[(6, 0, [ref('field_x_compliance_dashboard_name'), ref('field_x_compliance_dashboard_x_short_name'), ref('field_x_compliance_dashboard_x_sequence'), ref('field_x_compliance_dashboard_x_scope'), ref('field_x_compliance_dashboard_x_menu_hidden'), ref('field_x_compliance_dashboard_x_group_ids')])]"/>
+            <field name="active" eval="True"/>
+        </record>
+        <record id="automation_cg_area_save_action" model="ir.actions.server">
+            <field name="name">Compliance: menus when an area or dashboard is saved</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="base_automation_id" ref="automation_cg_area_save"/>
+            <field name="usage">base_automation</field>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[env.ref('compliance_governance_dashboard.action_cg_sync_menus').sudo().run()
+]]></field>
+        </record>
+        <record id="automation_cg_area_delete" model="base.automation">
+            <field name="name">Compliance: remove menus of a deleted area or dashboard</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="trigger">on_unlink</field>
+            <field name="active" eval="True"/>
+        </record>
+        <record id="automation_cg_area_delete_action" model="ir.actions.server">
+            <field name="name">Compliance: remove menus of a deleted area or dashboard</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="base_automation_id" ref="automation_cg_area_delete"/>
+            <field name="usage">base_automation</field>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[# The records still exist at this point: remove their menus and actions right away.
+MOD = 'compliance_governance_dashboard'
+IMD = env['ir.model.data'].sudo()
+Menu = env['ir.ui.menu'].sudo().with_context(active_test=False)
+root_disc = env.ref(MOD + '.menu_compliance_discrepancies')
+for r in records:
+    for prefix in ['cg_auto_menu_disc_all_', 'cg_auto_menu_disc_', 'cg_auto_menu_dash_', 'cg_auto_action_disc_', 'cg_auto_action_dash_', 'cg_auto_open_dash_']:
+        d = IMD.search([('module', '=', MOD), ('name', '=', prefix + str(r.id))], limit=1)
+        if d:
+            did = d.id
+            rec = env[d.model].sudo().with_context(active_test=False).browse(d.res_id).exists()
+            if rec:
+                if rec._name == 'ir.ui.menu':
+                    Menu.search([('parent_id', '=', rec.id)]).write({'parent_id': root_disc.id, 'active': False})
+                rec.unlink()
+            IMD.browse(did).exists().unlink()
+]]></field>
+        </record>
+    <record id="automation_cg_settings_menus" model="base.automation">
+            <field name="name">Compliance: rebuild menus when the menu setting changes</field>
+            <field name="model_id" ref="model_x_compliance_settings"/>
+            <field name="trigger">on_create_or_write</field>
+            <field name="trigger_field_ids" eval="[(6, 0, [ref('field_x_compliance_settings_x_menu_mode')])]"/>
+            <field name="active" eval="True"/>
+        </record>
+        <record id="automation_cg_settings_menus_action" model="ir.actions.server">
+            <field name="name">Compliance: rebuild menus when the menu setting changes</field>
+            <field name="model_id" ref="model_x_compliance_settings"/>
+            <field name="base_automation_id" ref="automation_cg_settings_menus"/>
+            <field name="usage">base_automation</field>
+            <field name="state">code</field>
+            <field name="code">env.ref('compliance_governance_dashboard.action_cg_sync_menus').sudo().run()</field>
+        </record>
+        </data>
+</odoo>

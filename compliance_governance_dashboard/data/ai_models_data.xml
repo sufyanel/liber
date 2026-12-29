@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- AI services and models available to "Suggest with AI" -->
+    <data noupdate="1">
+        <record id="ai_model_odoo" model="x_compliance_ai_model">
+            <field name="x_name">Odoo AI (built in)</field>
+            <field name="x_provider">odoo</field>
+            <field name="x_model"/>
+            <field name="x_endpoint"/>
+            <field name="x_sequence" eval="1"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_notes">Uses the AI behind "Generate with AI" in the Odoo editor. No key; needs internet access from the Odoo server.</field>
+        </record>
+        <record id="ai_model_openai_4o_mini" model="x_compliance_ai_model">
+            <field name="x_name">OpenAI GPT-4o mini</field>
+            <field name="x_provider">openai</field>
+            <field name="x_model">gpt-4o-mini</field>
+            <field name="x_endpoint">https://api.openai.com/v1/chat/completions</field>
+            <field name="x_sequence" eval="10"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_notes">Fast and low cost. Key: platform.openai.com &gt; API keys.</field>
+        </record>
+        <record id="ai_model_openai_4o" model="x_compliance_ai_model">
+            <field name="x_name">OpenAI GPT-4o</field>
+            <field name="x_provider">openai</field>
+            <field name="x_model">gpt-4o</field>
+            <field name="x_endpoint">https://api.openai.com/v1/chat/completions</field>
+            <field name="x_sequence" eval="11"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_notes">Higher quality, higher cost.</field>
+        </record>
+        <record id="ai_model_claude_sonnet" model="x_compliance_ai_model">
+            <field name="x_name">Anthropic Claude Sonnet 5.5</field>
+            <field name="x_provider">anthropic</field>
+            <field name="x_model">claude-sonnet-5-5</field>
+            <field name="x_endpoint">https://api.anthropic.com/v1/messages</field>
+            <field name="x_sequence" eval="20"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_notes">Key: console.anthropic.com &gt; API keys.</field>
+        </record>
+        <record id="ai_model_claude_haiku" model="x_compliance_ai_model">
+            <field name="x_name">Anthropic Claude Haiku 5.5</field>
+            <field name="x_provider">anthropic</field>
+            <field name="x_model">claude-haiku-5-5</field>
+            <field name="x_endpoint">https://api.anthropic.com/v1/messages</field>
+            <field name="x_sequence" eval="21"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_notes">Fastest Claude model.</field>
+        </record>
+        <record id="ai_model_gemini_flash" model="x_compliance_ai_model">
+            <field name="x_name">Google Gemini 2.5 Flash</field>
+            <field name="x_provider">gemini</field>
+            <field name="x_model">gemini-2.5-flash</field>
+            <field name="x_endpoint">https://generativelanguage.googleapis.com/v1beta/models</field>
+            <field name="x_sequence" eval="30"/>
+            <field name="x_active" eval="True"/>
+            <field name="x_notes">Key: aistudio.google.com &gt; Get API key.</field>
+        </record>
+    </data>
+    <data>
+        <record id="action_cg_ai_settings_upgrade" model="ir.actions.server">
+            <field name="name">Compliance: AI model upgrade helper</field>
+            <field name="model_id" ref="model_x_compliance_settings"/>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[# Upgrade from 5.2: the AI service was three fields in Settings; it is now a record of Configuration > AI Models.
+CFG = env.ref('compliance_governance_dashboard.compliance_settings', raise_if_not_found=False)
+if CFG and not CFG.x_ai_model_id:
+    CFG = CFG.sudo()
+    AM = env['x_compliance_ai_model'].sudo()
+    if (CFG.x_ai_provider or 'odoo') == 'odoo':
+        m = env.ref('compliance_governance_dashboard.ai_model_odoo', raise_if_not_found=False)
+    else:
+        m = AM.search([('x_provider', '=', 'openai'), ('x_model', '=', CFG.x_ai_model or ''), ('x_endpoint', '=', CFG.x_ai_endpoint or '')], limit=1)
+        if not m:
+            m = AM.create({'x_name': 'My OpenAI-compatible model (%s)' % (CFG.x_ai_model or 'custom'), 'x_provider': 'openai',
+                           'x_model': CFG.x_ai_model or '', 'x_endpoint': CFG.x_ai_endpoint or '', 'x_sequence': 5, 'x_active': True})
+        if CFG.x_ai_key and not m.x_key:
+            m.write({'x_key': CFG.x_ai_key})
+    if m:
+        CFG.write({'x_ai_model_id': m.id})
+]]></field>
+        </record>
+        <function model="ir.actions.server" name="run" eval="[ref('action_cg_ai_settings_upgrade')]"/>
+        <record id="action_cg_ai_test" model="ir.actions.server">
+            <field name="name">Test AI connection</field>
+            <field name="model_id" ref="model_x_compliance_settings"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_manager'))]"/>
+            <field name="code"><![CDATA[# "Suggest with AI": builds the question for the AI from live control results and hands it to the browser,
+CFG = env.ref('compliance_governance_dashboard.compliance_settings').sudo()
+AIM = CFG.x_ai_model_id.sudo()
+PROVIDER = (AIM.x_provider if AIM else CFG.x_ai_provider) or 'odoo'
+ENDPOINT = (AIM.x_endpoint if AIM else CFG.x_ai_endpoint) or {
+    'openai': 'https://api.openai.com/v1/chat/completions', 'anthropic': 'https://api.anthropic.com/v1/messages',
+    'gemini': 'https://generativelanguage.googleapis.com/v1beta/models'}.get(PROVIDER, '')
+AI_MODEL = (AIM.x_model if AIM else CFG.x_ai_model) or ''
+AI_KEY = ((AIM.x_key if AIM else '') or CFG.x_ai_key or '') if PROVIDER != 'odoo' else ''
+if PROVIDER != 'odoo' and not (AI_KEY and ENDPOINT and AI_MODEL):
+    raise UserError('The AI model "%s" needs its API address, model ID and API key: Compliance > Configuration > Settings, open the AI model.' % (AIM.x_name if AIM else PROVIDER))
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'cg_ai_suggest',
+    'params': {
+        'provider': PROVIDER, 'endpoint': ENDPOINT, 'model': AI_MODEL, 'key': AI_KEY,
+        'model_label': AIM.x_name if AIM else PROVIDER,
+        'temperature': 0,
+        'system': 'You are a connectivity test. Reply with one short sentence.',
+        'prompt': 'Reply exactly: "Connection OK - <your model name>".',
+        'test': True,
+    },
+}
+]]></field>
+        </record>
+        <record id="action_cg_card_suggestions" model="ir.actions.act_window">
+            <field name="name">Suggestions</field>
+            <field name="res_model">x_compliance_suggestion</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('x_card_id', '=', active_id)]</field>
+            <field name="context">{'search_default_open': 1, 'create': False}</field>
+            <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No suggestion for this control</p><p>Use "Suggest with AI" on the control or run the Advisor.</p></field>
+        </record>
+        <record id="action_cg_card_history" model="ir.actions.act_window">
+            <field name="name">Daily history</field>
+            <field name="res_model">x_compliance_history</field>
+            <field name="view_mode">list,graph,pivot</field>
+            <field name="domain">[('x_card_id', '=', active_id)]</field>
+            <field name="context">{'create': False}</field>
+        </record>
+
+    </data>
+</odoo>

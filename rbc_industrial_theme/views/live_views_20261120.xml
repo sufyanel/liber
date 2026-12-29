@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Live views created directly on production (Appendix A of the 2026-11-20 back-port).
+         Before the templates below load, the existing view with the same key (the one backing a website page
+         if there is one, on any website) is bound to this module's external id, so the upgrade updates it in place instead of creating a duplicate. -->
+    <record id="action_bind_live_views_20261120" model="ir.actions.server">
+        <field name="name">rbc_industrial_theme: bind live views to module ids (2026-11-20)</field>
+        <field name="model_id" ref="base.model_ir_ui_view"/>
+        <field name="state">code</field>
+        <field name="code">
+Data = env['ir.model.data'].sudo()
+View = env['ir.ui.view'].sudo().with_context(active_test=False)
+for name in ['rbc_return_policy']:
+    if Data.search_count([('module', '=', 'rbc_industrial_theme'), ('name', '=', name)]):
+        continue
+    views = View.search([('key', '=', 'rbc_industrial_theme.' + name)], order='id')
+    paged = env['website.page'].sudo().with_context(active_test=False).search([('view_id', 'in', views.ids)]).mapped('view_id')
+    view = (paged or views.filtered(lambda v: not v.website_id) or views)[:1]
+    if view:
+        Data.create({'module': 'rbc_industrial_theme', 'name': name, 'model': 'ir.ui.view', 'res_id': view.id, 'noupdate': False})
+</field>
+    </record>
+
+    <!-- live view 7157 -->
+    <template id="rbc_return_policy" name="Return &amp; Refund Policy - RBC Industrial">
+    <t t-call="website.layout"
+        additional_title.translate="Return and Refund Policy | RBC Industrial">
+        <div id="wrap" class="oe_structure o_rbc_page">
+            <t t-call="rbc_industrial_theme.rbc_breadcrumb" crumb.translate="Return &amp; Refund Policy"/>
+            <div class="container rbc-page-header">
+                <h1>Return &amp; Refund Policy</h1>
+                <p class="rbc-lead">Transparent guidelines for standard stock returns, RMA procedures, and warranty claims for RBC Industrial LLC.</p>
+            </div>
+            <div class="container my-5" style="max-width: 960px; line-height: 1.7; color: #334155;">
+                <div class="card p-4 p-md-5 shadow-sm border-0 bg-white" style="border-radius: 8px;">
+                    <p class="text-muted small"><strong>Effective Date:</strong> November 8, 2026 | <strong>Entity:</strong> RBC Industrial LLC</p>
+                    
+                    <p>At RBC Industrial LLC, we partner with manufacturing plants, maintenance teams, and commercial facilities to deliver premium mechanical, power transmission, bearing, and MRO products. We understand that project requirements change. If you need to return an item, our policy and procedures are outlined below.</p>
+                    
+                    <hr class="my-4"/>
+                    
+                    <h3 class="h4 text-dark font-weight-bold">1. Return Window</h3>
+                    <p>Customers may initiate a return within <strong>thirty (30) calendar days</strong> from the documented date of carrier delivery.</p>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">2. Eligibility &amp; Item Condition</h3>
+                    <p>To qualify for return acceptance and refund credit, all items must meet the following criteria:</p>
+                    <ul>
+                        <li><strong>Unused &amp; Uninstalled:</strong> Products must be in 100% brand-new, re-sellable condition, free from mounting marks, grease, shaft wear, or environmental damage.</li>
+                        <li><strong>Original Factory Packaging:</strong> Must include all original manufacturer boxes, anti-corrosion wrap, seal tags, instruction manuals, and documentation intact.</li>
+                        <li><strong>Non-Returnable Items:</strong>
+                            <ul>
+                                <li>Custom fabricated, bored-to-size, or keyed sprockets and pulleys.</li>
+                                <li>Cut-to-length items (including cut roller chains, cut timing belts, and specialty hose).</li>
+                                <li>Precision bearings or electrical automation components whose factory vacuum seals or protective packaging have been opened.</li>
+                                <li>Items designated as "Special Order", "Final Sale", or "Non-Cancellable / Non-Returnable" (NCNR) on the quotation or invoice.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">3. Return Merchandise Authorization (RMA) Process</h3>
+                    <p><strong>An approved RMA number is mandatory for all returns.</strong> Shipments delivered without an authorized RMA number clearly written on the outer shipping carton will be refused at our receiving dock and returned to sender at customer expense.</p>
+                    <p>To obtain an RMA number:</p>
+                    <ol>
+                        <li>Contact our El Paso customer support desk by email at <a href="mailto:Sales@rbc-industrial.com" class="text-primary font-weight-bold">Sales@rbc-industrial.com</a> or call <a href="tel:+19158458188" class="text-primary font-weight-bold">915-845-8188</a> (Monday – Friday, 7:00 AM – 5:00 PM MT).</li>
+                        <li>Provide your <strong>Invoice Number (or Sales Order #)</strong>, the specific part number(s), quantity, and reason for return.</li>
+                        <li>Upon approval, our team will email you an official RMA sheet with specific return shipping instructions.</li>
+                    </ol>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">4. Restocking Fees &amp; Return Freight Costs</h3>
+                    <ul>
+                        <li><strong>Standard Customer Returns (Order Error / Change of Requirement):</strong> A <strong>20% restocking fee</strong> applies to all approved returns of standard catalog inventory. This fee covers warehouse receiving, technical inspection, precision tolerance testing, and re-shelving. The customer is responsible for pre-paid, insured freight back to our El Paso warehouse.</li>
+                        <li><strong>Fulfillment Errors, Damaged in Transit, or Defective Goods:</strong> If you receive an incorrect SKU or an item damaged during transit, notify RBC Industrial within <strong>five (5) business days</strong> of delivery. RBC Industrial will provide a prepaid return freight label or dispatch immediate hot-shot replacement at our expense. Defective or incorrect items are never subject to restocking fees.</li>
+                    </ul>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">5. Inspection &amp; Refund Processing Timeline</h3>
+                    <p>Once received at our warehouse:</p>
+                    <ol>
+                        <li>Our quality inspection team verifies product condition and packaging within <strong>two (2) business days</strong> of arrival.</li>
+                        <li>Upon approval, refunds are issued to the original method of payment (Credit Card, Net-30 Account Credit, or ACH/Wire). Original outbound shipping and handling charges are non-refundable.</li>
+                        <li>Credit card refunds typically appear on your statement within <strong>3 to 7 business days</strong>, depending on your card issuer.</li>
+                    </ol>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">6. Authorized Return Facility</h3>
+                    <div class="p-3 bg-light rounded border">
+                        <strong>RBC Industrial LLC</strong><br/>
+                        Attn: Returns Dept (RMA #[Insert Approved RMA#])<br/>
+                        3950 Doniphan Dr, Ste P<br/>
+                        El Paso, TX 79922<br/>
+                        United States<br/>
+                        Phone: 915-845-8188 | Email: Sales@rbc-industrial.com
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</template>
+</odoo>

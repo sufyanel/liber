@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_recon_source_form" model="ir.ui.view">
+        <field name="name">recon.source.form</field>
+        <field name="model">recon.source</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_preview" type="object" string="Test this source" class="btn-primary"
+                            help="Read the source for the default period and show the first rows below."/>
+                    <button name="action_open_records" type="object" string="Open the records" invisible="source_type != 'model'"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="badge text-bg-primary me-2" invisible="not letter"><field name="letter" nolabel="1" readonly="1"/></span>
+                        <h2><field name="name" placeholder="For example General ledger"/></h2>
+                    </div>
+                    <field name="comparison_id" invisible="1"/>
+                    <field name="model_name" invisible="1"/>
+                    <field name="is_move_line" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="source_type" widget="radio"/>
+                            <field name="merge_into_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="date_path" widget="field_selector" options="{'model': 'model_name'}" invisible="source_type != 'model' or not model_name"/>
+                            <field name="date_path" string="Date column" invisible="source_type not in ('file', 'sql', 'remote')"/>
+                            <field name="date_mode" invisible="source_type == 'constant'"/>
+                            <field name="reference_path" widget="field_selector" options="{'model': 'model_name'}" invisible="source_type != 'model' or not model_name"/>
+                            <field name="reference_path" string="Reference column" invisible="source_type not in ('file', 'sql', 'remote', 'report')"/>
+                            <field name="label_path" widget="field_selector" options="{'model': 'model_name'}" invisible="source_type != 'model' or not model_name"/>
+                            <field name="label_path" string="Description column" invisible="source_type not in ('file', 'sql', 'remote', 'report')"/>
+                        </group>
+                    </group>
+                    <group string="Odoo records" invisible="source_type != 'model'">
+                        <group>
+                            <field name="model_id" options="{'no_create': True}" required="source_type == 'model'"/>
+                            <field name="company_path" widget="field_selector" options="{'model': 'model_name'}" invisible="not model_name"/>
+                            <field name="compute_mode"/>
+                            <field name="record_limit" invisible="compute_mode == 'group'"/>
+                        </group>
+                        <group>
+                            <field name="context_expr" placeholder='{"to_date": date_to}'/>
+                            <field name="as_superuser" groups="prisma_reconcile.group_recon_manager"/>
+                        </group>
+                    </group>
+                    <div invisible="source_type != 'model' or not model_name">
+                        <label for="domain" string="Records to take"/>
+                        <field name="domain" widget="domain" options="{'model': 'model_name', 'in_dialog': True}"/>
+                    </div>
+                    <group string="Journal item filters" invisible="not is_move_line">
+                        <group>
+                            <field name="account_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="account_codes" placeholder="12, 1400"/>
+                            <field name="account_type_filter" placeholder="asset_receivable, liability_payable"/>
+                        </group>
+                        <group>
+                            <field name="journal_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="posted_only"/>
+                        </group>
+                    </group>
+                    <group string="File" invisible="source_type != 'file'">
+                        <group>
+                            <field name="file_data" filename="file_name"/>
+                            <field name="file_name" invisible="1"/>
+                            <field name="sheet_name"/>
+                            <field name="header_row"/>
+                            <field name="delimiter"/>
+                        </group>
+                        <group>
+                            <field name="decimal_separator"/>
+                            <field name="date_format" placeholder="%d/%m/%Y"/>
+                            <field name="file_currency_id"/>
+                            <field name="row_filter" placeholder='status == "posted"'/>
+                        </group>
+                        <field name="file_columns" colspan="2" readonly="1"/>
+                    </group>
+                    <group string="SQL query" invisible="source_type != 'sql'" groups="base.group_system">
+                        <field name="sql_query" widget="code" options="{'mode': 'sql'}" colspan="2" nolabel="1"/>
+                    </group>
+                    <group string="Accounting report" invisible="source_type != 'report'">
+                        <group>
+                            <field name="report_id" options="{'no_create': True}" required="source_type == 'report'"/>
+                            <field name="report_line_codes" placeholder="TA, LE"/>
+                        </group>
+                        <group>
+                            <field name="report_unfold"/>
+                            <field name="report_all_entries"/>
+                        </group>
+                    </group>
+                    <group string="Another Odoo database" invisible="source_type != 'remote'">
+                        <group>
+                            <field name="remote_url" placeholder="https://mycompany.odoo.com"/>
+                            <field name="remote_db"/>
+                            <field name="remote_login"/>
+                            <field name="remote_key" password="True" groups="prisma_reconcile.group_recon_manager"/>
+                        </group>
+                        <group>
+                            <field name="remote_model" placeholder="account.move"/>
+                            <field name="remote_domain"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Keys and measures" name="keys">
+                            <p class="text-muted" invisible="source_type == 'constant'">
+                                For each key and measure of the comparison, say which field (or column) of this source gives it.
+                            </p>
+                            <field name="key_ids" context="{'default_source_id': id}" invisible="source_type == 'constant'">
+                                <list editable="bottom">
+                                    <field name="key_id" options="{'no_create': True}"/>
+                                    <field name="source_type" column_invisible="True"/>
+                                    <field name="model_name" column_invisible="True"/>
+                                    <field name="comparison_id" column_invisible="True"/>
+                                    <field name="path" widget="field_selector" options="{'model': 'model_name'}" invisible="source_type != 'model'"/>
+                                    <field name="path" string="Column" invisible="source_type == 'model'"/>
+                                    <field name="expression" optional="show"/>
+                                </list>
+                            </field>
+                            <field name="measure_ids" context="{'default_source_id': id}">
+                                <list editable="bottom">
+                                    <field name="measure_id" options="{'no_create': True}"/>
+                                    <field name="source_type" column_invisible="True"/>
+                                    <field name="model_name" column_invisible="True"/>
+                                    <field name="comparison_id" column_invisible="True"/>
+                                    <field name="path" widget="field_selector" options="{'model': 'model_name'}" invisible="source_type != 'model'"/>
+                                    <field name="path" string="Column" invisible="source_type in ('model', 'constant')"/>
+                                    <field name="aggregator" invisible="source_type == 'constant'"/>
+                                    <field name="factor" invisible="source_type == 'constant'"/>
+                                    <field name="expression" optional="show" invisible="source_type == 'constant'"/>
+                                    <field name="constant" invisible="source_type != 'constant'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Test result" name="preview">
+                            <field name="last_preview" nolabel="1"/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" nolabel="1" placeholder="Where the data comes from"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

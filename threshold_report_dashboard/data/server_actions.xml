@@ -229,14 +229,15 @@ def ap_allocate(rule, owed, info, currency):
 def ap_gl_owed(account_ids, as_of):
     if not account_ids:
         return 0.0
+    # Odoo 20: read_group(domain, groupby, aggregates) returns tuples
     groups = env['account.move.line'].sudo().read_group(
-        [('account_id', 'in', account_ids), ('parent_state', '=', 'posted'), ('date', '<=', as_of)], ['balance:sum'], [])
-    if not groups or not groups[0].get('balance'):
+        [('account_id', 'in', account_ids), ('parent_state', '=', 'posted'), ('date', '<=', as_of)], [], ['balance:sum'])
+    if not groups or not groups[0][0]:
         return 0.0
-    return -groups[0]['balance']
+    return -groups[0][0]
 
 
-PL_TYPES = ['income', 'income_other', 'expense', 'expense_depreciation', 'expense_direct_cost']
+PL_TYPES = ['income', 'income_other', 'expense', 'expense_other', 'expense_depreciation', 'expense_direct_cost']
 
 
 def balances_by_account(account_ids, date_from, date_to):
@@ -244,8 +245,9 @@ def balances_by_account(account_ids, date_from, date_to):
     if date_from:
         domain.append(('date', '>=', date_from))
     result = {}
-    for group in env['account.move.line'].sudo().read_group(domain, ['balance:sum'], ['account_id']):
-        result[group['account_id'][0]] = group['balance'] or 0.0
+    # Odoo 20 read_group: many2one groups come back as ids
+    for account_id, balance in env['account.move.line'].sudo().read_group(domain, ['account_id'], ['balance:sum']):
+        result[account_id] = balance or 0.0
     return result
 
 
@@ -279,10 +281,10 @@ def net_profit(company, date_from, date_to):
         ('parent_state', '=', 'posted'),
         ('date', '>=', date_from),
         ('date', '<=', date_to),
-    ], ['balance:sum'], [])
-    if not groups or not groups[0].get('balance'):
+    ], [], ['balance:sum'])
+    if not groups or not groups[0][0]:
         return 0.0
-    return -groups[0]['balance']
+    return -groups[0][0]
 
 
 def parse_schedule(text):

@@ -123,17 +123,8 @@
         <field name="help">Months still to come in the current year use the analytic budget of each customer.</field>
     </record>
 
-    <record id="field_x_invcmp_dashboard__x_budget_post_ids" model="ir.model.fields">
-        <field name="model_id" ref="model_x_invcmp_dashboard"/>
-        <field name="name">x_budget_post_ids</field>
-        <field name="field_description">Budgetary Positions</field>
-        <field name="ttype">many2many</field>
-        <field name="relation">account.budget.post</field>
-        <field name="relation_table">x_invcmp_dash_post_rel</field>
-        <field name="column1">dashboard_id</field>
-        <field name="column2">post_id</field>
-        <field name="help">Leave empty to use every position that contains an income account.</field>
-    </record>
+    <!-- x_budget_post_ids removed: budgetary positions (account.budget.post) do not exist since Odoo 18;
+         the budget type (Revenue / Both) of the analytic budget now selects sales budgets. -->
 
     <record id="field_x_invcmp_dashboard__x_custom_from" model="ir.model.fields">
         <field name="model_id" ref="model_x_invcmp_dashboard"/>
@@ -509,7 +500,7 @@
         <field name="name">x_budget_line_id</field>
         <field name="field_description">Budget Line</field>
         <field name="ttype">many2one</field>
-        <field name="relation">crossovered.budget.lines</field>
+        <field name="relation">budget.line</field>
         <field name="on_delete">set null</field>
     </record>
     <record id="field_x_invcmp_budget__x_budget_id" model="ir.model.fields">
@@ -517,7 +508,7 @@
         <field name="name">x_budget_id</field>
         <field name="field_description">Budget</field>
         <field name="ttype">many2one</field>
-        <field name="relation">crossovered.budget</field>
+        <field name="relation">budget.analytic</field>
         <field name="on_delete">set null</field>
     </record>
     <record id="field_x_invcmp_budget__x_analytic_id" model="ir.model.fields">

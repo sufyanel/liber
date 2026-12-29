@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quotations list. The 17.0 Studio change targeted the Creation Date column, which Odoo 20 removed from
+         this list: the xpath no longer matched and the Quotations list could not open. The column is added back
+         so the list shows what it showed in 17. -->
+    <record id="sale_quotation_list" model="ir.ui.view">
+        <field name="name">Liber: quotations list (creation date)</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree_with_onboarding"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date_order']" position="after">
+                <field name="create_date" string="Creation Date" optional="show" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Control register -->
+
+        <record id="view_compliance_audit_card_list" model="ir.ui.view">
+            <field name="name">x.compliance.control.list</field>
+            <field name="model">x_compliance_audit_card</field>
+            <field name="arch" type="xml">
+                <list string="Control Register" decoration-muted="x_status == 'na'">
+                    <field name="x_sequence" widget="handle"/>
+                    <field name="x_code" optional="hide"/>
+                    <field name="x_name"/>
+                    <field name="x_dashboard_id" string="Area"/>
+                    <field name="x_level" string="Risk" widget="badge" decoration-danger="x_level == 'critical'" decoration-warning="x_level == 'warning'" decoration-info="x_level == 'advisory'"/>
+                    <field name="x_status" widget="badge" decoration-danger="x_status == 'fail'" decoration-success="x_status == 'pass'"/>
+                    <field name="x_count" string="Flagged"/>
+                    <field name="x_tolerance" string="Allowed" optional="show"/>
+                    <field name="x_metric_label" string="What it checks" optional="show"/>
+                    <field name="x_amount_label" string="Value at Risk"/>
+                    <field name="x_threshold" optional="hide"/>
+                    <field name="x_owner_id" widget="many2one_avatar_user" optional="show"/>
+                    <field name="x_framework_ids" string="Frameworks" widget="many2many_tags" options="{'color_field': 'x_color'}" optional="show"/>
+                    <field name="x_message" optional="hide"/>
+                    <field name="x_active" optional="hide" widget="boolean_toggle"/>
+                    <button name="%(action_compliance_drill)d" type="action" string="Investigate" icon="search" class="btn-link" invisible="x_status == 'na'"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_compliance_audit_card_kanban" model="ir.ui.view">
+            <field name="name">x.compliance.control.kanban</field>
+            <field name="model">x_compliance_audit_card</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="x_dashboard_id" group_create="0" group_delete="0" group_edit="0" records_draggable="0" class="o_cg_register_kanban">
+                    <field name="x_status"/>
+                    <field name="x_level"/>
+                    <field name="x_amount"/>
+                    <templates>
+                        <t t-name="card">
+                            <div t-attf-class="cg-kcard cg-k-#{record.x_status.raw_value} cg-ks-#{record.x_level.raw_value}">
+                                <div class="cg-k-top">
+                                    <span t-attf-class="cg-k-sev cg-sev-#{record.x_level.raw_value}"><field name="x_level"/> risk</span>
+                                    <span t-if="record.x_status.raw_value == 'fail'" class="cg-k-status cg-k-status-fail"><i class="oi oi-filled" data-icon="cancel" title="Failing"/> Needs action</span>
+                                    <span t-elif="record.x_status.raw_value == 'pass'" class="cg-k-status cg-k-status-pass"><i class="oi oi-filled" data-icon="check_circle" title="OK"/> OK</span>
+                                    <span t-else="" class="cg-k-status cg-k-status-na"><i class="oi oi-filled" data-icon="remove_circle" title="Not checked"/> Not checked</span>
+                                </div>
+                                <div class="cg-k-name"><field name="x_name"/></div>
+                                <div class="cg-k-rule"><field name="x_metric_label"/></div>
+                                <div class="cg-k-metrics">
+                                    <div><span class="cg-k-num"><field name="x_count"/></span><span class="cg-k-unit">flagged</span></div>
+                                    <div t-if="record.x_amount.raw_value" class="cg-k-amt"><field name="x_amount_label"/></div>
+                                </div>
+                                <div class="cg-k-foot">
+                                    <field name="x_owner_id" widget="many2one_avatar_user"/>
+                                    <button name="%(action_compliance_drill)d" type="action" class="btn btn-link btn-sm p-0" invisible="x_status == 'na'">Investigate <i class="oi" data-icon="arrow_forward" title="Investigate"/></button>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <record id="view_compliance_audit_card_form" model="ir.ui.view">
+            <field name="name">x.compliance.control.form</field>
+            <field name="model">x_compliance_audit_card</field>
+            <field name="arch" type="xml">
+                <form string="Control">
+                    <header>
+                        <button name="%(action_compliance_drill)d" type="action" string="Open flagged records" class="btn-primary" icon="search" invisible="not id or x_status == 'na'"/>
+                        <button name="%(action_cg_ai_prepare)d" type="action" string="Suggest with AI" icon="wand_stars" invisible="not id or not x_ai_on"/>
+                        <field name="x_status" widget="statusbar" invisible="not id"/>
+                    </header>
+                    <sheet>
+                        <widget name="web_ribbon" title="Switched off" bg_color="text-bg-secondary" invisible="x_active"/>
+                        <field name="x_model_name" invisible="1"/>
+                        <field name="x_model" invisible="1"/>
+                        <field name="x_code" invisible="1"/>
+                        <field name="x_ai_on" invisible="1"/>
+                        <div class="oe_button_box" name="button_box" invisible="not id">
+                            <button name="%(action_compliance_drill)d" type="action" class="oe_stat_button" icon="search" invisible="x_status == 'na'" help="Open the records this control flags right now">
+                                <field name="x_count" widget="statinfo" string="Flagged records"/>
+                            </button>
+                            <button name="%(action_cg_card_suggestions)d" type="action" class="oe_stat_button" icon="lightbulb" help="Advisor and AI suggestions for this control">
+                                <field name="x_open_suggestion_count" widget="statinfo" string="Suggestions"/>
+                            </button>
+                            <button name="%(action_cg_card_history)d" type="action" class="oe_stat_button" icon="history" help="Daily results recorded for this control">
+                                <field name="x_history_count" widget="statinfo" string="Days recorded"/>
+                            </button>
+                        </div>
+                        <div class="oe_title">
+                            <label for="x_name" string="Control"/>
+                            <h1><field name="x_name" placeholder="e.g. Vendor bills above 10,000 without a PO"/></h1>
+                            <div class="text-muted" invisible="not id">
+                                <field name="x_count" class="fw-bold" nolabel="1"/> flagged record(s)
+                                <span invisible="not x_amount_label"> · value at risk <field name="x_amount_label" nolabel="1"/></span>
+                                <span invisible="not x_message"> · <field name="x_message" nolabel="1"/></span>
+                            </div>
+                        </div>
+                        <group>
+                            <group string="Where it belongs">
+                                <field name="x_dashboard_id" string="Area" required="1" options="{'no_create': True, 'no_open': True}" domain="[('x_scope', 'not in', ('all', 'custom'))]" help="The area dashboard this control appears on. New areas: Configuration &gt; Areas &amp; Dashboards."/>
+                                <field name="x_framework_ids" string="Frameworks" widget="many2many_tags" options="{'color_field': 'x_color'}" help="Why you monitor it (SOX, IFRS, fraud, tax, internal policy...). Type a new name to create one."/>
+                                <field name="x_requires" placeholder="e.g. account, stock" groups="base.group_no_one"/>
+                                <field name="x_owner_id" string="Responsible person" widget="many2one_avatar_user"/>
+                                <field name="x_menu_hidden" widget="boolean_toggle" groups="base.group_no_one"/>
+                            </group>
+                            <group string="When it needs action">
+                                <field name="x_tolerance" string="Allowed flagged records" help="OK while the number of flagged records is at or below this number."/>
+                                <field name="x_severity" string="Risk level" widget="radio" options="{'horizontal': true}" help="High, Medium or Low: colour and weight in the score (5 / 3 / 1). The Advisor suggests a level."/>
+                                <field name="x_active" string="Switched on" widget="boolean_toggle"/>
+                            </group>
+                        </group>
+                        <group string="Rule">
+                            <group>
+                                <field name="x_rule_type" string="Type" widget="radio" readonly="1"/>
+                                <field name="x_model_id" string="Check this document type" invisible="x_rule_type != 'custom'" required="x_rule_type == 'custom'" options="{'no_create': True, 'no_open': True}" domain="[('transient', '=', False)]" placeholder="e.g. Journal Entry, Sales Order, Product"/>
+                                <field name="x_metric_label" string="What it checks" widget="text" placeholder="One line shown on the dashboard"/>
+                                <field name="x_threshold" string="Setting" invisible="x_rule_type == 'custom' or not x_threshold_label"/>
+                                <field name="x_threshold_label" string="Setting means" readonly="1" invisible="x_rule_type == 'custom' or not x_threshold_label"/>
+                                <field name="x_qty_basis" string="Measure stock as" invisible="x_model_name != 'stock.quant'" help="On hand = physical stock. Free to use = on hand minus reserved for orders. Reserved = promised to orders."/>
+                            </group>
+                            <group>
+                                <field name="x_filter_id" string="Use a saved filter" invisible="not x_model_name" domain="[('model_id', '=', x_model_name)]" options="{'no_create': True}" help="Any filter saved as a Favorite on this document type."/>
+                                <field name="x_value_field_id" string="Value to add up" invisible="x_rule_type != 'custom'" domain="[('model_id', '=', x_model_id), ('ttype', 'in', ('float', 'monetary', 'integer')), ('store', '=', True)]" options="{'no_create': True, 'no_open': True}" placeholder="e.g. Total, Amount Due (optional)"/>
+                                <field name="x_date_field_id" string="Date field" invisible="x_rule_type != 'custom'" domain="[('model_id', '=', x_model_id), ('ttype', 'in', ('date', 'datetime')), ('store', '=', True)]" options="{'no_create': True, 'no_open': True}" placeholder="optional"/>
+                                <field name="x_lookback_days" string="Only the last (days)" invisible="x_rule_type != 'custom' or not x_date_field_id"/>
+                            </group>
+                        </group>
+                        <div invisible="not x_model_name or x_rule_type != 'custom'">
+                            <label for="x_domain" string="Flag records that match"/>
+                            <field name="x_domain" widget="domain" options="{'model': 'x_model_name', 'in_dialog': False}"/>
+                        </div>
+                        <div invisible="not x_model_name or x_rule_type == 'custom'" groups="base.group_no_one">
+                            <label for="x_domain" string="Only check records that match (optional)"/>
+                            <field name="x_domain" widget="domain" options="{'model': 'x_model_name', 'in_dialog': False}"/>
+                        </div>
+                        <div class="o_cg_pending" invisible="not x_pending_ids">
+                            <div class="o_cg_pending_title"><i class="oi" data-icon="lightbulb" title="Suggestions"/> Suggestions waiting for your decision</div>
+                            <field name="x_pending_ids" nolabel="1" readonly="1">
+                                <list create="0" delete="0" no_open="1">
+                                    <field name="x_source" string="By" widget="badge" decoration-info="x_source == 'ai'"/>
+                                    <field name="x_kind" column_invisible="1"/>
+                                    <field name="x_done" column_invisible="1"/>
+                                    <field name="x_name" string="Suggestion"/>
+                                    <field name="x_suggested_level" string="Suggested risk"/>
+                                    <field name="x_reason" string="Why / what to do"/>
+                                    <button name="%(action_cg_apply_suggestion)d" type="action" string="Accept" icon="check" class="btn-sm btn-success" groups="compliance_governance_dashboard.group_compliance_manager"/>
+                                    <button name="%(action_cg_dismiss_suggestion)d" type="action" string="Dismiss" icon="close" class="btn-sm btn-light" groups="compliance_governance_dashboard.group_compliance_manager"/>
+                                </list>
+                            </field>
+                        </div>
+                        <notebook>
+                            <page string="Why it matters &amp; how to fix" name="explain">
+                                <group>
+                                    <field name="x_description" string="Why it matters" placeholder="What can go wrong if this is ignored"/>
+                                    <field name="x_remediation" string="How to fix" placeholder="What the responsible person should do"/>
+                                </group>
+                            </page>
+                            <page string="Technical" name="tech" groups="base.group_no_one">
+                                <group>
+                                    <group>
+                                        <field name="x_reference" string="Reference note"/>
+                                        <field name="x_list_view"/>
+                                        <field name="x_library" readonly="1"/>
+                                    </group>
+                                    <group>
+                                        <field name="x_risk_mode" string="Automatic risk level"/>
+                                        <field name="x_medium_count" invisible="x_risk_mode != 'auto'"/>
+                                        <field name="x_high_count" invisible="x_risk_mode != 'auto'"/>
+                                        <field name="x_high_amount" invisible="x_risk_mode != 'auto'"/>
+                                    </group>
+                                </group>
+                                <field name="x_drill_domain"/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_compliance_audit_card_search" model="ir.ui.view">
+            <field name="name">x.compliance.control.search</field>
+            <field name="model">x_compliance_audit_card</field>
+            <field name="arch" type="xml">
+                <search string="Controls">
+                    <field name="x_name"/>
+                    <field name="x_code"/>
+                    <field name="x_owner_id"/>
+                    <field name="x_dashboard_id" string="Area"/>
+                    <field name="x_framework_ids" string="Framework"/>
+                    <filter name="critical" string="High risk" domain="[('x_severity', '=', 'critical')]"/>
+                    <filter name="warning" string="Medium risk" domain="[('x_severity', '=', 'warning')]"/>
+                    <filter name="advisory" string="Low risk" domain="[('x_severity', '=', 'advisory')]"/>
+                    <separator/>
+                    <filter name="mine" string="I am responsible" domain="[('x_owner_id', '=', uid)]"/>
+                    <filter name="unowned" string="Nobody responsible" domain="[('x_owner_id', '=', False)]"/>
+                    <separator/>
+                    <filter name="enabled" string="Switched on" domain="[('x_active', '=', True)]"/>
+                    <filter name="disabled" string="Switched off" domain="[('x_active', '=', False)]"/>
+                    <filter name="library" string="Library" domain="[('x_library', '=', True)]"/>
+                    <filter name="own" string="My own rules" domain="[('x_rule_type', '=', 'custom')]"/>
+                    <group>
+                        <filter name="g_cat" string="Area" context="{'group_by': 'x_dashboard_id'}"/>
+                        <filter name="g_sev" string="Base risk level" context="{'group_by': 'x_severity'}"/>
+                        <filter name="g_owner" string="Owner" context="{'group_by': 'x_owner_id'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_compliance_controls" model="ir.actions.act_window">
+            <field name="path">compliance-controls</field>
+            <field name="name">Controls</field>
+            <field name="res_model">x_compliance_audit_card</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="search_view_id" ref="view_compliance_audit_card_search"/>
+            <field name="context">{'search_default_enabled': 1, 'default_x_rule_type': 'custom', 'default_x_active': True, 'default_x_severity': 'warning', 'default_x_risk_mode': 'fixed', 'default_x_tolerance': 0, 'default_x_qty_basis': 'on_hand'}</field>
+            <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Create your own control</p><p>A control is a question Odoo answers every day, for example "Are there vendor bills above 10,000 without a purchase order?". Pick a document type, describe which records should be flagged with the filter editor, then choose the area and risk level. Remove the "Switched on" filter to see the ready-made controls you can still switch on.</p></field>
+        </record>
+        <record id="action_compliance_controls_kanban" model="ir.actions.act_window.view">
+            <field name="sequence" eval="1"/>
+            <field name="view_mode">kanban</field>
+            <field name="view_id" ref="view_compliance_audit_card_kanban"/>
+            <field name="act_window_id" ref="action_compliance_controls"/>
+        </record>
+        <record id="action_compliance_controls_list" model="ir.actions.act_window.view">
+            <field name="sequence" eval="2"/>
+            <field name="view_mode">list</field>
+            <field name="view_id" ref="view_compliance_audit_card_list"/>
+            <field name="act_window_id" ref="action_compliance_controls"/>
+        </record>
+        <record id="action_compliance_controls_form" model="ir.actions.act_window.view">
+            <field name="sequence" eval="3"/>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_compliance_audit_card_form"/>
+            <field name="act_window_id" ref="action_compliance_controls"/>
+        </record>
+
+
+        <!-- Score history -->
+
+        <record id="view_compliance_snapshot_list" model="ir.ui.view">
+            <field name="name">x.compliance.snapshot.list</field>
+            <field name="model">x_compliance_snapshot</field>
+            <field name="arch" type="xml">
+                <list string="Score History" create="0" edit="0" action="%(action_cg_open_record)d" type="action">
+                    <field name="x_date"/>
+                    <field name="x_scope"/>
+                    <field name="x_score" avg="Average"/>
+                    <field name="x_failing"/>
+                    <field name="x_critical" string="High risk failing"/>
+                    <field name="x_controls"/>
+                    <field name="x_exceptions"/>
+                    <field name="x_exposure"/>
+                    <field name="x_company_id" optional="show" groups="base.group_multi_company"/>
+                </list>
+            </field>
+        </record>
+        <record id="view_compliance_snapshot_graph" model="ir.ui.view">
+            <field name="name">x.compliance.snapshot.graph</field>
+            <field name="model">x_compliance_snapshot</field>
+            <field name="arch" type="xml">
+                <graph string="Compliance Score Trend" type="line">
+                    <field name="x_date" interval="day"/>
+                    <field name="x_scope"/>
+                    <field name="x_score" type="measure" operator="avg"/>
+                </graph>
+            </field>
+        </record>
+        <record id="view_compliance_snapshot_pivot" model="ir.ui.view">
+            <field name="name">x.compliance.snapshot.pivot</field>
+            <field name="model">x_compliance_snapshot</field>
+            <field name="arch" type="xml">
+                <pivot string="Score History">
+                    <field name="x_scope" type="row"/>
+                    <field name="x_date" interval="week" type="col"/>
+                    <field name="x_score" type="measure" operator="avg"/>
+                </pivot>
+            </field>
+        </record>
+        <record id="view_compliance_snapshot_search" model="ir.ui.view">
+            <field name="name">x.compliance.snapshot.search</field>
+            <field name="model">x_compliance_snapshot</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="x_scope"/>
+                    <field name="x_company_id" groups="base.group_multi_company"/>
+                    <filter name="overview" string="Executive overview" domain="[('x_scope', '=', 'all')]"/>
+                    <filter name="domains" string="Domains" domain="[('x_scope', '!=', 'all')]"/>
+                    <separator/>
+                    <filter name="last90" string="Last 90 days" domain="[('x_date', '&gt;=', 'today -90d')]"/>
+                    <group>
+                        <filter name="g_scope" string="Dashboard" context="{'group_by': 'x_scope'}"/>
+                        <filter name="g_company" string="Company" context="{'group_by': 'x_company_id'}" groups="base.group_multi_company"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+        <record id="action_compliance_history" model="ir.actions.act_window">
+            <field name="name">Score History</field>
+            <field name="res_model">x_compliance_snapshot</field>
+            <field name="view_mode">graph,list,pivot</field>
+            <field name="search_view_id" ref="view_compliance_snapshot_search"/>
+            <field name="domain">[('x_company_id', 'in', allowed_company_ids)]</field>
+            <field name="context">{'search_default_last90': 1}</field>
+            <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No snapshots yet</p><p>A snapshot of every dashboard score is recorded daily by the scheduled action "Compliance: daily score snapshot". </p></field>
+        </record>
+    </data>
+</odoo>

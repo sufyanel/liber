@@ -2,14 +2,14 @@
 <odoo>
     <record id="action_invcmp_customer_budgets" model="ir.actions.act_window">
         <field name="name">Customer Budgets</field>
-        <field name="res_model">crossovered.budget</field>
-        <field name="view_mode">tree,form</field>
+        <field name="res_model">budget.analytic</field>
+        <field name="view_mode">list,form</field>
     </record>
 
     <record id="action_x_invcmp_dashboard" model="ir.actions.act_window">
         <field name="name">Invoice Comparison Dashboards</field>
         <field name="res_model">x_invcmp_dashboard</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create an Invoice Comparison dashboard</p>
             <p>One dashboard per company and year, e.g. RBC Industrial 2026 and Tooling Components 2026.</p>
@@ -30,19 +30,20 @@
         <field name="name">x_invcmp_dashboard.tree</field>
         <field name="model">x_invcmp_dashboard</field>
         <field name="arch" type="xml">
-            <tree string="Invoice Comparison Dashboards">
+            <list string="Invoice Comparison Dashboards">
                 <field name="x_name"/>
                 <field name="x_company_id"/>
                 <field name="x_year" options="{'enable_formatting': false}"/>
                 <field name="x_years_count"/>
                 <field name="x_refreshed"/>
-            </tree>
+            </list>
         </field>
     </record>
 
     <record id="view_x_invcmp_dashboard_form" model="ir.ui.view">
         <field name="name">x_invcmp_dashboard.form</field>
         <field name="model">x_invcmp_dashboard</field>
+        <field name="active" eval="True"/><!-- switched off by Odoo's 17 -> 20 upgrade -->
         <field name="arch" type="xml">
             <form string="Invoice Comparison Dashboard">
                 <header>
@@ -78,8 +79,6 @@
                         </group>
                         <group string="Budget">
                             <field name="x_use_budget"/>
-                            <field name="x_budget_post_ids" widget="many2many_tags"
-                                   invisible="not x_use_budget" options="{'no_create': True}"/>
                         </group>
                         <group string="Custom Range (optional)">
                             <field name="x_custom_from"/>
@@ -97,7 +96,7 @@
                     <notebook>
                         <page string="Customers" name="customers">
                             <field name="x_customer_ids" readonly="1">
-                                <tree default_order="x_sequence">
+                                <list default_order="x_sequence">
                                     <field name="x_sequence" string="#"/>
                                     <field name="x_name"/>
                                     <field name="x_prev_total"/>
@@ -106,12 +105,12 @@
                                     <field name="x_budget" optional="show"/>
                                     <field name="x_is_new"/>
                                     <field name="x_is_lost" optional="show"/>
-                                </tree>
+                                </list>
                             </field>
                         </page>
                         <page string="Period Figures" name="periods">
                             <field name="x_period_ids" readonly="1">
-                                <tree default_order="x_sequence">
+                                <list default_order="x_sequence">
                                     <field name="x_name"/>
                                     <field name="x_invoiced"/>
                                     <field name="x_budget"/>
@@ -120,7 +119,7 @@
                                     <field name="x_customers"/>
                                     <field name="x_new_customers" optional="show"/>
                                     <field name="x_lost_customers" optional="show"/>
-                                </tree>
+                                </list>
                             </field>
                         </page>
                     </notebook>
@@ -135,18 +134,18 @@
         <field name="name">x_invcmp_cell.tree</field>
         <field name="model">x_invcmp_cell</field>
         <field name="arch" type="xml">
-            <tree string="Figures" create="0" edit="0" delete="0" default_order="x_customer_id, x_year, x_month">
+            <list string="Figures" create="0" edit="0" delete="0" default_order="x_customer_id, x_year, x_month">
                 <field name="x_customer_id"/>
                 <field name="x_label"/>
                 <field name="x_year" optional="hide" options="{'enable_formatting': false}"/>
                 <field name="x_invoiced" sum="Invoiced"/>
                 <field name="x_budget" sum="Budget"/>
                 <field name="x_total" sum="Total"/>
-                <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Invoices" icon="fa-file-text-o"
+                <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Invoices" icon="article"
                         context="{'invcmp_open': 'invoices'}" invisible="not x_invoiced"/>
-                <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Budget lines" icon="fa-bullseye"
+                <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Budget lines" icon="crisis_alert"
                         context="{'invcmp_open': 'budget'}" invisible="not x_budget"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -154,7 +153,7 @@
         <field name="name">x_invcmp_budget.tree</field>
         <field name="model">x_invcmp_budget</field>
         <field name="arch" type="xml">
-            <tree string="Budget behind the figure" create="0" edit="0" delete="0">
+            <list string="Budget behind the figure" create="0" edit="0" delete="0">
                 <field name="x_customer_id"/>
                 <field name="x_label"/>
                 <field name="x_budget_id"/>
@@ -163,7 +162,7 @@
                 <field name="x_line_to"/>
                 <field name="x_planned"/>
                 <field name="x_amount" sum="Budget counted"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -202,7 +201,7 @@
         <field name="name">x_invcmp_customer.tree</field>
         <field name="model">x_invcmp_customer</field>
         <field name="arch" type="xml">
-            <tree string="Customers" create="0" edit="0" delete="0" default_order="x_sequence">
+            <list string="Customers" create="0" edit="0" delete="0" default_order="x_sequence">
                 <field name="x_sequence" string="#"/>
                 <field name="x_name"/>
                 <field name="x_prev_total" sum="Last year"/>
@@ -210,9 +209,9 @@
                 <field name="x_budget" sum="Budget" optional="show"/>
                 <field name="x_is_new" optional="show"/>
                 <field name="x_is_lost" optional="show"/>
-                <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Invoices this year" icon="fa-file-text-o"
+                <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Invoices this year" icon="article"
                         context="{'invcmp_open': 'invoices'}"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -241,16 +240,16 @@
                         </group>
                     </group>
                     <field name="x_cell_ids" readonly="1">
-                        <tree default_order="x_year, x_month">
+                        <list default_order="x_year, x_month">
                             <field name="x_label"/>
                             <field name="x_invoiced" sum="Invoiced"/>
                             <field name="x_budget" sum="Budget"/>
                             <field name="x_total" sum="Total"/>
-                            <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Invoices" icon="fa-file-text-o"
+                            <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Invoices" icon="article"
                                     context="{'invcmp_open': 'invoices'}" invisible="not x_invoiced"/>
-                            <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Budget lines" icon="fa-bullseye"
+                            <button name="%(axiom_invoice_comparison.action_invcmp_refresh)d" type="action" string="Budget lines" icon="crisis_alert"
                                     context="{'invcmp_open': 'budget'}" invisible="not x_budget"/>
-                        </tree>
+                        </list>
                     </field>
                 </sheet>
             </form>

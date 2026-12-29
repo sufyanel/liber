@@ -38,7 +38,4 @@ for spec in CONFIG:
                      'res_id': dashboard.id, 'noupdate': True})
 ]]></field>
     </record>
-    <function model="ir.actions.server" name="run">
-        <value eval="[ref('axiom_invoice_comparison.action_invcmp_install_setup')]"/>
-    </function>
 </odoo>

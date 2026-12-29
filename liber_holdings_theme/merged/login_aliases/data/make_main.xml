@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- "Make main sign-in" on an alternative login: it becomes the user's login, and the previous login becomes an
+         alternative login, so both still work. The contact email follows only if it was the same as the old login.
+         Note: changing a login signs that user out of open sessions (Odoo security); they sign in again normally. -->
+    <record id="action_make_main_login" model="ir.actions.server">
+        <field name="name">Make main sign-in</field>
+        <field name="model_id" ref="model_x_login_alias"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+alias = record.sudo()
+user = alias.x_user_id.sudo()
+new = (alias.x_name or '').strip()
+old = user.login or ''
+if not new or not user:
+    raise UserError('This alternative login has no address or no user.')
+pattern = new.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+clash = env['res.users'].sudo().with_context(active_test=False).search([('login', '=ilike', pattern), ('id', '!=', user.id)], limit=1)
+if clash:
+    raise UserError('%s is already the login of %s%s. Change or remove that account\'s login first.' % (new, clash.name, ' (archived user)' if not clash.active else ''))
+alias.write({'x_name': '__swap__%s' % alias.id})
+user.write({'login': new})
+alias.write({'x_name': old})
+partner = user.partner_id
+if partner and (partner.email or '').strip().lower() == old.strip().lower():
+    partner.write({'email': new})
+user._liber_sync_name_email()
+action = {'type': 'ir.actions.client', 'tag': 'reload'}
+]]></field>
+    </record>
+</odoo>

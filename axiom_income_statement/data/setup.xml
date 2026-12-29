@@ -90,7 +90,4 @@ if created:
     env.ref('axiom_income_statement.action_isr_seed').sudo().with_context(**ctx).run()
 ]]></field>
     </record>
-    <function model="ir.actions.server" name="run">
-        <value eval="[ref('axiom_income_statement.action_isr_install_setup')]"/>
-    </function>
 </odoo>

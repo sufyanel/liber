@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Knowledge Base index: compact list (default) or cards, no author, short text -->
+    <template id="rbc_blog_index" inherit_id="website_blog.blog_post_short" name="RBC Industrial: Knowledge Base" priority="60">
+        <xpath expr="//div[@id='o_wblog_posts_loop_container']" position="before">
+            <div t-if="website.x_rbc_theme_active" class="rbc-kb-head">
+                <div>
+                    <h1>Knowledge Base</h1>
+                    <p>Technical intelligence for plant operators, maintenance managers, and procurement officers — written by RBC Industrial's engineers.</p>
+                </div>
+                <t t-set="rbc_view" t-value="request.params.get('view') == 'cards' and 'cards' or 'list'"/>
+                <div class="rbc-view-toggle" role="group" aria-label="Layout">
+                    <a t-att-href="request.httprequest.path" t-attf-class="#{'active' if rbc_view == 'list' else ''}" title="List view"><i class="oi" data-icon="view_list"/></a>
+                    <a t-att-href="request.httprequest.path + '?view=cards'" t-attf-class="#{'active' if rbc_view == 'cards' else ''}" title="Card view"><i class="oi" data-icon="view_module"/></a>
+                </div>
+            </div>
+        </xpath>
+        <xpath expr="//t[@t-call='website_blog.posts_loop']" position="attributes">
+            <attribute name="t-if" add="not (website.x_rbc_theme_active)" separator="and"/>
+        </xpath>
+        <xpath expr="//t[@t-call='website_blog.posts_loop']" position="before">
+            <t t-if="website.x_rbc_theme_active">
+                <div t-if="not posts" class="rbc-muted py-4">No articles found.</div>
+                <div t-attf-class="rbc-kb-#{rbc_view}">
+                    <article t-foreach="posts" t-as="post" class="rbc-kb-row">
+                        <t t-set="cp" t-value="post.cover_properties or ''"/><t t-set="thumb" t-value="cp.split('url(')[1].split(')')[0].replace('&quot;', '').replace(&quot;'&quot;, '').replace('\\', '') if 'url(' in cp else ''"/>
+                        <t t-set="pc" t-value="post.content or ''"/>
+                        <t t-set="img_at" t-value="pc.find('&lt;img')"/>
+                        <t t-if="not thumb and img_at &gt;= 0 and 'src=&quot;' in pc[img_at:img_at + 600]" t-set="thumb" t-value="pc[img_at:img_at + 600].split('src=&quot;')[1].split('&quot;')[0]"/>
+                        <a t-att-href="post.website_url" class="rbc-kb-thumb">
+                            <img t-if="thumb" t-att-src="thumb" t-att-alt="post.name" loading="lazy" class="rbc-kb-thumb-img"/>
+                            <span t-attf-class="rbc-kb-brief #{'rbc-kb-brief-fallback' if thumb else ''}">
+                                <span class="rbc-kb-brief-top"><b>R</b><em t-out="'Ficha técnica' if ((request.env.lang or '')[:2] == 'es') else 'Technical brief'"/></span>
+                                <strong t-out="post.name"/>
+                                <i/><i/>
+                            </span>
+                        </a>
+                        <div class="rbc-kb-body">
+                            <div class="rbc-kb-tags"><span t-foreach="post.tag_ids[:2]" t-as="tag" class="rbc-tag" t-out="tag.name"/></div>
+                            <h3><a t-att-href="post.website_url" t-out="post.name"/></h3>
+                            <p t-if="rbc_view == 'cards' and post.subtitle" class="rbc-kb-sub" t-out="(post.subtitle or '').replace('&amp;mdash;', '—').replace('&amp;ndash;', '–').replace('&amp;nbsp;', ' ').replace('&amp;amp;', '&amp;')"/>
+                        </div>
+                        <time class="rbc-kb-date" t-out="post.published_date" t-options="{'widget': 'date'}"/>
+                    </article>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Blog post: compact title block instead of the full-width cover band and author bar -->
+    <template id="rbc_blog_post" inherit_id="website_blog.blog_post_complete" name="RBC Industrial: blog post" priority="60">
+        <xpath expr="//section[@id='o_wblog_post_top']" position="attributes">
+            <attribute name="t-if" add="not (website.x_rbc_theme_active)" separator="and"/>
+        </xpath>
+        <xpath expr="//section[@id='o_wblog_post_top']" position="before">
+            <t t-if="website.x_rbc_theme_active">
+                <section id="o_wblog_post_top" class="rbc-post-head">
+                    <div class="container">
+                        <nav class="rbc-breadcrumbs"><a href="/">Home</a><span class="sep">›</span><a href="/blog">Knowledge Base</a></nav>
+                        <div class="rbc-kb-tags"><span t-foreach="blog_post.tag_ids" t-as="tag" class="rbc-tag" t-out="tag.name"/></div>
+                        <h1 t-field="blog_post.name" id="o_wblog_post_name" placeholder="Blog Post Title"/>
+                        <div t-field="blog_post.subtitle" id="o_wblog_post_subtitle" class="rbc-post-sub" placeholder="Subtitle"/>
+                        <div class="rbc-post-actions">
+                        </div>
+                        <div class="rbc-print-brand">
+                            <img src="/rbc_industrial_theme/static/src/img/rbc_logo.png" alt="RBC Industrial"/>
+                            <span>Knowledge Base · www.rbc-industrial.com</span>
+                        </div>
+                    </div>
+                </section>
+            </t>
+        </xpath>
+            <!-- Bottom-of-post RFQ call to action with the inline GHL quote form (Dale, 2026-11-04 handoff item 3) -->
+        <xpath expr="//section[@id='o_wblog_post_footer']" position="after">
+            <t t-if="website.x_rbc_theme_active and website.x_rbc_quote_form_url">
+                <t t-set="p_name" t-value="blog_post.name or ''"/>
+                <t t-set="p_enc" t-value="(p_name).replace('%','%25').replace('&amp;','%26').replace('#','%23').replace('=','%3D').replace('/','%2F').replace('+','%2B').replace('?','%3F').replace(' ', '%20').replace('&quot;', '%22')"/>
+                <t t-set="ghl_id" t-value="website.x_rbc_quote_form_url.rstrip('/').split('/')[-1]"/>
+                <t t-set="ghl_params" t-value="'?multi_line_10bx7=' + p_enc + '&amp;lead_magnet=' + p_enc + '&amp;product=' + p_enc if p_enc else ''"/>
+                <section class="rbc-post-cta" style="background:#f1f3f5;padding:40px 0;margin-top:24px;">
+                    <div class="container">
+                        <div class="rbc-card rbc-rfq">
+                            <h2>Need pricing or cross-references for this part?</h2>
+                            <p class="rbc-lead">Reading about <strong><t t-out="blog_post.name"/></strong>? Send your part number, print or bill of materials — Carlos Ramirez and our engineering team confirm availability, interchangeability and pricing the same business day.</p>
+                            <p>
+                                <a t-att-href="'/quote?lead_magnet=' + p_enc + '&amp;part=' + p_enc" class="rbc-btn-gold">Request Quote on Full Page</a>
+                                <a href="tel:+19158458188" class="rbc-btn-outline-dark">Call Carlos Directly (915-845-8188)</a>
+                            </p>
+                            <div class="rbc-ghl-form">
+                                <iframe t-att-src="website.x_rbc_quote_form_url + ghl_params"
+                                        t-att-id="'post-' + ghl_id"
+                                        t-att-data-form-id="ghl_id"
+                                        data-layout="{'id':'INLINE'}"
+                                        title="Request a Quote"
+                                        loading="lazy"
+                                        style="width:100%;min-height:760px;border:none;border-radius:4px"/>
+                                <script defer="defer" src="https://link.msgsndr.com/js/form_embed.js"/>
+                            </div>
+                            <p class="rbc-form-note">For immediate line-down emergencies in El Paso &amp; Ciudad Juárez, call <a href="tel:+19158458188">915-845-8188</a>.</p>
+                        </div>
+                    </div>
+                </section>
+            </t>
+        </xpath>
+    </template>
+
+
+    <!-- Print button that does not depend on the post header being replaced -->
+    <template id="rbc_blog_print_fallback" inherit_id="website_blog.blog_post_complete" name="RBC: print button" priority="70">
+        <xpath expr="//section[@id='o_wblog_post_main']" position="before">
+            <div t-if="website.x_rbc_theme_active" class="container rbc-print-bar">
+                <button type="button" class="rbc-print-btn" onclick="window.print()"><i class="oi" data-icon="print"/> Print / Save as PDF</button>
+            </div>
+            <div t-if="website.x_rbc_theme_active" class="rbc-print-brand">
+                <img src="/rbc_industrial_theme/static/src/img/rbc_logo.png" alt=""/>
+                <span>Knowledge Base &#183; www.rbc-industrial.com</span>
+            </div>
+        </xpath>
+    </template>
+</odoo>

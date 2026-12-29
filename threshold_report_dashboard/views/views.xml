@@ -3,7 +3,7 @@
     <record id="action_x_threshold_dashboard" model="ir.actions.act_window">
         <field name="name">Threshold Dashboards</field>
         <field name="res_model">x_threshold_dashboard</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create a Threshold dashboard</p>
             <p>One dashboard per company and year, e.g. RBC Industrial 2026 and Tooling Components 2026.</p>
@@ -26,13 +26,13 @@
         <field name="name">x_threshold_dashboard.tree</field>
         <field name="model">x_threshold_dashboard</field>
         <field name="arch" type="xml">
-            <tree string="Threshold Dashboards">
+            <list string="Threshold Dashboards">
                 <field name="x_name"/>
                 <field name="x_company_id"/>
                 <field name="x_year" options="{'enable_formatting': false}"/>
                 <field name="x_employee_share"/>
                 <field name="x_refreshed"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -86,7 +86,7 @@
                     <notebook>
                         <page string="Period Figures" name="periods">
                             <field name="x_period_ids" readonly="1">
-                                <tree>
+                                <list>
                                     <field name="x_name"/>
                                     <field name="x_net_profit"/>
                                     <field name="x_change_ar" optional="show"/>
@@ -96,7 +96,7 @@
                                     <field name="x_headroom"/>
                                     <field name="x_pool" optional="show"/>
                                     <field name="x_payout_period" optional="show"/>
-                                </tree>
+                                </list>
                             </field>
                         </page>
                     </notebook>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="model_x_liber_es_line" model="ir.model">
+        <field name="name">Spanish translation line</field>
+        <field name="model">x_liber_es_line</field>
+        <field name="info">One unique English text to translate, and the products that use it.</field>
+    </record>
+    <record id="field_es_line_name" model="ir.model.fields">
+        <field name="model_id" ref="model_x_liber_es_line"/><field name="name">x_name</field><field name="field_description">English</field><field name="ttype">text</field><field name="required" eval="True"/>
+    </record>
+    <record id="field_es_line_field" model="ir.model.fields">
+        <field name="model_id" ref="model_x_liber_es_line"/><field name="name">x_field</field><field name="field_description">Field</field><field name="ttype">char</field>
+    </record>
+    <record id="field_es_line_spanish" model="ir.model.fields">
+        <field name="model_id" ref="model_x_liber_es_line"/><field name="name">x_spanish</field><field name="field_description">Spanish</field><field name="ttype">text</field>
+    </record>
+    <record id="field_es_line_products" model="ir.model.fields">
+        <field name="model_id" ref="model_x_liber_es_line"/><field name="name">x_product_ids_text</field><field name="field_description">Product IDs</field><field name="ttype">text</field>
+    </record>
+    <record id="field_es_line_count" model="ir.model.fields">
+        <field name="model_id" ref="model_x_liber_es_line"/><field name="name">x_count</field><field name="field_description">Products</field><field name="ttype">integer</field>
+    </record>
+    <record id="field_es_line_state" model="ir.model.fields">
+        <field name="model_id" ref="model_x_liber_es_line"/><field name="name">x_state</field><field name="field_description">Status</field><field name="ttype">char</field>
+    </record>
+
+    <record id="model_x_liber_es_upload" model="ir.model">
+        <field name="name">Spanish translation upload</field>
+        <field name="model">x_liber_es_upload</field>
+    </record>
+    <record id="field_es_upload_file" model="ir.model.fields">
+        <field name="model_id" ref="model_x_liber_es_upload"/><field name="name">x_file</field><field name="field_description">CSV file from Google Sheets</field><field name="ttype">binary</field>
+    </record>
+    <record id="field_es_upload_filename" model="ir.model.fields">
+        <field name="model_id" ref="model_x_liber_es_upload"/><field name="name">x_filename</field><field name="field_description">File name</field><field name="ttype">char</field>
+    </record>
+</odoo>

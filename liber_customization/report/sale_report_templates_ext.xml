@@ -1,28 +1,22 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo>
-    <template id="report_saleorder_document_inherit_liber" inherit_id="sale.report_saleorder_document">
-        <xpath expr="//th[@name='th_description']" position='before'>
-            <th name="th_product" class="text-start">Product</th>
+    <!-- Liber quotation / sales order PDF: a "Product" column (product name) before "Description"
+         (line description without the product name and reference brackets). -->
+    <!-- active="True": disabled by Odoo's 17 -> 20 upgrade, re-enabled here -->
+    <template id="report_saleorder_document_inherit_liber" inherit_id="sale.report_saleorder_document" active="True">
+        <xpath expr="//th[@name='th_description']" position="before">
+            <th name="th_product" class="text-start">
+                <t t-set="colspan_count" t-value="colspan_count + 1"/>
+                Product
+            </th>
         </xpath>
-        <xpath expr="//td[@name='td_name']" position='replace'>
-            <td name="product_name"><span t-esc="line.product_id.name"/></td>
-            <td name="td_name">
-                <t t-if="line.product_id.name">
-                    <t t-set="custom_line_name"
-                       t-value="line.name.replace(line.product_id.name, '').strip()"/>
-                    <t t-if="line.product_id.default_code">
-                        <span t-esc="custom_line_name.replace('[', '').replace(']', '') if '[' in custom_line_name else custom_line_name"/>
-                    </t>
-                    <t t-else="">
-                        <span t-esc="line.name"/>
-                    </t>
-                </t>
-                <t t-else="">
-                    <span t-esc="custom_line_name.replace('[', '').replace(']', '') if '[' in line.name else line.name"/>
-                    <span t-options="{'widget': 'text'}"/>
-                </t>
-
-            </td>
+        <xpath expr="//td[@name='td_product_name']" position="before">
+            <td name="product_name"><span t-out="line.product_id.name"/></td>
+        </xpath>
+        <xpath expr="//td[@name='td_product_name']//span[@t-field='line.label']" position="replace">
+            <span class="d-inline-block w-100 lh-sm" t-out="line._liber_report_description()" t-options="{'widget': 'text'}"/>
         </xpath>
     </template>
+    <!-- On update Odoo does not re-apply active="True" to a template: enable it explicitly. -->
+    <function model="ir.ui.view" name="write" eval="[[ref('report_saleorder_document_inherit_liber')], {'active': True}]"/>
 </odoo>

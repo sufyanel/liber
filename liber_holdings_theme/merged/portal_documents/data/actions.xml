@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Save an address: POST /website/action/liber-address-save (Odoo checks the form's security token).
+         Runs as the signed-in user; writes only billing/delivery addresses of that user's own company. -->
+    <record id="action_address_save" model="ir.actions.server">
+        <field name="name">Liber portal: save address</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="state">code</field>
+        <field name="website_published" eval="True"/>
+        <field name="website_path">liber-address-save</field>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_portal'), ref('base.group_user')])]"/>
+        <field name="code"><![CDATA[
+user = env.user
+if user.has_group('base.group_public'):
+    response = request.redirect('/web/login?redirect=/my/addresses')
+else:
+    P = env['res.partner'].sudo()
+    me = user.partner_id.sudo()
+    owner = me if (not user.share or me.commercial_partner_id.ref_company_ids) else me.commercial_partner_id
+    params = request.params
+
+
+    def g(key):
+        return (params.get(key) or '').strip()
+
+
+    vals = {k: g(k) for k in ('name', 'street', 'street2', 'city', 'zip', 'phone', 'email')}
+    country = env['res.country'].sudo().browse(int(g('country_id'))).exists() if g('country_id').isdigit() else env['res.country']
+    state = env['res.country.state'].sudo().browse(int(g('state_id'))).exists() if g('state_id').isdigit() else env['res.country.state']
+    if state and state.country_id != country:
+        state = env['res.country.state']
+    address = P.browse(int(g('address_id'))).exists() if g('address_id').isdigit() else P
+    if address and (address.parent_id != owner or address.type not in ('invoice', 'delivery')):
+        address = P
+        response = request.redirect('/my/addresses')
+    else:
+        missing = [k for k in ('name', 'street', 'city') if not vals[k]]
+        if not country:
+            missing.append('country_id')
+        if vals['email'] and '@' not in vals['email']:
+            missing.append('email')
+        if missing:
+            back = '/my/address-form?error=' + ','.join(missing)
+            back += ('&id=%s' % address.id) if address else ('&type=%s' % (g('type') if g('type') in ('invoice', 'delivery') else 'delivery'))
+            response = request.redirect(back)
+        else:
+            vals.update(country_id=country.id, state_id=state.id or False)
+            if address:
+                address.write(vals)
+            else:
+                vals.update(type=g('type') if g('type') in ('invoice', 'delivery') else 'delivery', parent_id=owner.id)
+                P.create(vals)
+            response = request.redirect('/my/addresses?saved=1')
+]]></field>
+    </record>
+
+    <!-- Remove (archive) an address: POST /website/action/liber-address-remove -->
+    <record id="action_address_remove" model="ir.actions.server">
+        <field name="name">Liber portal: remove address</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="state">code</field>
+        <field name="website_published" eval="True"/>
+        <field name="website_path">liber-address-remove</field>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_portal'), ref('base.group_user')])]"/>
+        <field name="code"><![CDATA[
+user = env.user
+response = request.redirect('/my/addresses')
+if not user.has_group('base.group_public'):
+    me = user.partner_id.sudo()
+    owner = me if (not user.share or me.commercial_partner_id.ref_company_ids) else me.commercial_partner_id
+    raw = (request.params.get('address_id') or '').strip()
+    address = env['res.partner'].sudo().browse(int(raw)).exists() if raw.isdigit() else env['res.partner']
+    if address and address.parent_id == owner and address.type in ('invoice', 'delivery'):
+        address.write({'active': False})
+        response = request.redirect('/my/addresses?removed=1')
+]]></field>
+    </record>
+
+    <!-- Explicit: give staff access to every website company (removes the shop 403 for staff; also widens what they
+         see in the backend - run only if that is wanted). Customers are handled by liber_holdings_theme. -->
+    <record id="action_staff_website_companies" model="ir.actions.server">
+        <field name="name">Liber: give staff access to every website company</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+companies = env['website'].sudo().search([]).mapped('company_id').filtered('active')
+staff = env['res.users'].sudo().search([('share', '=', False), ('active', '=', True)])
+changed = []
+for u in staff:
+    missing = companies - u.company_ids
+    if missing:
+        u.write({'company_ids': [(4, c.id) for c in missing]})
+        changed.append(u.login)
+action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {'title': 'Staff companies', 'sticky': True,
+          'type': 'success', 'message': ('Every website company added for: ' + ', '.join(changed)) if changed else 'All staff already have every website company.'}}
+]]></field>
+    </record>
+    <menuitem id="menu_staff_website_companies" name="Liber: give staff access to every website company"
+              parent="liber_holdings_theme.menu_liber_tools" action="action_staff_website_companies" sequence="108" groups="base.group_system"/>
+</odoo>

@@ -1,4 +1,4 @@
-from odoo import api, fields, models, _
+from odoo import models
 
 class SaleOrderExt(models.Model):
     _inherit = 'sale.order'

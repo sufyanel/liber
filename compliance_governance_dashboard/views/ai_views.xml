@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- AI Models (Configuration) -->
+
+        <record id="view_compliance_ai_model_list" model="ir.ui.view">
+            <field name="name">x.compliance.ai.model.list</field>
+            <field name="model">x_compliance_ai_model</field>
+            <field name="arch" type="xml">
+                <list string="AI Models">
+                    <field name="x_sequence" widget="handle"/>
+                    <field name="x_name"/>
+                    <field name="x_provider"/>
+                    <field name="x_model"/>
+                    <field name="x_endpoint" optional="hide"/>
+                    <field name="x_notes" optional="show"/>
+                </list>
+            </field>
+        </record>
+        <record id="view_compliance_ai_model_form" model="ir.ui.view">
+            <field name="name">x.compliance.ai.model.form</field>
+            <field name="model">x_compliance_ai_model</field>
+            <field name="arch" type="xml">
+                <form string="AI Model">
+                    <sheet>
+                        <widget name="web_ribbon" title="Archived" bg_color="text-bg-secondary" invisible="x_active"/>
+                        <field name="x_active" invisible="1"/>
+                        <div class="oe_title">
+                            <label for="x_name"/>
+                            <h1><field name="x_name" placeholder="e.g. OpenAI GPT-4o mini"/></h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="x_provider" widget="radio"/>
+                                <field name="x_sequence"/>
+                            </group>
+                            <group invisible="x_provider == 'odoo'">
+                                <field name="x_model" placeholder="gpt-4o-mini / claude-sonnet-5-5 / gemini-2.5-flash" required="x_provider != 'odoo'"/>
+                                <field name="x_endpoint" required="x_provider != 'odoo'"/>
+                                <field name="x_key" password="True"/>
+                            </group>
+                        </group>
+                        <div class="alert alert-info" role="alert" invisible="x_provider != 'odoo'">
+                            Odoo AI needs no key: it uses Odoo's own AI service (the one behind "Generate with AI" in the editor).
+                            The Odoo server must reach the internet.
+                        </div>
+                        <div class="alert alert-warning" role="alert" invisible="x_provider == 'odoo'">
+                            The browser calls this service directly with the key above, so Compliance users can technically read it.
+                            Use a key with a spending limit. Check the connection with "Test AI connection" in Settings.
+                        </div>
+                        <field name="x_notes" placeholder="Cost, data residency, who owns the key..."/>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+        <record id="action_compliance_ai_models" model="ir.actions.act_window">
+            <field name="name">AI Models</field>
+            <field name="res_model">x_compliance_ai_model</field>
+            <field name="view_mode">list,form</field>
+            <field name="context">{'active_test': False}</field>
+            <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Add an AI model</p><p>Each record is one AI service and model "Suggest with AI" can use: Odoo AI (no key), OpenAI-compatible, Anthropic Claude or Google Gemini.</p></field>
+        </record>
+    </data>
+</odoo>

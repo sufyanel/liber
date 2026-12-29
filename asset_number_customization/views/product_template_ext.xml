@@ -3,21 +3,23 @@
 <odoo>
     <data>
         <record id="product_template_sale_section_inherit_id" model="ir.ui.view">
+            <!-- disabled by Odoo's 17 -> 20 upgrade; re-enabled by this 20.0 version -->
+            <field name="active" eval="True"/>
             <field name="name">product.template.sale.section.inherit.id</field>
             <field name="model">product.template</field>
             <field name="inherit_id" ref="product.product_template_form_view"/>
             <field name="arch" type="xml">
-                <xpath expr="//page[@name='sales']/group[2]" position="inside">
+                <xpath expr="//page[@name='sales']/group[@name='sale']" position="after">
                     <br/>
                     <group name="asset_number_info" string="Asset No. Info">
                     </group>
                     <field name="product_template_sale_ids">
-                        <tree editable="bottom">
+                        <list editable="bottom">
                             <field name="partner_id"/>
                             <field name="asset_part_number"/>
                             <field name="addition_date" readonly="1"/>
                             <field name="user_id" readonly="1"/>
-                        </tree>
+                        </list>
                     </field>
 
                 </xpath>

@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+access_x_login_alias_system,alternative logins admin,x_login_alias,base.group_system,crud,
+access_x_login_alias_log_admin,x_login_alias_log admin,x_login_alias_log,base.group_system,crud,
+access_es_line_admin,es line admin,x_liber_es_line,base.group_system,crud,
+access_es_upload_admin,es upload admin,x_liber_es_upload,base.group_system,crud,
+access_tier_user,pricelist tier user,x_pricelist_tier,base.group_user,r,
+access_tier_manager,pricelist tier manager,x_pricelist_tier,sales_team.group_sale_manager,crud,

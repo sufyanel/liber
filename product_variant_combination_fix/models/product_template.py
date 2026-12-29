@@ -18,9 +18,11 @@ class ProductTemplate(models.Model):
         doesn't need a maintained list of affected products or a recurring
         run. See `_fix_polluted_variant_combinations` for what "fixes" means.
         """
-        polluted_variants = self.env['product.product'].with_context(active_test=False).search([
-            ('product_template_attribute_value_ids.attribute_id.create_variant', '=', 'no_variant'),
-        ])
+        domain = [('product_template_attribute_value_ids.attribute_id.create_variant', '=', 'no_variant')]
+        if self:
+            # Called on given templates (tests, a manual run on a selection): only look at those.
+            domain.append(('product_tmpl_id', 'in', self.ids))
+        polluted_variants = self.env['product.product'].with_context(active_test=False).search(domain)
         templates = polluted_variants.product_tmpl_id
         if not templates:
             _logger.info("No polluted variant combination found, nothing to fix.")
@@ -32,10 +34,10 @@ class ProductTemplate(models.Model):
             try:
                 with self.env.cr.savepoint():
                     template._fix_polluted_variant_combinations()
-            except Exception:
-                _logger.exception(
-                    "Failed to fix variant combinations for template %s (%s) - left untouched, "
-                    "please review it manually.", template.id, template.display_name,
+            except Exception as error:  # noqa: BLE001 - one bad product must not stop the others
+                _logger.warning(
+                    "Could not fix variant combinations for template %s (%s) - left untouched, "
+                    "please review it manually: %s", template.id, template.display_name, error,
                 )
 
     def _fix_polluted_variant_combinations(self):
@@ -77,6 +79,17 @@ class ProductTemplate(models.Model):
                 self._merge_duplicate_variant(keep, duplicate)
             stale = keep.product_template_attribute_value_ids - \
                 keep.product_template_attribute_value_ids._without_no_variant_attributes()
+            remaining = duplicates.exists().filtered('active')
+            if stale and remaining:
+                # A duplicate that could not be merged already holds the clean combination;
+                # stripping the kept variant would give two active variants the same
+                # combination, which the database refuses.
+                _logger.warning(
+                    "Variant %s (%s) keeps its stale values: duplicate variant(s) %s could not be "
+                    "merged into it - please review them manually.",
+                    keep.id, keep.display_name, remaining.ids,
+                )
+                continue
             if stale:
                 _logger.info(
                     "Stripping %s stale no_variant attribute value(s) from variant %s (%s)",

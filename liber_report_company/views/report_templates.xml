@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_delivery_document_company" inherit_id="stock.report_delivery_document">
+        <xpath expr="//t[@t-call='web.external_layout']" position="attributes">
+            <attribute name="company">o.company_id.sudo()</attribute>
+        </xpath>
+    </template>
+
+    <template id="report_expense_company" inherit_id="hr_expense.report_expense">
+        <xpath expr="//t[@t-call='web.external_layout']" position="attributes">
+            <attribute name="company">(docs[:1].company_id or res_company).sudo()</attribute>
+        </xpath>
+    </template>
+</odoo>

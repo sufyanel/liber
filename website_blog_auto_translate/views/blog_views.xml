@@ -12,11 +12,13 @@
     </record>
 
     <record id="view_blog_post_list" model="ir.ui.view">
+            <!-- disabled by Odoo's 17 -> 20 upgrade; re-enabled by this 20.0 version -->
+            <field name="active" eval="True"/>
         <field name="name">blog.post.list.inherit.auto.translate</field>
         <field name="model">blog.post</field>
         <field name="inherit_id" ref="website_blog.view_blog_post_list"/>
         <field name="arch" type="xml">
-            <field name="is_published" position="after">
+            <field name="website_published" position="after">
                 <field name="auto_translate" optional="hide"/>
             </field>
         </field>

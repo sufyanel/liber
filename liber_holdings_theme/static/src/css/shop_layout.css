@@ -1,0 +1,6 @@
+/* Shop list layout (part-number tables): on Odoo 17 the product column had a fixed width (col-lg-9); on Odoo 20 it
+   is a flexible column that never shrinks below its content, so a full-width table pushed it past the filter panel.
+   min-width: 0 lets it share the row with the filter panel as on 17. */
+.o_wsale_products_main_row > #products_grid {
+    min-width: 0;
+}

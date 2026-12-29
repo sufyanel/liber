@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Apply: runs on every import. Changes only the pilot page (view 7451, /part-interchange, unpublished).
+         First import: back up the page, then make three edits:
+           1. lead title follows the part number: "QA — RBC Interchange — <part>"
+           2. add the owner (Carlos Ramirez) and his sales team to what the form sends
+           3. replace the page script with the fixed one (Check part lookup kept as it is)
+         Later imports: refresh the script only. If anything is not found exactly as expected, nothing is changed. -->
+    <record id="action_apply" model="ir.actions.server">
+        <field name="name">RBC pilot: apply Interchange RFQ fix</field>
+        <field name="model_id" ref="base.model_ir_ui_view"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# System Parameters are read and written through the record itself: this works on Odoo 17 to 20
+# (Odoo 20 removed get_param and set_param).
+def param_get(key, default=False):
+    rec = env['ir.config_parameter'].sudo().search([('key', '=', key)], limit=1)
+    return rec.value if rec.value else default
+
+
+def param_set(key, value):
+    rec = env['ir.config_parameter'].sudo().search([('key', '=', key)], limit=1)
+    if value is False or value is None:
+        rec.unlink()
+    elif rec:
+        rec.write({'value': str(value)})
+    else:
+        env['ir.config_parameter'].sudo().create({'key': key, 'value': str(value)})
+
+
+PILOT_VIEW_ID = 7451
+PILOT_KEY = 'website.hermes_rbc_interchange_pilot'
+MARK = 'rbc-interchange-rfq-fix v3'
+ANY_VERSION = 'rbc-interchange-rfq-fix'
+TITLE = 'QA — RBC Interchange — 2BK100QT'
+CSRF = '<input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>'
+
+def stop(message):
+    message = 'RBC Interchange RFQ fix: ' + message + ' Nothing was changed.'
+    _logger.warning(message)
+    raise UserError(message)
+
+View = env['ir.ui.view'].sudo().with_context(active_test=False, lang='en_US')
+Page = env['website.page'].sudo().with_context(active_test=False)
+Attachment = env['ir.attachment'].sudo()
+
+# The fixed script, taken from this module's template.
+source = env.ref('rbc_interchange_rfq.pilot_script').sudo().with_context(lang='en_US').arch_db or ''
+s0 = source.find('<script')
+new_script = source[s0:source.find('</script>', s0) + len('</script>')] if s0 != -1 else ''
+if MARK not in new_script:
+    stop('the fixed script could not be read from the module.')
+
+# 1. The pilot view: 7451, else the view with the pilot's key.
+target = View.browse(PILOT_VIEW_ID).exists()
+if not (target and target.key == PILOT_KEY):
+    target = View.search([('key', '=', PILOT_KEY)])
+    if len(target) != 1:
+        stop('the pilot page was not found (view %s, key %s; matches: %s).' % (PILOT_VIEW_ID, PILOT_KEY, len(target)))
+if not (target.website_id and 'rbc' in (target.website_id.name or '').lower()):
+    stop('view %s is not on the RBC Industrial website.' % target.id)
+pages = Page.search([('view_id', '=', target.id)])
+if pages.filtered('is_published'):
+    stop('the pilot page %s is published; this fix is for the unpublished pilot only.' % pages[0].url)
+
+arch = target.arch_db or ''
+
+# Find the page script: the one script that drives the pilot form.
+scripts = []
+pos = 0
+while True:
+    s = arch.find('<script', pos)
+    if s == -1:
+        break
+    e = arch.find('</script>', s)
+    if e == -1:
+        break
+    e = e + len('</script>')
+    if 'pilot-rfq' in arch[s:e]:
+        scripts.append((s, e))
+    pos = e
+if len(scripts) != 1:
+    stop('expected one pilot script on view %s, found %s.' % (target.id, len(scripts)))
+
+# Owner and team: Carlos Ramirez and his sales team (only if that team is not tied to another company).
+company = target.website_id.company_id
+user = env['res.users'].sudo().search([('name', '=ilike', 'Carlos Ramirez'), ('share', '=', False)])
+if len(user) != 1:
+    stop('expected one internal user named "Carlos Ramirez", found %s.' % len(user))
+team = user.sale_team_id
+if team and team.company_id and team.company_id != company:
+    team = team.browse()
+if company not in user.company_ids:
+    stop('Carlos Ramirez does not have access to %s.' % company.name)
+
+backup_name = 'RBC pilot view %s backup before Interchange RFQ fix' % target.id
+backup = Attachment.search([('res_model', '=', 'ir.ui.view'), ('res_id', '=', target.id), ('name', '=', backup_name)], limit=1)
+
+if ANY_VERSION in arch:
+    # Already fixed by an earlier version: refresh the script to this module's version.
+    s, e = scripts[0]
+    new_arch = arch[:s] + new_script + arch[e:]
+    mode = 'script refreshed'
+else:
+    # Edit 1: the lead title.
+    if arch.count('name="name" value="') != 1:
+        stop('the hidden lead title field was not found exactly once on view %s.' % target.id)
+    if arch.count(CSRF) != 1:
+        stop('the form security field was not found exactly once on view %s.' % target.id)
+    if 'name="user_id"' in arch or 'name="team_id"' in arch:
+        stop('view %s already sends an owner or team; review it by hand.' % target.id)
+    # Back up the whole page, all languages, exactly as stored.
+    env.cr.execute("SELECT arch_db::text FROM ir_ui_view WHERE id = %s", (target.id,))
+    raw = env.cr.fetchone()[0] or ''
+    if not backup:
+        backup = Attachment.create({
+            'name': backup_name, 'res_model': 'ir.ui.view', 'res_id': target.id,
+            'type': 'binary', 'mimetype': 'application/json', 'raw': raw.encode(),
+        })
+    s, e = scripts[0]
+    new_arch = arch[:s] + new_script + arch[e:]
+    t = new_arch.find('name="name" value="') + len('name="name" value="')
+    new_arch = new_arch[:t] + TITLE + new_arch[new_arch.find('"', t):]
+    hidden = '\n<input type="hidden" name="user_id" value="%s"/>' % user.id
+    if team:
+        hidden = '\n<input type="hidden" name="team_id" value="%s"/>' % team.id + hidden
+    c = new_arch.find(CSRF) + len(CSRF)
+    new_arch = new_arch[:c] + hidden + new_arch[c:]
+    mode = 'applied'
+
+target.write({'arch_db': new_arch})
+
+status = 'Fix %s on view %s (%s, website %s). Lead title "%s"; owner %s; team %s; company %s. Backup attachment %s. %s UTC' % (
+    mode, target.id, ', '.join(pages.mapped('url')) or 'no page', target.website_id.name, TITLE, user.name,
+    team.name or 'none', company.name, backup.id if backup else '-', datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M'))
+param_set('rbc_interchange_rfq.status', status)
+log(status)
+]]></field>
+    </record>
+
+    <!-- Restore: puts back the page exactly as it was before the first import (all languages).
+         Open the pilot view (Settings > Technical > Views > 7451) and choose Action > this item. -->
+    <record id="action_restore" model="ir.actions.server">
+        <field name="name">RBC pilot: restore original form</field>
+        <field name="model_id" ref="base.model_ir_ui_view"/>
+        <field name="binding_model_id" ref="base.model_ir_ui_view"/>
+        <field name="binding_view_types">form</field>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# System Parameters are read and written through the record itself: this works on Odoo 17 to 20
+# (Odoo 20 removed get_param and set_param).
+def param_get(key, default=False):
+    rec = env['ir.config_parameter'].sudo().search([('key', '=', key)], limit=1)
+    return rec.value if rec.value else default
+
+
+def param_set(key, value):
+    rec = env['ir.config_parameter'].sudo().search([('key', '=', key)], limit=1)
+    if value is False or value is None:
+        rec.unlink()
+    elif rec:
+        rec.write({'value': str(value)})
+    else:
+        env['ir.config_parameter'].sudo().create({'key': key, 'value': str(value)})
+
+
+Attachment = env['ir.attachment'].sudo()
+backups = Attachment.search([('res_model', '=', 'ir.ui.view'), ('name', 'like', 'backup before Interchange RFQ fix')], order='id desc')
+if records:
+    backups = backups.filtered(lambda a: a.res_id in records.ids)
+if not backups:
+    raise UserError('RBC pilot restore: no backup found for this view. Nothing was changed.')
+backup = backups[0]
+view = env['ir.ui.view'].sudo().browse(backup.res_id).exists()
+if not view:
+    raise UserError('RBC pilot restore: the view %s no longer exists. Nothing was changed.' % backup.res_id)
+env.cr.execute("UPDATE ir_ui_view SET arch_db = %s::jsonb, write_date = now() WHERE id = %s", (bytes(backup.raw).decode(), view.id))
+view.invalidate_recordset(['arch_db'])
+view.write({'priority': view.priority})  # any view write makes Odoo refresh its page cache (17 to 20)
+backup.write({'name': backup.name.replace('backup before', 'restored backup before')})
+status = 'Original page restored on view %s from backup attachment %s. %s UTC' % (view.id, backup.id, datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M'))
+param_set('rbc_interchange_rfq.status', status)
+_logger.info(status)
+action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {'title': 'RBC pilot', 'message': status, 'sticky': True, 'type': 'success'}}
+]]></field>
+    </record>
+
+</odoo>

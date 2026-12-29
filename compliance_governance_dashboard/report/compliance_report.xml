@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="paperformat_compliance_landscape" model="report.paperformat">
+            <field name="name">Compliance Audit (A4 Landscape)</field>
+            <field name="format">A4</field>
+            <field name="orientation">Landscape</field>
+            <field name="margin_top">56</field>
+            <field name="margin_bottom">22</field>
+            <field name="margin_left">9</field>
+            <field name="margin_right">9</field>
+            <field name="header_line" eval="False"/>
+            <field name="header_spacing">52</field>
+            <field name="dpi">96</field>
+        </record>
+
+        <template id="report_compliance_audit_document">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="o">
+                    <t t-call="web.external_layout">
+                        <t t-set="k" t-value="(o.x_kpi or '100.0|0|0|0|0.0|0|0').split('|')"/>
+                        <t t-set="score" t-value="float(k[0])"/>
+                        <t t-set="target" t-value="o.x_target_score or 95.0"/>
+                        <t t-set="ccy" t-value="o.env.company.currency_id"/>
+                        <t t-set="sev_rank" t-value="{'critical': 0, 'warning': 1, 'advisory': 2}"/>
+                        <t t-set="cfg" t-value="o.env.ref('compliance_governance_dashboard.compliance_settings').sudo()"/>
+                        <t t-set="w" t-value="{'critical': cfg.x_w_high or 5, 'warning': cfg.x_w_medium or 3, 'advisory': cfg.x_w_low or 1}"/>
+                        <t t-set="sev_label" t-value="{'critical': 'High', 'warning': 'Medium', 'advisory': 'Low'}"/>
+                        <t t-set="areas" t-value="o.env['x_compliance_dashboard'].search([('x_scope', 'not in', ('all', 'custom'))], order='x_sequence, id')"/>
+                        <t t-set="scope" t-value="o.env.ref('compliance_governance_dashboard.action_cg_scope').sudo().with_context(active_id=False, active_ids=False, active_model=False, cg_cards=True).run() or {}"/>
+                        <t t-set="cards_dom" t-value="[] if o.x_scope == 'all' else ([('id', 'in', o.x_custom_card_ids.ids)] if o.x_scope == 'custom' else [('x_dashboard_id', '=', o.id)])"/>
+                        <t t-set="cards" t-value="o.env['x_compliance_audit_card'].search(cards_dom + ([] if scope.get('card_ids') in (False, None) else [('id', 'in', scope['card_ids'])]))"/>
+                        <t t-set="scope_areas" t-value="areas.filtered(lambda a: a.id in cards.mapped('x_dashboard_id').ids)"/>
+                        <t t-set="failing" t-value="cards.filtered(lambda c: c.x_status == 'fail').sorted(lambda c: (sev_rank.get(c.x_level, 3), -c.x_count))"/>
+                        <t t-set="others" t-value="cards.filtered(lambda c: c.x_status != 'fail').sorted(lambda c: (c.x_dashboard_id.x_sequence, sev_rank.get(c.x_level, 3)))"/>
+                        <div class="page">
+                        <div class="cgr">
+                            <style>
+                                .cgr { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #101828; line-height: 1.35; }
+                                .cgr table thead, .cgr table tbody, .cgr table tr, .cgr table td { color: inherit; }
+                                .cgr table td, .cgr table th { background-color: transparent; text-transform: none; }
+                                .cgr table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; border: 0 !important; }
+                                .cgr table td, .cgr table th { vertical-align: top; word-wrap: break-word; border: 0 !important; background: transparent; }
+                                .cgr tr, .cgr thead, .cgr tbody, .cgr tfoot { border: 0 !important; }
+                                .cgr thead { display: table-header-group; }
+                                .cgr tr { page-break-inside: avoid; }
+                                .cgr .muted { color: #667085; }
+                                .cgr .r { text-align: right; }
+                                .cgr .ok { color: #067647; }
+                                .cgr .bad { color: #B42318; }
+                                .cgr .head td { padding: 0 !important; vertical-align: middle; }
+                                .cgr .title { font-size: 17pt; font-weight: bold; margin: 0 0 3px; line-height: 1.2; }
+                                .cgr .sub { font-size: 8.5pt; color: #667085; }
+                                .cgr .pill { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 7.5pt; font-weight: bold; white-space: nowrap; letter-spacing: .3px; }
+                                .cgr .pill-lg { font-size: 9pt; padding: 5px 14px; }
+                                .cgr .p-fail { background: #FEE4E2; color: #B42318; }
+                                .cgr .p-pass { background: #DCFAE6; color: #067647; }
+                                .cgr .p-na { background: #F2F4F7; color: #475467; }
+                                .cgr .kpi { margin-top: 12px; }
+                                .cgr .kpi td { padding: 0 8px 0 0 !important; }
+                                .cgr .kpi td.last { padding-right: 0 !important; }
+                                .cgr .box { border: 1px solid #D0D5DD; border-radius: 6px; padding: 8px 12px 9px; }
+                                .cgr .lbl { font-size: 7pt; font-weight: bold; text-transform: uppercase; letter-spacing: .4px; color: #667085; }
+                                .cgr .big { font-size: 16pt; font-weight: bold; line-height: 1.3; }
+                                .cgr .policy { border-left: 3px solid #1570EF; background: #F5F8FF; padding: 7px 12px; margin: 12px 0 0; border-radius: 0 4px 4px 0; }
+                                .cgr h3 { font-size: 11pt; font-weight: bold; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #101828; page-break-after: avoid; }
+                                .cgr .grid th { background: #F2F4F7 !important; color: #344054; font-size: 7.5pt; font-weight: bold; text-transform: uppercase;
+                                                letter-spacing: .3px; text-align: left; padding: 7px 10px !important; border-bottom: 1px solid #98A2B3 !important; }
+                                .cgr .grid td { padding: 6px 10px !important; border-bottom: 1px solid #EAECF0 !important; }
+                                .cgr .grid th.r, .cgr .grid td.r { text-align: right; }
+                                .cgr .sev-critical { color: #B42318; font-weight: bold; }
+                                .cgr .sev-warning { color: #B54708; font-weight: bold; }
+                                .cgr .sev-advisory { color: #175CD3; font-weight: bold; }
+                                .cgr .domhead { font-size: 9pt; font-weight: bold; text-transform: uppercase; letter-spacing: .4px; color: #475467; margin: 12px 0 6px; page-break-after: avoid; }
+                                .cgr .finding { border: 1px solid #D0D5DD; border-left: 5px solid #B42318; border-radius: 4px; margin-bottom: 9px; page-break-inside: avoid; }
+                                .cgr .finding.warning { border-left-color: #DC6803; }
+                                .cgr .finding.advisory { border-left-color: #1570EF; }
+                                .cgr .finding .hd td { padding: 9px 12px 6px 12px !important; }
+                                .cgr .finding .hd td.first { padding-left: 14px !important; }
+                                .cgr .finding .bd td { padding: 0 12px 10px 14px !important; font-size: 8.5pt; }
+                                .cgr .finding .name { font-size: 10pt; font-weight: bold; }
+                                .cgr .finding .num { font-size: 11pt; font-weight: bold; }
+                                .cgr .recs { border-top: 1px solid #EAECF0; padding-top: 7px; margin-bottom: 6px; }
+                                .cgr .rect { border-collapse: separate !important; border-spacing: 0 5px; }
+                                .cgr .rect td { padding: 4px 8px !important; font-size: 8pt; line-height: 1.3; vertical-align: middle; border-radius: 3px; border-right: 6px solid #fff !important; }
+                                .cgr .rect td.filled { background-color: #F2F4F7 !important; }
+                                .cgr .rec { display: inline; }
+                                .cgr .why div { margin-top: 2px; }
+                                .cgr .method { margin-top: 12px; font-size: 7.5pt; color: #667085; page-break-inside: avoid; }
+                            </style>
+
+                            <table class="head o_ignore_layout_styling">
+                                <tr>
+                                    <td style="width: 74%;">
+                                        <div class="title" t-out="o.x_name"/>
+                                        <div class="sub">Continuous controls monitoring report &#183; <t t-out="', '.join(o.env.companies.mapped('name'))"/> &#183; generated <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d %b %Y, %H:%M')"/> by <t t-out="user.name"/>
+                                            <t t-set="pref" t-value="o.env['x_compliance_view_pref'].search([('x_user_id', '=', user.id)], limit=1)"/>
+                                            <b t-if="pref and pref.x_effective_date"> &#183; figures as recorded on <t t-out="pref.x_effective_date.strftime('%d %b %Y')"/></b>
+                                            <div t-if="scope.get('chips')">Filters: <t t-out="' | '.join(['%s: %s' % (c[1], c[2]) for c in scope['chips']])"/></div></div>
+                                    </td>
+                                    <td style="width: 26%; text-align: right;">
+                                        <span t-attf-class="pill pill-lg #{'p-pass' if score &gt;= target else 'p-fail'}" t-out="'ON TARGET' if score &gt;= target else 'BELOW TARGET'"/>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table class="kpi o_ignore_layout_styling">
+                                <tr>
+                                    <td style="width: 20%;"><div class="box"><div class="lbl">Compliance score</div><div t-attf-class="big #{'ok' if score &gt;= target else 'bad'}"><t t-out="'%.1f' % score"/>%</div><div class="muted">Target <t t-out="'%.0f' % target"/>%</div></div></td>
+                                    <td style="width: 20%;"><div class="box"><div class="lbl">Failing controls</div><div class="big"><t t-out="k[1]"/> <span class="muted" style="font-size: 10pt;">/ <t t-out="k[2]"/></span></div><div class="muted"><t t-out="k[5]"/> high risk</div></div></td>
+                                    <td style="width: 20%;"><div class="box"><div class="lbl">Flagged records</div><div class="big" t-out="'{:,}'.format(int(k[3]))"/><div class="muted">records breaching a control</div></div></td>
+                                    <td style="width: 20%;"><div class="box"><div class="lbl">Value at risk</div><div class="big" t-out="ccy.format(float(k[4]))"/><div class="muted">failing controls, <t t-out="ccy.name"/></div></div></td>
+                                    <td style="width: 20%;" class="last"><div class="box"><div class="lbl">Not evaluated</div><div class="big" t-out="k[6]"/><div class="muted">disabled or no access</div></div></td>
+                                </tr>
+                            </table>
+
+                            <div t-if="o.x_audit_notes" class="policy"><b>Policy</b> &#8212; <t t-out="o.x_lead_auditor or 'owner not set'"/>: <t t-out="o.x_audit_notes"/></div>
+
+                            <t t-if="o.x_scope == 'all'">
+                                <h3>1. Score by area</h3>
+                                <table class="grid o_ignore_layout_styling">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 28%;">Area</th>
+                                            <th class="r" style="width: 10%;">Score</th>
+                                            <th class="r" style="width: 10%;">Controls</th>
+                                            <th class="r" style="width: 10%;">Failing</th>
+                                            <th class="r" style="width: 12%;">High risk failing</th>
+                                            <th class="r" style="width: 14%;">Flagged records</th>
+                                            <th class="r" style="width: 16%;">Value at risk</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="scope_areas" t-as="d">
+                                            <t t-set="dc" t-value="cards.filtered(lambda c: c.x_dashboard_id.id == d.id and c.x_status != 'na')"/>
+                                            <t t-set="wt" t-value="sum([w.get(c.x_level, 1) for c in dc])"/>
+                                            <t t-set="wp" t-value="sum([w.get(c.x_level, 1) for c in dc if c.x_status == 'pass'])"/>
+                                            <t t-set="ds" t-value="(100.0 * wp / wt) if wt else 100.0"/>
+                                            <t t-set="df" t-value="dc.filtered(lambda c: c.x_status == 'fail')"/>
+                                            <t t-set="dv" t-value="sum(df.mapped('x_amount'))"/>
+                                            <td><b t-out="d.x_name"/></td>
+                                            <td t-attf-class="r #{'ok' if ds &gt;= target else 'bad'}"><b t-out="('%.0f' % ds) + '%'"/></td>
+                                            <td class="r" t-out="len(dc)"/>
+                                            <td class="r" t-out="len(df)"/>
+                                            <td class="r" t-out="len(df.filtered(lambda c: c.x_level == 'critical'))"/>
+                                            <td class="r" t-out="'{:,}'.format(sum(df.mapped('x_count')))"/>
+                                            <td class="r" t-out="ccy.format(dv) if dv else '-'"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </t>
+
+                            <t t-set="fail_area_ids" t-value="failing.mapped('x_dashboard_id').ids"/>
+                            <t t-set="first_area" t-value="scope_areas.filtered(lambda a: a.id in fail_area_ids)[:1]"/>
+                            <t t-if="not failing">
+                                <h3><t t-out="'2. ' if o.x_scope == 'all' else '1. '"/>Needs action: failing controls (0)</h3>
+                                <p class="muted">No failing controls. All evaluated controls are within tolerance.</p>
+                            </t>
+                            <t t-foreach="scope_areas" t-as="d">
+                                <t t-set="df" t-value="failing.filtered(lambda c: c.x_dashboard_id.id == d.id)"/>
+                                <t t-if="df">
+                                    <div t-foreach="df" t-as="c" style="page-break-inside: avoid;">
+                                    <h3 t-if="c_first and d == first_area"><t t-out="'2. ' if o.x_scope == 'all' else '1. '"/>Needs action: failing controls (<t t-out="len(failing)"/>)</h3>
+                                    <div t-if="c_first and o.x_scope in ('all', 'custom')" class="domhead" t-out="d.x_name"/>
+                                    <div t-attf-class="finding #{c.x_level}">
+                                        <t t-set="rids" t-value="[int(i) for i in (c.x_exception_ids or '').split(',') if i][:12]"/>
+                                        <t t-set="samples" t-value="o.env[c.x_model_name].browse(rids).exists() if rids and c.x_model_name else []"/>
+                                        <table class="o_ignore_layout_styling">
+                                            <tr class="hd">
+                                                <td class="first" style="width: 9%;"><span t-attf-class="sev-#{c.x_level}" t-out="sev_label.get(c.x_level)"/></td>
+                                                <td style="width: 46%;"><div class="name" t-out="c.x_name"/><div class="muted" style="font-size: 8pt; margin-top: 1px;"><t t-out="c.x_metric_label"/><t t-if="c.x_framework_ids"> &#183; <t t-out="', '.join(c.x_framework_ids.mapped('x_name'))"/></t></div></td>
+                                                <td style="width: 13%;" class="r"><div class="lbl">Flagged</div><span class="num" t-out="'{:,}'.format(c.x_count)"/> <span class="muted" style="font-size: 7.5pt;">(allowed <t t-out="c.x_tolerance"/>)</span></td>
+                                                <td style="width: 15%;" class="r"><div class="lbl">Value at risk</div><span class="num" t-out="c.x_amount_label or '-'"/></td>
+                                                <td style="width: 17%;" class="r"><div class="lbl">Owner</div><t t-out="c.x_owner_id.name or 'Unassigned'"/></td>
+                                            </tr>
+                                            <tr class="bd">
+                                                <td/>
+                                                <td colspan="4">
+                                                    <div t-if="samples" class="recs">
+                                                        <t t-set="names" t-value="[((s.product_id.display_name + ' @ ' + s.location_id.display_name) if c.x_model == 'stock.quant' else s.display_name) for s in samples]"/>
+                                                        <div class="lbl" style="margin-bottom: 4px;">Flagged records<t t-if="c.x_count &gt; len(samples)"> &#183; first <t t-out="len(samples)"/> of <t t-out="'{:,}'.format(c.x_count)"/></t></div>
+                                                        <table class="rect o_ignore_layout_styling">
+                                                            <tr t-foreach="range(0, len(names), 3)" t-as="ri">
+                                                                <td t-foreach="range(3)" t-as="ci" style="width: 33.3%;" t-att-class="'filled' if ri + ci &lt; len(samples) else None"><span t-if="ri + ci &lt; len(names)" class="rec" t-out="names[ri + ci]"/></td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                    <div class="why">
+                                                        <div t-if="c.x_description"><span class="muted">Risk: </span><t t-out="c.x_description"/></div>
+                                                        <div t-if="c.x_remediation"><span class="muted">Action: </span><t t-out="c.x_remediation"/></div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                    </div>
+                                </t>
+                            </t>
+
+                            <h3><t t-out="'3. ' if o.x_scope == 'all' else '2. '"/>Controls that are OK or could not be checked (<t t-out="len(others)"/>)</h3>
+                            <table class="grid o_ignore_layout_styling">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 8%;">Status</th>
+                                        <th style="width: 17%;">Area</th>
+                                        <th style="width: 35%;">Control</th>
+                                        <th style="width: 10%;">Risk</th>
+                                        <th class="r" style="width: 10%;">Flagged</th>
+                                        <th style="width: 20%; padding-left: 22px !important;">Note</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="others" t-as="c">
+                                        <td><span t-attf-class="pill #{'p-pass' if c.x_status == 'pass' else 'p-na'}" t-out="'OK' if c.x_status == 'pass' else 'N/A'"/></td>
+                                        <td t-out="c.x_dashboard_id.x_name or ''"/>
+                                        <td><b t-out="c.x_name"/></td>
+                                        <td><span t-attf-class="sev-#{c.x_level}" t-out="sev_label.get(c.x_level)"/></td>
+                                        <td class="r" t-out="c.x_count if c.x_status == 'pass' else '-'"/>
+                                        <td class="muted" style="padding-left: 22px !important;" t-out="c.x_message if c.x_status == 'na' else ('within tolerance (%s)' % c.x_tolerance if c.x_count else '')"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <p class="method">Method: score = share of checked controls that are OK, weighted by risk level (High <t t-out="w['critical']"/>, Medium <t t-out="w['warning']"/>, Low <t t-out="w['advisory']"/>; set in Compliance Settings). Figures are computed live at print time and respect the printing user's access rights, the companies selected and the dashboard filters. Value at risk is in <t t-out="ccy.name"/>; foreign-currency documents are converted at today's rate. Up to 12 sample records are shown per finding; the Discrepancies menu lists all of them.</p>
+                        </div>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <record id="action_report_compliance_governance" model="ir.actions.report">
+            <field name="name">Compliance Audit Report</field>
+            <field name="model">x_compliance_dashboard</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">compliance_governance_dashboard.report_compliance_audit_document</field>
+            <field name="paperformat_id" ref="paperformat_compliance_landscape"/>
+            <field name="print_report_name">'Compliance Audit - %s - %s' % (object.x_short_name or object.x_name, time.strftime('%Y-%m-%d'))</field>
+            <field name="binding_model_id" ref="model_x_compliance_dashboard"/>
+            <field name="binding_type">report</field>
+        </record>
+    </data>
+</odoo>

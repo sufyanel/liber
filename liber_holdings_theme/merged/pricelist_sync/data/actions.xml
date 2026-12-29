@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sync Vendor Prices (run on a customer pricelist, or on the Vendor Cost pricelist itself):
+         1. Vendor Cost pricelist: one fixed line per saleable product = its cost - the preferred or top vendor price
+            list line (Purchase tab order), else the latest posted vendor bill, else the average cost (Cost Rule
+            "highest": the higher of vendor price list and last bill). Read with full rights and filtered to the
+            pricelist's company, so every user gets the same result. Products with no cost anywhere are skipped.
+         2. Customer pricelist: one native Odoo rule per product "Based on: Other Pricelist" (the Vendor Cost
+            pricelist) with the gross margin as markup: price = cost / (1 - margin). -->
+    <record id="action_sync_vendor_prices" model="ir.actions.server">
+        <field name="name">Sync Vendor Prices</field>
+        <field name="model_id" ref="product.model_product_pricelist"/>
+        <field name="binding_model_id" ref="product.model_product_pricelist"/>
+        <field name="binding_view_types">form,list</field>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+TODAY = datetime.date.today()
+
+
+def company_amount(amount, currency, company):
+    if not currency or currency.id == company.currency_id.id:
+        return amount
+    rate_from = currency.with_company(company).rate or 1.0
+    rate_to = company.currency_id.with_company(company).rate or 1.0
+    return amount / rate_from * rate_to
+
+
+def uom_amount(price, from_uom, to_uom):
+    # Odoo's own unit conversion: the same result as before on Odoo 17. Odoo 19 removed unit categories and
+    # Odoo 20 reversed what a unit's factor means (a Dozen was 1/12, it is now 12), so hand-made maths would invert prices.
+    if not from_uom or not to_uom or from_uom.id == to_uom.id:
+        return price
+    if 'relative_uom_id' in from_uom._fields and not from_uom._has_common_reference(to_uom):
+        return price
+    return from_uom._compute_price(price, to_uom)
+
+
+def vendor_line(product, company):
+    best = False
+    best_key = False
+    for seller in product.sudo().product_tmpl_id.seller_ids:
+        if seller.product_id and seller.product_id.id != product.id:
+            continue
+        if seller.company_id and seller.company_id.id != company.id:
+            continue
+        if seller.date_start and seller.date_start > TODAY:
+            continue
+        if seller.date_end and seller.date_end < TODAY:
+            continue
+        if not seller.price:
+            continue
+        key = (0 if seller.x_preferred else 1, seller.sequence, seller.id)
+        if best_key is False or key < best_key:
+            best = seller
+            best_key = key
+    return best
+
+
+def product_cost(product, company, rule):
+    seller = vendor_line(product, company)
+    list_cost = 0.0
+    if seller:
+        price = seller.price * (1.0 - (seller.discount or 0.0) / 100.0)
+        # vendor price unit: product_uom up to Odoo 18, product_uom_id in Odoo 19, uom_id from Odoo 20
+        seller_uom = seller.uom_id if 'uom_id' in seller._fields else (seller.product_uom_id if 'product_uom_id' in seller._fields else seller.product_uom)
+        list_cost = uom_amount(company_amount(price, seller.currency_id, company), seller_uom, product.uom_id)
+    if list_cost and rule != 'highest':
+        return list_cost, 'vendor_pricelist', seller.partner_id
+    line = env['account.move.line'].sudo().search([
+        ('product_id', '=', product.id), ('move_id.move_type', '=', 'in_invoice'), ('parent_state', '=', 'posted'),
+        ('company_id', '=', company.id), ('display_type', '=', 'product'), ('quantity', '!=', 0)], order='date desc, id desc', limit=1)
+    bill_cost = 0.0
+    if line:
+        bill_cost = uom_amount(abs(line.balance) / abs(line.quantity), line.product_uom_id, product.uom_id)
+    if rule == 'highest' and (list_cost or bill_cost):
+        if list_cost >= bill_cost:
+            return list_cost, 'vendor_pricelist', seller.partner_id
+        return bill_cost, 'vendor_bill', line.move_id.partner_id.commercial_partner_id
+    if bill_cost:
+        return bill_cost, 'vendor_bill', line.move_id.partner_id.commercial_partner_id
+    average = product.with_company(company).standard_price
+    if average:
+        return average, 'average_cost', False
+    return 0.0, False, False
+
+
+def cost_pricelist_of(pricelist):
+    if pricelist.x_is_cost_pricelist:
+        return pricelist
+    if pricelist.x_cost_pricelist_id:
+        return pricelist.x_cost_pricelist_id
+    company = pricelist.company_id or env.company
+    found = env['product.pricelist'].sudo().search([('x_is_cost_pricelist', '=', True), ('company_id', 'in', [company.id, False])], limit=1)
+    if not found:
+        found = env['product.pricelist'].sudo().create({
+            'name': 'Vendor Cost (%s)' % company.name, 'x_is_cost_pricelist': True,
+            'company_id': company.id, 'currency_id': company.currency_id.id, 'x_cost_rule': pricelist.x_cost_rule or 'priority'})
+    pricelist.write({'x_cost_pricelist_id': found.id})
+    return found
+
+
+def sync_costs(cost_pl):
+    company = cost_pl.company_id or env.company
+    rule = cost_pl.x_cost_rule or 'priority'
+    existing = {}
+    for item in cost_pl.item_ids:
+        if item.applied_on == '0_product_variant' and item.product_id:
+            existing[item.product_id.id] = item
+    counts = {'vendor_pricelist': 0, 'vendor_bill': 0, 'average_cost': 0, 'created': 0, 'updated': 0}
+    skipped = []
+    to_create = []
+    for product in env['product.product'].sudo().with_company(company).search([('sale_ok', '=', True), ('company_id', 'in', [False, company.id])]):
+        cost, source, vendor = product_cost(product, company, rule)
+        if not cost or cost <= 0:
+            skipped.append(product.default_code or product.display_name)
+            continue
+        counts[source] += 1
+        vals = {'compute_price': 'fixed', 'fixed_price': cost, 'x_cost_source': source, 'x_cost_vendor_id': vendor.id if vendor else False}
+        item = existing.get(product.id)
+        if item:
+            item.write(vals)
+            counts['updated'] += 1
+        else:
+            vals.update({'pricelist_id': cost_pl.id, 'applied_on': '0_product_variant', 'product_id': product.id, 'product_tmpl_id': product.product_tmpl_id.id})
+            to_create.append(vals)
+    if to_create:
+        env['product.pricelist.item'].sudo().create(to_create)
+        counts['created'] = len(to_create)
+    return counts, skipped
+
+
+# Pricelist rule type for 'cost plus margin': 'formula' up to Odoo 19, 'markup' from Odoo 20 (same calculation:
+# base price minus a negative discount, plus surcharge)
+MARGIN_RULE = 'formula' if env['ir.model.fields.selection'].sudo().search_count([
+    ('field_id.model', '=', 'product.pricelist.item'), ('field_id.name', '=', 'compute_price'), ('value', '=', 'formula')]) else 'markup'
+
+
+def apply_margins(pricelist, cost_pl):
+    margin = pricelist.x_margin or (pricelist.x_tier_id.x_margin if pricelist.x_tier_id else 0.0)
+    existing = {}
+    for item in pricelist.item_ids:
+        if item.applied_on == '0_product_variant' and item.product_id:
+            existing[item.product_id.id] = item
+        elif item.applied_on == '1_product' and item.product_tmpl_id and item.product_tmpl_id.product_variant_count == 1:
+            existing.setdefault(item.product_tmpl_id.product_variant_id.id, item)
+    done = 0
+    refused = 0
+    to_create = []
+    for cost_item in cost_pl.item_ids:
+        if cost_item.applied_on != '0_product_variant' or not cost_item.product_id:
+            continue
+        product = cost_item.product_id
+        item = existing.get(product.id)
+        g = item.x_gross_margin if (item and item.x_gross_margin) else margin
+        if g >= 100.0:
+            refused += 1
+            continue
+        vals = {'compute_price': MARGIN_RULE, 'base': 'pricelist', 'base_pricelist_id': cost_pl.id,
+                'price_discount': -(g / (100.0 - g) * 100.0), 'price_surcharge': 0.0, 'x_gross_margin': g,
+                'x_cost_source': cost_item.x_cost_source, 'x_cost_vendor_id': cost_item.x_cost_vendor_id.id}
+        if item:
+            item.write(vals)
+        else:
+            vals.update({'pricelist_id': pricelist.id, 'applied_on': '0_product_variant', 'product_id': product.id, 'product_tmpl_id': product.product_tmpl_id.id})
+            to_create.append(vals)
+        done += 1
+    if to_create:
+        env['product.pricelist.item'].sudo().create(to_create)
+    return margin, done, refused
+
+
+lines = []
+warn = False
+for pricelist in records:
+    cost_pl = cost_pricelist_of(pricelist)
+    counts, skipped = sync_costs(cost_pl)
+    lines.append('%s: costs from vendor price list %s, vendor bill %s, average cost %s (%s new, %s updated)' % (
+        cost_pl.name, counts['vendor_pricelist'], counts['vendor_bill'], counts['average_cost'], counts['created'], counts['updated']))
+    if skipped:
+        lines.append('No cost anywhere (skipped): %s%s' % (', '.join(skipped[:25]), (' and %s more' % (len(skipped) - 25)) if len(skipped) > 25 else ''))
+    if not pricelist.x_is_cost_pricelist:
+        margin, done, refused = apply_margins(pricelist, cost_pl)
+        lines.append('%s: %s product price(s) at %s%% gross margin, based on %s' % (pricelist.name, done, margin, cost_pl.name))
+        if refused:
+            warn = True
+            lines.append('%s line(s) refused: a gross margin must be below 100%%' % refused)
+action = {'type': 'ir.actions.client', 'tag': 'display_notification',
+          'params': {'title': 'Sync Vendor Prices', 'message': ' | '.join(lines), 'sticky': True, 'type': 'warning' if warn else 'success'}}
+]]></field>
+    </record>
+</odoo>

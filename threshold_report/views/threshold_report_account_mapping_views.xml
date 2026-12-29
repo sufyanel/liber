@@ -4,12 +4,12 @@
         <field name="name">threshold.report.account.mapping.tree</field>
         <field name="model">threshold.report.account.mapping</field>
         <field name="arch" type="xml">
-            <tree string="Account Mappings">
+            <list string="Account Mappings">
                 <field name="company_id" readonly="1"/>
                 <field name="row_key"/>
                 <field name="amount"/>
                 <field name="use_balance_change" invisible="row_key == 'change_payables'"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -39,11 +39,11 @@
                         this checkbox.
                     </p>
                     <field name="line_ids">
-                        <tree editable="bottom">
+                        <list editable="bottom">
                             <field name="company_id" column_invisible="1"/>
                             <field name="account_id"/>
                             <field name="percentage"/>
-                        </tree>
+                        </list>
                     </field>
                 </sheet>
             </form>
@@ -53,6 +53,6 @@
     <record id="action_threshold_report_account_mapping" model="ir.actions.act_window">
         <field name="name">Account Mappings</field>
         <field name="res_model">threshold.report.account.mapping</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
     </record>
 </odoo>

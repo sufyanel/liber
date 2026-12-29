@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- "Translate to Spanish" in the Action menu of products and blog posts: opens the browser translator of the
+         RBC / Tooling themes (client action rbc_tc_translate_es). In 17.0 a script created these four entries on
+         every update; they are now ordinary module records (the existing ones are adopted by the migration). -->
+    <record id="action_translate_es_product" model="ir.actions.server">
+        <field name="name">Translate to Spanish</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="state">code</field>
+        <field name="code">action = {'type': 'ir.actions.client', 'tag': 'rbc_tc_translate_es', 'params': {'ids': records.ids}}</field>
+    </record>
+    <record id="action_translate_es_product_all" model="ir.actions.server">
+        <field name="name">Translate ALL to Spanish</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = {'type': 'ir.actions.client', 'tag': 'rbc_tc_translate_es', 'params': {'ids': [], 'all': True}}</field>
+    </record>
+    <record id="action_translate_es_blog" model="ir.actions.server">
+        <field name="name">Translate to Spanish</field>
+        <field name="model_id" ref="website_blog.model_blog_post"/>
+        <field name="binding_model_id" ref="website_blog.model_blog_post"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="state">code</field>
+        <field name="code">action = {'type': 'ir.actions.client', 'tag': 'rbc_tc_translate_es', 'params': {'ids': records.ids, 'model': 'blog.post'}}</field>
+    </record>
+    <record id="action_translate_es_blog_all" model="ir.actions.server">
+        <field name="name">Translate ALL to Spanish</field>
+        <field name="model_id" ref="website_blog.model_blog_post"/>
+        <field name="binding_model_id" ref="website_blog.model_blog_post"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = {'type': 'ir.actions.client', 'tag': 'rbc_tc_translate_es', 'params': {'ids': [], 'all': True, 'model': 'blog.post'}}</field>
+    </record>
+</odoo>

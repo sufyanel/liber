@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_login_aliases" model="ir.ui.view">
+        <field name="name">res.users.form.login.aliases</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Alternative Logins" name="login_aliases" groups="base.group_system">
+                    <p class="text-muted">Other addresses this user can sign in with on any website, using the same password - for example one company mailbox per website. Do not use another user's login.</p>
+                    <group>
+                        <field name="x_signin_addresses" string="Sign-in addresses"/>
+                        <field name="x_name_email" string="Email shown in name" readonly="1" placeholder="main login"/>
+                    </group>
+                    <div class="mb-3">
+                        <button name="%(liber_holdings_theme.action_show_main_in_name)d" type="action" string="Show main login in name" class="btn btn-secondary me-2" icon="person" icon_class="oi-filled"/>
+                        <button name="%(liber_holdings_theme.action_hide_email_in_name)d" type="action" string="No email in name" class="btn btn-secondary" icon="visibility_off"/>
+                    </div>
+                    <field name="x_login_alias_ids">
+                        <list editable="bottom">
+                            <field name="x_name" string="Alternative login (email)"/>
+                            <field name="x_status_kind" column_invisible="1"/>
+                            <field name="x_status" decoration-success="x_status_kind == 'ok'" decoration-danger="x_status_kind == 'bad'" decoration-muted="x_status_kind in ('same', 'empty')"/>
+                            <button name="%(liber_holdings_theme.action_make_main_login)d" type="action" string="Make main sign-in" icon="swap_horiz"
+                                    confirm="Make this address the user's main login? The current login becomes an alternative login. The user is signed out of open sessions and signs in again with either address."/>
+                            <button name="%(liber_holdings_theme.action_show_alias_in_name)d" type="action" string="Show in name" icon="label"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_x_login_alias_tree" model="ir.ui.view">
+        <field name="name">x_login_alias.tree</field>
+        <field name="model">x_login_alias</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="x_name"/>
+                <field name="x_user_id"/>
+                <field name="x_status"/>
+                <button name="%(liber_holdings_theme.action_make_main_login)d" type="action" string="Make main sign-in" icon="swap_horiz"
+                        confirm="Make this address the user's main login? The current login becomes an alternative login."/>
+            </list>
+        </field>
+    </record>
+    <record id="action_x_login_alias" model="ir.actions.act_window">
+        <field name="name">Alternative Logins</field>
+        <field name="res_model">x_login_alias</field>
+        <field name="view_mode">list</field>
+    </record>
+    <!-- Users list: all sign-in addresses, e.g. "main@login (alias1, alias2)" -->
+    <record id="view_users_tree_signin_addresses" model="ir.ui.view">
+        <field name="name">res.users.tree.signin.addresses</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='login']" position="after">
+                <field name="x_signin_addresses" string="Sign-in addresses" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+    <!-- User form: the same line under the login -->
+    <record id="view_users_form_signin_addresses" model="ir.ui.view">
+        <field name="name">res.users.form.signin.addresses</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='login']" position="after">
+                <div class="text-muted small" groups="base.group_system" invisible="not x_signin_addresses or x_signin_addresses == login">Signs in with: <field name="x_signin_addresses" class="d-inline" readonly="1"/></div>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_x_login_alias_log_tree" model="ir.ui.view">
+        <field name="name">x_login_alias_log.tree</field>
+        <field name="model">x_login_alias_log</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" default_order="id desc">
+                <field name="create_date" string="When"/>
+                <field name="x_name"/>
+                <field name="x_result"/>
+                <field name="x_user_id"/>
+                <field name="x_website"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_x_login_alias_log" model="ir.actions.act_window">
+        <field name="name">Alternative login attempts</field>
+        <field name="res_model">x_login_alias_log</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html"><p>Failed sign-ins with an address that is not a valid login appear here, with what happened.</p></field>
+    </record>
+    <menuitem id="menu_x_login_alias_log" name="Alternative login attempts" parent="base.menu_users" action="action_x_login_alias_log" sequence="41" groups="base.group_system"/>
+    <menuitem id="menu_x_login_alias" name="Alternative Logins" parent="base.menu_users" action="action_x_login_alias" sequence="40" groups="base.group_system"/>
+</odoo>

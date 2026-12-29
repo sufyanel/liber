@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Prepare: one line per unique untranslated text; Spanish already written elsewhere is reused -->
+    <record id="action_es_prepare" model="ir.actions.server">
+        <field name="name">1. Prepare lines</field>
+        <field name="model_id" ref="model_x_liber_es_line"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+Line = env['x_liber_es_line'].sudo()
+T = env['product.template'].sudo()
+if not env['res.lang'].sudo().search_count([('code', '=', 'es_MX'), ('active', '=', True)]):
+    raise UserError('Spanish (es_MX) is not active: Settings > Languages.')
+domain = [('sale_ok', '=', True)]
+en = {r['id']: r for r in T.with_context(lang='en_US').search_read(domain, ['name', 'description_sale'])}
+es = {r['id']: r for r in T.with_context(lang='es_MX').search_read(domain, ['name', 'description_sale'])}
+collect = {}
+known = {}
+
+
+def words(text):
+    return any(ch.isalpha() for ch in (text or ''))
+
+
+for pid, r in en.items():
+    for fname in ('name', 'description_sale'):
+        src = r[fname] or ''
+        if not src.strip() or not words(src):
+            continue
+        val = es[pid][fname] or ''
+        if val and val != src:
+            known.setdefault(src.strip(), val)
+            continue
+        collect.setdefault((fname, src), []).append(pid)
+for p in T.search(domain + [('description_ecommerce', '!=', False)]):
+    terms, ctx = p.get_field_translations('description_ecommerce', langs=['es_MX'])
+    for t in terms:
+        src = t['source'] or ''
+        if not src.strip() or not words(src):
+            continue
+        val = t['value'] or ''
+        if val and val != src:
+            known.setdefault(src.strip(), val)
+            continue
+        collect.setdefault(('description_ecommerce', src), []).append(p.id)
+existing = {(l.x_field, l.x_name): l for l in Line.search([])}
+new_vals, updated, reused = [], 0, 0
+for (fname, src), ids in collect.items():
+    ids_text = ','.join(str(i) for i in sorted(set(ids)))
+    line = existing.get((fname, src))
+    if line:
+        vals = {'x_product_ids_text': ids_text, 'x_count': len(set(ids))}
+        if line.x_state == 'Applied':
+            vals['x_state'] = 'Ready' if line.x_spanish else 'To translate'
+        line.write(vals)
+        updated += 1
+        continue
+    spanish = known.get(src.strip())
+    if spanish:
+        reused += 1
+    new_vals.append({'x_field': fname, 'x_name': src, 'x_spanish': spanish or False, 'x_product_ids_text': ids_text,
+                     'x_count': len(set(ids)), 'x_state': 'Ready' if spanish else 'To translate'})
+if new_vals:
+    Line.create(new_vals)
+action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+    'title': 'Spanish translation', 'sticky': True, 'type': 'success',
+    'message': '%s new line(s), %s updated, %s filled in from Spanish already written on other products. Next: 2. Export for Google Sheets.' % (len(new_vals), updated, reused),
+    'next': {'type': 'ir.actions.act_window', 'res_model': 'x_liber_es_line', 'name': 'Spanish translation lines',
+             'views': [[env.ref('liber_holdings_theme.view_es_line_tree').id, 'list']], 'context': {'search_default_g_state': 1}}}}
+]]></field>
+    </record>
+
+    <!-- 2. Export: CSV whose Spanish column already holds =GOOGLETRANSLATE(...) -->
+    <record id="action_es_export" model="ir.actions.server">
+        <field name="name">2. Export for Google Sheets</field>
+        <field name="model_id" ref="model_x_liber_es_line"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+lines = env['x_liber_es_line'].sudo().search([('x_state', '=', 'To translate')], order='id')
+if not lines:
+    raise UserError('Nothing to translate: run "1. Prepare lines" first (or all lines already have Spanish).')
+
+
+def q(value):
+    return '"' + (value or '').replace('"', '""') + '"'
+
+
+rows = [','.join(q(h) for h in ('Line ID', 'Field', 'English', 'Spanish'))]
+row = 1
+for l in lines:
+    row += 1
+    rows.append(','.join([q(str(l.id)), q(l.x_field), q(l.x_name), q('=GOOGLETRANSLATE(C%s,"en","es")' % row)]))
+content = '\r\n'.join(rows) + '\r\n'
+att = env['ir.attachment'].sudo().create({'name': 'spanish_product_texts.csv', 'mimetype': 'text/csv',
+                                          'raw': content.encode('utf-8'), 'res_model': 'x_liber_es_line'})
+action = {'type': 'ir.actions.act_url', 'url': '/web/content/%s?download=true' % att.id, 'target': 'self'}
+]]></field>
+    </record>
+
+    <!-- 3. Import: the CSV downloaded from Google Sheets fills the Spanish of each line (matched by Line ID) -->
+    <record id="action_es_import_file" model="ir.actions.server">
+        <field name="name">Read Spanish file</field>
+        <field name="model_id" ref="model_x_liber_es_upload"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+if not record or not record.x_file:
+    raise UserError('Choose the CSV file downloaded from Google Sheets first.')
+att = env['ir.attachment'].sudo().create({'name': 'spanish_upload.csv', 'raw': bytes(record.x_file)})
+text = bytes(att.raw).decode('utf-8-sig', 'replace')
+att.unlink()
+first = text.split('\n', 1)[0]
+sep = ';' if first.count(';') > first.count(',') else ('\t' if first.count('\t') > first.count(',') else ',')
+rows, row, cell, quoted, i, n = [], [], '', False, 0, len(text)
+while i < n:
+    ch = text[i]
+    if quoted:
+        if ch == '"':
+            if i + 1 < n and text[i + 1] == '"':
+                cell += '"'
+                i += 1
+            else:
+                quoted = False
+        else:
+            cell += ch
+    elif ch == '"':
+        quoted = True
+    elif ch == sep:
+        row.append(cell)
+        cell = ''
+    elif ch == '\n':
+        row.append(cell)
+        rows.append(row)
+        row, cell = [], ''
+    elif ch != '\r':
+        cell += ch
+    i += 1
+if cell or row:
+    row.append(cell)
+    rows.append(row)
+if not rows:
+    raise UserError('The file is empty.')
+head = [h.strip().lower() for h in rows[0]]
+if 'line id' not in head or 'spanish' not in head:
+    raise UserError('The file needs the columns "Line ID" and "Spanish" (use the file from "2. Export for Google Sheets").')
+c_id, c_es = head.index('line id'), head.index('spanish')
+Line = env['x_liber_es_line'].sudo()
+filled, skipped = 0, 0
+for r in rows[1:]:
+    if len(r) <= max(c_id, c_es) or not r[c_id].strip().isdigit():
+        continue
+    spanish = r[c_es].strip()
+    if not spanish or spanish.startswith('=') or spanish.startswith('#') or spanish.lower().startswith('loading'):
+        skipped += 1
+        continue
+    line = Line.browse(int(r[c_id].strip())).exists()
+    if line and line.x_state != 'Applied':
+        line.write({'x_spanish': spanish, 'x_state': 'Ready'})
+        filled += 1
+action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+    'title': 'Spanish translation', 'sticky': True, 'type': 'success' if filled else 'warning',
+    'message': '%s line(s) filled in from the file%s. Next: 4. Apply to products.' % (filled, (', %s skipped (empty or not yet translated by Google Sheets)' % skipped) if skipped else '')}}
+]]></field>
+    </record>
+    <record id="view_es_upload_form" model="ir.ui.view">
+        <field name="name">x_liber_es_upload.form</field>
+        <field name="model">x_liber_es_upload</field>
+        <field name="arch" type="xml">
+            <form string="Import Spanish file">
+                <p>In Google Sheets: File &gt; Import the exported CSV, wait until the Spanish column is filled, then
+                   File &gt; Download &gt; Comma-separated values (.csv), and choose that file here.</p>
+                <group><field name="x_file" filename="x_filename"/><field name="x_filename" invisible="1"/></group>
+                <footer>
+                    <button name="%(action_es_import_file)d" type="action" string="Read Spanish file" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_es_upload" model="ir.actions.act_window">
+        <field name="name">3. Import Spanish file</field>
+        <field name="res_model">x_liber_es_upload</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- 4. Apply: write the Spanish into the products; Spanish edited by hand is never overwritten -->
+    <record id="action_es_apply" model="ir.actions.server">
+        <field name="name">4. Apply to products</field>
+        <field name="model_id" ref="model_x_liber_es_line"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+GLOSSARY = [('Cojinetes', 'Rodamientos'), ('cojinetes', 'rodamientos'), ('Cojinete', 'Rodamiento'), ('cojinete', 'rodamiento'),
+            ('bloques de almohada', 'chumaceras'), ('bloque de almohada', 'chumacera'),
+            ('pasadores eyectores', 'botadores'), ('pines eyectores', 'botadores'), ('pasador eyector', 'botador'),
+            ('resortes de matriz', 'resortes para troquel'), ('juegos de matrices', 'portatroqueles'),
+            ('seguidores de leva', 'rodillos de leva'), ('componentes del molde', 'componentes de molde')]
+LIMIT = 3000
+T = env['product.template'].sudo()
+lines = env['x_liber_es_line'].sudo().search([('x_state', '=', 'Ready'), ('x_spanish', '!=', False)], limit=LIMIT, order='id')
+html_terms = {}
+written, kept = 0, 0
+for line in lines:
+    spanish = line.x_spanish
+    for a, b in GLOSSARY:
+        spanish = spanish.replace(a, b)
+    ids = [int(x) for x in (line.x_product_ids_text or '').split(',') if x.strip().isdigit()]
+    for p in T.browse(ids).exists():
+        if line.x_field == 'description_ecommerce':
+            html_terms.setdefault(p.id, {})[line.x_name] = spanish
+            continue
+        en_val = p.with_context(lang='en_US')[line.x_field] or ''
+        es_val = p.with_context(lang='es_MX')[line.x_field] or ''
+        if en_val != line.x_name:
+            kept += 1
+            continue
+        if es_val and es_val != en_val:
+            kept += 1
+            continue
+        p.update_field_translations(line.x_field, {'es_MX': spanish})
+        written += 1
+    line.write({'x_state': 'Applied'})
+for pid, mapping in html_terms.items():
+    p = T.browse(pid)
+    terms, ctx = p.get_field_translations('description_ecommerce', langs=['es_MX'])
+    untranslated = {t['source'] for t in terms if not t['value'] or t['value'] == t['source']}
+    todo = {src: es_text for src, es_text in mapping.items() if src in untranslated}
+    kept += len(mapping) - len(todo)
+    if todo:
+        p.update_field_translations('description_ecommerce', {'es_MX': todo})
+        written += len(todo)
+left = env['x_liber_es_line'].sudo().search_count([('x_state', '=', 'Ready'), ('x_spanish', '!=', False)])
+action = {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+    'title': 'Spanish translation', 'sticky': True, 'type': 'success',
+    'message': '%s Spanish text(s) written to products; %s left as they were (Spanish already edited by hand or English changed).%s' % (
+        written, kept, (' %s line(s) left: run "4. Apply to products" again.' % left) if left else '')}}
+]]></field>
+    </record>
+
+    <menuitem id="menu_es_root" name="Product Spanish translation" parent="website.menu_website_global_configuration" sequence="91" groups="base.group_system"/>
+    <menuitem id="menu_es_lines" name="Translation lines" parent="menu_es_root" action="action_es_lines" sequence="1"/>
+    <menuitem id="menu_es_prepare" name="1. Prepare lines" parent="menu_es_root" action="action_es_prepare" sequence="2"/>
+    <menuitem id="menu_es_export" name="2. Export for Google Sheets" parent="menu_es_root" action="action_es_export" sequence="3"/>
+    <menuitem id="menu_es_upload" name="3. Import Spanish file" parent="menu_es_root" action="action_es_upload" sequence="4"/>
+    <menuitem id="menu_es_apply" name="4. Apply to products" parent="menu_es_root" action="action_es_apply" sequence="5"/>
+</odoo>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Website > Configuration > Liber: diagnose portal and header. Re-attaches the fixes to edited website pages,
+         then reports, per website, what the live header, user menu and My Account page really contain. -->
+    <record id="action_diagnose_portal" model="ir.actions.server">
+        <field name="name">Liber: diagnose portal and header</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+attach = env.ref('liber_holdings_theme.action_attach_site_copies', raise_if_not_found=False)
+if attach:
+    attach.sudo().run()
+Module = env['ir.module.module'].sudo()
+lines = []
+versions = []
+for name in ('liber_holdings_theme', 'rbc_industrial_theme', 'tooling_components_theme', 'globe_electric_theme'):
+    mod = Module.search([('name', '=', name)], limit=1)
+    versions.append('%s %s%s' % (name.replace('_theme', ''), mod.latest_version or '-', '' if mod.state == 'installed' else ' (' + (mod.state or 'missing') + ')'))
+lines.append('Installed: ' + ', '.join(versions))
+lines.append('Portal addresses and staff document lists: built into liber_holdings_theme (no separate module)')
+site_companies = env['website'].sudo().search([]).mapped('company_id')
+lacking = env['res.users'].sudo().search([('share', '=', False), ('active', '=', True)]).filtered(lambda u: site_companies - u.company_ids)
+lines.append('Staff without every website company (can get the shop 403): %s' % (', '.join(lacking.mapped('login')[:12]) or 'none'))
+
+
+def live_view(site, key):
+    # the view this website really uses: its own active copy if any, else the generic one (archived copies ignored)
+    return env['ir.ui.view'].sudo().search([('key', '=', key), ('website_id', 'in', [site.id, False])], order='website_id', limit=1)
+
+
+def combined(site, xmlid):
+    view = live_view(site, xmlid)
+    if not view:
+        return ''
+    try:
+        return view.with_context(website_id=site.id).get_combined_arch() or ''
+    except Exception as e:
+        return 'ERROR ' + str(e)[:80]
+
+
+HEADERS = [('x_rbc_theme_active', 'rbc_industrial_theme.rbc_layout_header'),
+           ('x_tc_theme_active', 'tooling_components_theme.tc_layout_header'),
+           ('x_globe_theme_active', 'globe_electric_theme.globe_layout_header')]
+for site in env['website'].sudo().search([]):
+    layout = combined(site, 'website.layout')
+    menu = combined(site, 'portal.user_dropdown')
+    home = combined(site, 'portal.portal_my_home')
+    # the header this website really uses: its theme's header, or Odoo's default one; its own edited copy if any
+    header_key = 'website.template_header_default'
+    for flag, key in HEADERS:
+        if flag in site._fields and site[flag]:
+            header_key = key
+    header_view = live_view(site, header_key)
+    header = (header_view.arch_db or '') if header_view else ''
+    header_name = header_key.split('.')[-1] + (' (edited copy for this site)' if header_view and header_view.website_id else '')
+    checks = [
+        ('header has user menu [%s]' % header_name, 'portal.user_dropdown' in header),
+        ('header has Sign in [%s]' % header_name, 'placeholder_user_sign_in' in header or '/web/login' in header),
+        ('menu links', 'o_liber_my_orders' in menu),
+        ('Addresses card', '/my/addresses' in home),
+        ('language script', 'data-langs' in layout),
+        ('header styles', 'liber_inline_site_styles' in layout),
+    ]
+    sign_in = env['ir.ui.view'].sudo().with_context(active_test=False).search([('key', '=', 'portal.user_sign_in'), ('website_id', 'in', [site.id, False])], order='website_id', limit=1)
+    checks.append(('Sign in switched on (Website Builder header option)', bool(sign_in) and sign_in.active))
+    checks.append(('visitor user in website company (else visitors get 403)', not site.user_id or not site.company_id or site.company_id in site.user_id.sudo().with_context(active_test=False).company_ids))
+    missing = [label for label, ok in checks if not ok]
+    lines.append('%s (%s): %s' % (site.name, site.domain or '-', 'all OK' if not missing else 'MISSING ' + ', '.join(missing)))
+lines.append('If a header misses the user menu: when it says edited copy, delete that copy (Website > Configuration > Liber: reset edited header) or re-apply the edit after re-importing; otherwise re-import that site\'s theme. Then hard refresh (Ctrl+Shift+R).')
+action = {'type': 'ir.actions.client', 'tag': 'display_notification',
+          'params': {'title': 'Portal and header check', 'message': ' | '.join(lines), 'sticky': True, 'type': 'info'}}
+]]></field>
+    </record>
+    <menuitem id="menu_diagnose_portal" name="Liber: diagnose portal and header" parent="menu_liber_tools"
+              action="action_diagnose_portal" sequence="99" groups="base.group_system"/>
+
+    <!-- Website > Configuration > Liber: reset edited header. A header edited in the Website Builder becomes a frozen
+         copy for that website and never receives later additions (user menu, Sign in). This archives such copies
+         that lack the user menu, so the website uses the current theme header again. Archived, not deleted: an
+         archived copy can be restored from Settings > Technical > Views (filter Archived). -->
+    <record id="action_reset_edited_header" model="ir.actions.server">
+        <field name="name">Liber: reset edited header</field>
+        <field name="model_id" ref="website.model_website"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+View = env['ir.ui.view'].sudo()
+KEYS = ['rbc_industrial_theme.rbc_layout_header', 'tooling_components_theme.tc_layout_header',
+        'globe_electric_theme.globe_layout_header', 'website.template_header_default']
+done = []
+for copy in View.search([('key', 'in', KEYS), ('website_id', '!=', False)]):
+    if 'portal.user_dropdown' not in (copy.arch_db or ''):
+        copy.write({'active': False})
+        done.append('%s on %s (view %s)' % (copy.key.split('.')[-1], copy.website_id.name, copy.id))
+action = {'type': 'ir.actions.client', 'tag': 'display_notification',
+          'params': {'title': 'Edited headers', 'sticky': True, 'type': 'success' if done else 'info',
+                     'message': ('Archived, the website now uses the current header: ' + ', '.join(done)) if done
+                                else 'No edited header without the user menu was found.'}}
+]]></field>
+    </record>
+    <menuitem id="menu_reset_edited_header" name="Liber: reset edited header" parent="menu_liber_tools"
+              action="action_reset_edited_header" sequence="100" groups="base.group_system"/>
+</odoo>

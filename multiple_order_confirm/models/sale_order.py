@@ -19,19 +19,23 @@
 #
 #############################################################################
 
-from odoo import fields, models, api, _
+from odoo import models
 
 
 class SaleOrderConfirm(models.Model):
     _inherit = 'sale.order'
 
+    def _multi_orders(self):
+        # List header buttons pass the selection as self; keep active_ids as a fallback.
+        return self or self.browse(self.env.context.get('active_ids', []))
+
     def action_multi_confirm(self):
 
-        for order in self.env['sale.order'].browse(self.env.context.get('active_ids')).filtered(
+        for order in self._multi_orders().filtered(
                 lambda o: o.state in ['draft', 'sent']):
             order.action_confirm()
 
     def action_multi_cancel(self):
-        for order in self.env['sale.order'].browse(self.env.context.get('active_ids')).filtered(
+        for order in self._multi_orders().filtered(
                 lambda o: o.state in ['draft']):
             order.action_cancel()

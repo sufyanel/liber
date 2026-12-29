@@ -108,33 +108,48 @@ def actual_by_month(company_filter, year, month):
     if company_filter:
         domain.append(('company_id', 'in', company_filter))
     out = {}
-    for group in env['account.move'].sudo().read_group(domain, ['amount_total_signed'], ['partner_id', 'company_id'], lazy=False):
-        if group.get('partner_id') and group.get('company_id'):
-            out[(group['partner_id'][0], group['company_id'][0])] = group['amount_total_signed'] or 0.0
+    # Odoo 20 read_group: tuples, many2one as ids
+    for partner_id, company_id, total in env['account.move'].sudo().read_group(domain, ['partner_id', 'company_id'], ['amount_total_signed:sum']):
+        if partner_id and company_id:
+            out[(partner_id, company_id)] = total or 0.0
     return out
+
+
+def budget_analytic_fields():
+    # Odoo 18+: one analytic account per plan on a budget line (account_id, x_plan<N>_id)
+    return env['ir.model.fields'].sudo().search([
+        ('model', '=', 'budget.line'), ('ttype', '=', 'many2one'),
+        ('relation', '=', 'account.analytic.account'), ('store', '=', True)]).mapped('name')
+
+
+def any_analytic(names, operator, value):
+    domain = []
+    for index, name in enumerate(names):
+        if index:
+            domain = ['|'] + domain
+        domain.append((name, operator, value))
+    return domain
 
 
 def budget_for_month(partner_id, company_id, year, month, cache):
     key = (partner_id, company_id)
     if key not in cache:
         analytic = env['account.analytic.account'].sudo().search([('partner_id', '=', partner_id), ('company_id', '=', company_id)], limit=1)
-        posts = env['account.budget.post'].sudo().search([('account_ids.account_type', '=', 'income'), ('company_id', '=', company_id)])
-        cache[key] = (analytic, posts)
-    analytic, posts = cache[key]
-    if not analytic or not posts:
+        cache[key] = analytic
+    analytic = cache[key]
+    if not analytic:
         return 0.0
     start = datetime.date(year, month, 1)
     end = month_end(year, month)
     total = 0.0
-    for line in env['crossovered.budget.lines'].sudo().search([
-            ('analytic_account_id', '=', analytic.id), ('general_budget_id', 'in', posts.ids),
-            ('date_from', '<=', end), ('date_to', '>=', start), ('planned_amount', '>', 0)]):
-        if line.crossovered_budget_id.state not in ('confirm', 'validate', 'done'):
-            continue
+    for line in env['budget.line'].sudo().search(any_analytic(budget_analytic_fields(), '=', analytic.id) + [
+            ('budget_analytic_id.state', 'in', ['confirmed', 'done']),
+            ('budget_analytic_id.budget_type', 'in', ['revenue', 'both']),
+            ('date_from', '<=', end), ('date_to', '>=', start), ('budget_amount', '>', 0)]):
         line_start = max(line.date_from, start)
         line_end = min(line.date_to, end)
         if line_start <= line_end:
-            total += line.planned_amount * ((line_end - line_start).days + 1) / ((line.date_to - line.date_from).days + 1)
+            total += line.budget_amount * ((line_end - line_start).days + 1) / ((line.date_to - line.date_from).days + 1)
     return total
 
 
@@ -167,11 +182,11 @@ if company_filter:
     domain.append(('company_id', 'in', company_filter))
 company_customers = {}
 company_names = set()
-for group in env['account.move'].sudo().read_group(domain, ['amount_total_signed'], ['company_id', 'partner_id', 'invoice_date:month'], lazy=False):
-    if not group.get('partner_id') or not group.get('company_id'):
+for company_id, partner_id in env['account.move'].sudo().read_group(domain, ['company_id', 'partner_id'], []):
+    if not partner_id or not company_id:
         continue
-    company_customers.setdefault(group['company_id'][0], set()).add(group['partner_id'][0])
-    company_names.add(group['company_id'][1])
+    company_customers.setdefault(company_id, set()).add(partner_id)
+    company_names.add(env['res.company'].sudo().browse(company_id).name)
 if monthly:
     # only invoices of that month in each year
     company_customers = {}
@@ -183,22 +198,28 @@ if monthly:
                 continue
             m_domain.append(term)
         m_domain += [('invoice_date', '>=', datetime.date(y, month_int, 1)), ('invoice_date', '<=', month_end(y, month_int))]
-        for group in env['account.move'].sudo().read_group(m_domain, ['amount_total_signed'], ['company_id', 'partner_id'], lazy=False):
-            if group.get('partner_id') and group.get('company_id'):
-                company_customers.setdefault(group['company_id'][0], set()).add(group['partner_id'][0])
-                company_names.add(group['company_id'][1])
+        for company_id, partner_id in env['account.move'].sudo().read_group(m_domain, ['company_id', 'partner_id'], []):
+            if partner_id and company_id:
+                company_customers.setdefault(company_id, set()).add(partner_id)
+                company_names.add(env['res.company'].sudo().browse(company_id).name)
 else:
-    b_domain = [('date_from', '<=', datetime.date(years[-1], 12, 31)), ('date_to', '>=', datetime.date(years[0], 1, 1)),
-                ('planned_amount', '>', 0), ('analytic_account_id.partner_id', 'not in', group_partners),
-                ('analytic_account_id.partner_id.commercial_partner_id', 'not in', group_partners),
-                ('analytic_account_id.partner_id.active', '=', True)]
-    if company_filter:
-        b_domain.append(('analytic_account_id.company_id', 'in', company_filter))
-    if env['ir.model'].sudo().search_count([('model', '=', 'crossovered.budget.lines')]):
-        for line in env['crossovered.budget.lines'].sudo().search(b_domain):
-            if line.crossovered_budget_id.state not in ('confirm', 'validate', 'done'):
-                continue
-            analytic = line.analytic_account_id
+    if env['ir.model'].sudo().search_count([('model', '=', 'budget.line')]):
+        names = budget_analytic_fields()
+        a_domain = [('partner_id', '!=', False), ('partner_id', 'not in', group_partners),
+                    ('partner_id.commercial_partner_id', 'not in', group_partners), ('partner_id.active', '=', True)]
+        if company_filter:
+            a_domain.append(('company_id', 'in', company_filter))
+        customer_analytics = env['account.analytic.account'].sudo().search(a_domain)
+        b_domain = any_analytic(names, 'in', customer_analytics.ids) + [
+            ('date_from', '<=', datetime.date(years[-1], 12, 31)), ('date_to', '>=', datetime.date(years[0], 1, 1)),
+            ('budget_amount', '>', 0), ('budget_analytic_id.state', 'in', ['confirmed', 'done']),
+            ('budget_analytic_id.budget_type', 'in', ['revenue', 'both'])]
+        for line in env['budget.line'].sudo().search(b_domain):
+            analytic = env['account.analytic.account']
+            for name in names:
+                if line[name] in customer_analytics:
+                    analytic = line[name]
+                    break
             if analytic.partner_id and analytic.company_id:
                 company_customers.setdefault(analytic.company_id.id, set()).add(analytic.partner_id.id)
                 company_names.add(analytic.company_id.name)
@@ -212,7 +233,7 @@ for y in years:
             for key, amount in actual_by_month(company_filter, y, m).items():
                 actual[(key[0], key[1], y, m)] = amount
 budget_cache = {}
-budget_ok = bool(env['ir.model'].sudo().search_count([('model', '=', 'crossovered.budget.lines')]))
+budget_ok = bool(env['ir.model'].sudo().search_count([('model', '=', 'budget.line')]))
 Partner = env['res.partner'].sudo().with_context(active_test=False)
 customers = {}
 for company_id in company_customers:

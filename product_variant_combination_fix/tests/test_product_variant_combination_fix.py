@@ -84,7 +84,8 @@ class TestProductVariantCombinationFix(TransactionCase):
         # constructing a new header, so this doesn't need to know about any
         # of that - only sale.order.line/purchase.order.line, which this
         # module actually writes to, are exercised directly.
-        order = self.env['sale.order'].search([('state', 'in', ('draft', 'sent'))], limit=1)
+        partner = self.env['res.partner'].create({'name': 'Variant Fix Test Partner'})
+        order = self.env['sale.order'].create({'partner_id': partner.id})
         sale_line = self.env['sale.order.line'].create({
             'order_id': order.id,
             'product_id': duplicate_variant.id,
@@ -92,12 +93,12 @@ class TestProductVariantCombinationFix(TransactionCase):
             'name': duplicate_variant.display_name,
         })
 
-        purchase_order = self.env['purchase.order'].search([('state', '=', 'draft')], limit=1)
+        purchase_order = self.env['purchase.order'].create({'partner_id': partner.id})
         purchase_line = self.env['purchase.order.line'].create({
             'order_id': purchase_order.id,
             'product_id': duplicate_variant.id,
             'product_qty': 1,
-            'product_uom': duplicate_variant.uom_po_id.id,
+            'uom_id': duplicate_variant.uom_id.id,
             'name': duplicate_variant.display_name,
             'date_planned': order.date_order,
             'price_unit': 0,
@@ -119,7 +120,8 @@ class TestProductVariantCombinationFix(TransactionCase):
     def test_cron_auto_discovers_polluted_templates(self):
         self._pollute_red_variant()
 
-        self.env['product.template']._cron_fix_polluted_variant_combinations()
+        # Scoped to this template so the test never touches other products of the database.
+        self.template._cron_fix_polluted_variant_combinations()
 
         self.assertEqual(
             self.red_variant.product_template_attribute_value_ids, self.red_ptav,

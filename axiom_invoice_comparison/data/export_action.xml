@@ -195,7 +195,7 @@ content = ('<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>'
 attachment = env['ir.attachment'].sudo().create({
     'name': 'Invoice Comparison %s.xls' % dashboard.x_name,
     'type': 'binary',
-    'datas': b64encode(content.encode('utf-8')),
+    'raw': content.encode('utf-8'),
     'res_model': 'x_invcmp_dashboard',
     'res_id': dashboard.id,
     'mimetype': 'application/vnd.ms-excel',

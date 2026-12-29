@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="model_x_login_alias" model="ir.model">
+        <field name="name">Alternative Login</field>
+        <field name="model">x_login_alias</field>
+        <field name="info">Another address a user can sign in with, using the same password.</field>
+    </record>
+    <record id="field_x_login_alias__x_name" model="ir.model.fields">
+        <field name="model_id" ref="model_x_login_alias"/>
+        <field name="name">x_name</field>
+        <field name="field_description">Alternative Login</field>
+        <field name="ttype">char</field>
+        <field name="required" eval="True"/>
+        <field name="index" eval="True"/>
+        <field name="help">Another address this user can sign in with, using the same password (letter case is ignored).</field>
+    </record>
+    <record id="field_x_login_alias__x_user_id" model="ir.model.fields">
+        <field name="model_id" ref="model_x_login_alias"/>
+        <field name="name">x_user_id</field>
+        <field name="field_description">User</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.users</field>
+        <field name="required" eval="True"/>
+        <field name="on_delete">cascade</field>
+        <field name="index" eval="True"/>
+    </record>
+    <record id="field_res_users__x_login_alias_ids" model="ir.model.fields">
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="name">x_login_alias_ids</field>
+        <field name="field_description">Alternative Logins</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_login_alias</field>
+        <field name="relation_field">x_user_id</field>
+    </record>
+    <!-- Users: every address the user can sign in with, e.g. "dale@liberholdings.com (dale@rbc-industrial.com,
+         dale@toolingcomponent.com)". Updated automatically whenever the login or an alternative login changes. -->
+    <record id="field_res_users__x_signin_addresses" model="ir.model.fields">
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="name">x_signin_addresses</field>
+        <field name="field_description">Sign-in addresses</field>
+        <field name="ttype">char</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+        <field name="depends">login,x_login_alias_ids,x_login_alias_ids.x_name</field>
+        <field name="compute"><![CDATA[
+for record in self:
+    aliases = [a.strip() for a in record.x_login_alias_ids.mapped('x_name') if a and a.strip()]
+    record['x_signin_addresses'] = (record.login or '') + ((' (' + ', '.join(aliases) + ')') if aliases else '')
+]]></field>
+    </record>
+
+    <!-- Alternative login: whether it works, and if not, exactly why (checked the same way as at sign-in) -->
+    <record id="field_x_login_alias__x_status" model="ir.model.fields">
+        <field name="model_id" ref="model_x_login_alias"/>
+        <field name="name">x_status</field>
+        <field name="field_description">Status</field>
+        <field name="ttype">char</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+        <field name="depends">x_name,x_user_id</field>
+        <field name="compute"><![CDATA[
+Users = self.env['res.users'].sudo().with_context(active_test=False)
+for record in self:
+    name = (record.x_name or '').strip()
+    user = record.x_user_id
+    if not name:
+        record['x_status'] = 'Empty address'
+        continue
+    pattern = name.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+    owner = Users.search([('login', '=ilike', pattern)], limit=1)
+    if owner and owner != user:
+        record['x_status'] = 'NOT USED: it is the login of %s%s - change or remove one of them' % (owner.name, ' (archived user)' if not owner.active else '')
+    elif owner and owner == user:
+        record['x_status'] = 'Same as the main login (not needed)'
+    elif user and not user.active:
+        record['x_status'] = 'NOT USED: this user is archived'
+    else:
+        record['x_status'] = 'Works: signs in as %s' % (user.login or '')
+]]></field>
+    </record>
+    <!-- Short status code for the list colours (the browser cannot evaluate string methods in decorations) -->
+    <record id="field_x_login_alias__x_status_kind" model="ir.model.fields">
+        <field name="model_id" ref="model_x_login_alias"/>
+        <field name="name">x_status_kind</field>
+        <field name="field_description">Status code</field>
+        <field name="ttype">char</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+        <field name="depends">x_name,x_user_id</field>
+        <field name="compute"><![CDATA[
+for record in self:
+    status = record.x_status or ''
+    record['x_status_kind'] = 'ok' if status.startswith('Works') else ('bad' if status.startswith('NOT USED') else ('same' if status.startswith('Same') else 'empty'))
+]]></field>
+    </record>
+    <!-- Name with email: which address is shown in brackets after the user's name, the name without brackets, and
+         the name last applied (to recognise a manual rename) -->
+    <record id="field_res_users__x_name_email" model="ir.model.fields">
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="name">x_name_email</field>
+        <field name="field_description">Email shown in name</field>
+        <field name="ttype">char</field>
+        <field name="help">Address shown in brackets after the user's name everywhere (chatter, documents, metadata). Empty = the main login; "-" = no email in the name.</field>
+    </record>
+    <record id="field_res_users__x_base_name" model="ir.model.fields">
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="name">x_base_name</field>
+        <field name="field_description">Name without email</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_res_users__x_applied_name" model="ir.model.fields">
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="name">x_applied_name</field>
+        <field name="field_description">Name with email (applied)</field>
+        <field name="ttype">char</field>
+    </record>
+    <!-- Log of failed sign-ins with an address that is not a valid real login: what was typed and what happened -->
+    <record id="model_x_login_alias_log" model="ir.model">
+        <field name="name">Alternative login attempt</field>
+        <field name="model">x_login_alias_log</field>
+        <field name="order">id desc</field>
+    </record>
+    <record id="field_x_login_alias_log__x_name" model="ir.model.fields">
+        <field name="model_id" ref="model_x_login_alias_log"/><field name="name">x_name</field><field name="field_description">Address typed</field><field name="ttype">char</field>
+    </record>
+    <record id="field_x_login_alias_log__x_result" model="ir.model.fields">
+        <field name="model_id" ref="model_x_login_alias_log"/><field name="name">x_result</field><field name="field_description">What happened</field><field name="ttype">char</field>
+    </record>
+    <record id="field_x_login_alias_log__x_website" model="ir.model.fields">
+        <field name="model_id" ref="model_x_login_alias_log"/><field name="name">x_website</field><field name="field_description">Website</field><field name="ttype">char</field>
+    </record>
+    <record id="field_x_login_alias_log__x_user_id" model="ir.model.fields">
+        <field name="model_id" ref="model_x_login_alias_log"/><field name="name">x_user_id</field><field name="field_description">User</field><field name="ttype">many2one</field><field name="relation">res.users</field><field name="on_delete">set null</field>
+    </record>
+</odoo>

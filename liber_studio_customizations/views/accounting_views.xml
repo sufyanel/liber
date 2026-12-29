@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Invoice / credit note form (Studio, 17.0). In 17 the Restocking Fee button was placed after the AI
+         "reload" button of invoice digitisation, which no longer exists in Odoo 20: that made the whole invoice
+         form fail to open. The button now sits in the header. -->
+    <record id="account_move_form" model="ir.ui.view">
+        <field name="name">Liber: account.move form (restocking fee)</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="priority">160</field>
+        <field name="arch" type="xml">
+            <data>
+                <xpath expr="//header" position="inside">
+                    <button string="Restocking Fee" name="action_liber_restocking_fee" type="object"
+                            invisible="move_type not in ('out_refund', 'in_refund') or state != 'draft'"
+                            groups="account.group_account_invoice"/>
+                </xpath>
+                <xpath expr="//field[@name='partner_shipping_id']" position="after">
+                    <field name="x_studio_restocking_fee_" invisible="move_type not in ('in_refund', 'out_refund')"/>
+                </xpath>
+                <xpath expr="//page[@name='invoice_tab']/field[@name='invoice_line_ids']/list/field[@name='account_id']" position="after">
+                    <field name="x_studio_include_in_restocking_fee_" optional="show"
+                           column_invisible="parent.move_type not in ('in_refund', 'out_refund')"/>
+                </xpath>
+                <xpath expr="//page[@name='invoice_tab']/field[@name='invoice_line_ids']/list/field[@name='is_landed_costs_line']" position="replace"/>
+            </data>
+        </field>
+    </record>
+
+    <!-- Customer invoices list: creation date (Studio). Odoo's upgrade switched it off because the Status column it
+         was placed after is now "Payment Status" (status_in_payment) in Odoo 20; re-anchored and switched on. -->
+    <record id="account_out_invoice_list" model="ir.ui.view">
+        <field name="name">Liber: customer invoices list</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_out_invoice_tree"/>
+        <field name="priority">160</field>
+        <field name="active" eval="True"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='status_in_payment']" position="after">
+                <field name="create_date" optional="show"/>
+                <field name="x_studio_datetime_field_6n3_1j9ce2dr9" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Vendor bills list: purchase order column (Studio) -->
+    <record id="account_in_invoice_list" model="ir.ui.view">
+        <field name="name">Liber: vendor bills list (purchase order)</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_in_invoice_bill_tree"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_partner_display_name']" position="after">
+                <field name="purchase_id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Journal entries list: "Reset to Draft" on the selection (Studio) -->
+    <record id="account_move_list" model="ir.ui.view">
+        <field name="name">Liber: journal entries list (reset to draft)</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_tree"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_currency_id']" position="before">
+                <header>
+                    <button string="Reset to Draft" name="button_draft" type="object"/>
+                </header>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Journal items list: Studio date column -->
+    <record id="account_move_line_list" model="ir.ui.view">
+        <field name="name">Liber: journal items list</field>
+        <field name="model">account.move.line</field>
+        <field name="inherit_id" ref="account.view_move_line_tree"/>
+        <field name="priority">160</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='matching_number']" position="after">
+                <field name="x_studio_date_field_23r_1j3j8p59e" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Analytic accounts: database id on the form and in the list (Studio) -->
+    <record id="analytic_account_form" model="ir.ui.view">
+        <field name="name">Liber: analytic account form (id)</field>
+        <field name="model">account.analytic.account</field>
+        <field name="inherit_id" ref="analytic.view_account_analytic_account_form"/>
+        <field name="priority">500</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='code']" position="after">
+                <field name="id"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="analytic_account_list" model="ir.ui.view">
+        <field name="name">Liber: analytic account list (id)</field>
+        <field name="model">account.analytic.account</field>
+        <field name="inherit_id" ref="analytic.view_account_analytic_account_list"/>
+        <field name="priority">180</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='currency_id']" position="after">
+                <field name="id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

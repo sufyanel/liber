@@ -232,11 +232,12 @@ def ap_allocate(rule, owed, info, currency):
 def ap_gl_owed(account_ids, as_of):
     if not account_ids:
         return 0.0
+    # Odoo 20: read_group(domain, groupby, aggregates) returns tuples
     groups = env['account.move.line'].sudo().read_group(
-        [('account_id', 'in', account_ids), ('parent_state', '=', 'posted'), ('date', '<=', as_of)], ['balance:sum'], [])
-    if not groups or not groups[0].get('balance'):
+        [('account_id', 'in', account_ids), ('parent_state', '=', 'posted'), ('date', '<=', as_of)], [], ['balance:sum'])
+    if not groups or not groups[0][0]:
         return 0.0
-    return -groups[0]['balance']
+    return -groups[0][0]
 
 
 # ---------------------------------------------------------------- main
@@ -249,10 +250,10 @@ for preview in records:
     if rule.x_company_id == rule.x_source_company_id:
         raise UserError("Rule '%s': the purchasing company must differ from the report company." % rule.x_name)
     for account in rule.x_payable_account_ids:
-        if account.company_id != rule.x_source_company_id:
+        if rule.x_source_company_id not in account.company_ids:  # Odoo 18+: accounts can be shared
             raise UserError("Account %s does not belong to %s." % (account.display_name, rule.x_source_company_id.name))
     for account in rule.x_own_account_ids:
-        if account.company_id != rule.x_company_id:
+        if rule.x_company_id not in account.company_ids:
             raise UserError("Account %s does not belong to %s." % (account.display_name, rule.x_company_id.name))
     if rule.x_source_company_id.currency_id != rule.x_company_id.currency_id:
         raise UserError("The purchasing and report companies must use the same currency.")

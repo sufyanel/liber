@@ -1,6 +1,6 @@
 {
     "name": "Invoice Comparison - Dashboard",
-    "version": "17.0.5.5.0",
+    "version": "20.0.1.1.0",
     "category": "Accounting",
     "summary": "Customer invoicing across years: dashboard, custom range and spreadsheet "
                "(frontend-importable, built like the Threshold Dashboard)",
@@ -12,7 +12,7 @@
         "data/models.xml",
         "data/legacy_models.xml",
         "data/defaults.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "security/rules.xml",
         "data/server_actions.xml",
         "data/export_action.xml",
@@ -21,7 +21,6 @@
         "views/legacy_views.xml",
         "data/cron.xml",
         "data/setup.xml",
-        "data/refresh_on_upgrade.xml",
     ],
     "assets": {
         "web.assets_backend": [

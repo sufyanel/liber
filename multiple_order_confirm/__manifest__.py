@@ -23,7 +23,7 @@
     'name': 'Multiple Sale/Purchase Order Confirm And Cancel',
     'summary': 'Confirm/Cancel Multiple Sale/Purchase Orders from Tree View',
     'description': """Confirm/Cancel Multiple Sale/Purchase Orders from Tree View""",
-    'version': '17.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Sales/Sales',
     'author': 'Cybrosys Techno Solutions || Axiom Team',
     'company': 'Cybrosys Techno Solutions',

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Products > Action menu entries made in 17.0 from the front end. Loaded once: they stay editable in Odoo. -->
+    <record id="action_route_application" model="ir.actions.server">
+        <field name="name">Route Application</field>
+        <field name="model_id" ref="product.model_product_product"/>
+        <field name="binding_model_id" ref="product.model_product_product"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="state">object_write</field>
+        <field name="update_path">route_ids</field>
+        <field name="update_m2m_operation">add</field>
+        <field name="evaluation_type">value</field>
+        <field name="value">176</field>
+        <field name="resource_ref">stock.route,176</field>
+    </record>
+
+    <record id="action_delete_product_attributes" model="ir.actions.server">
+        <field name="name">Delete Product Attributes</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="state">code</field>
+        <field name="code">records.attribute_line_ids.unlink()</field>
+    </record>
+</odoo>

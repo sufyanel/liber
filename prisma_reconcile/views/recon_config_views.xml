@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_recon_category_list" model="ir.ui.view">
+        <field name="name">recon.category.list</field>
+        <field name="model">recon.category</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="description"/>
+                <field name="comparison_count"/>
+                <field name="color" widget="color_picker"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_recon_category" model="ir.actions.act_window">
+        <field name="name">Categories</field>
+        <field name="res_model">recon.category</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_recon_reason_list" model="ir.ui.view">
+        <field name="name">recon.reason.list</field>
+        <field name="model">recon.reason</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="resolution"/>
+                <field name="category_id"/>
+                <field name="description"/>
+                <field name="color" widget="color_picker"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_recon_reason" model="ir.actions.act_window">
+        <field name="name">Reasons</field>
+        <field name="res_model">recon.reason</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Add the reasons your team gives for differences</p>
+            <p>A reason sets how a line is resolved: explained, to correct or accepted.</p></field>
+    </record>
+
+    <record id="view_recon_explainer_form" model="ir.ui.view">
+        <field name="name">recon.explainer.form</field>
+        <field name="model">recon.explainer</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title"><label for="name"/><h2><field name="name" placeholder="What this explainer looks for"/></h2></div>
+                    <group>
+                        <group>
+                            <field name="reason_id"/>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model_name" invisible="1"/>
+                            <field name="auto_explain"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="date_path" widget="field_selector" options="{'model': 'model_name'}" invisible="not model_name"/>
+                            <field name="period_filter"/>
+                            <field name="company_path" widget="field_selector" options="{'model': 'model_name'}" invisible="not model_name"/>
+                            <field name="amount_path" widget="field_selector" options="{'model': 'model_name'}" invisible="not model_name"/>
+                            <field name="factor"/>
+                        </group>
+                    </group>
+                    <label for="domain"/>
+                    <field name="domain" widget="domain" options="{'model': 'model_name', 'in_dialog': True}" invisible="not model_name"/>
+                    <group>
+                        <field name="key_paths" placeholder="account_id, partner_id"/>
+                        <field name="help_text" placeholder="What to do when these records are found"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

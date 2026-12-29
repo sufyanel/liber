@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_rebuild_account_hierarchy" model="ir.actions.server">
+        <field name="name">Rebuild Account Hierarchy</field>
+        <field name="model_id" ref="account.model_account_account"/>
+        <field name="group_ids" eval="[(4, ref('account.group_account_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+summary = model._liber_build_hierarchy()
+lines = ['%(company)s: %(linked)s linked, %(kept)s kept, %(roots)s top level' % s for s in summary]
+unplaced = sum(len(s['unplaced']) for s in summary)
+if unplaced:
+    lines.append('%s posting accounts have no header code (left at top level).' % unplaced)
+action = {'type': 'ir.actions.client', 'tag': 'display_notification',
+          'params': {'title': 'Account hierarchy', 'message': '\n'.join(lines), 'sticky': True, 'type': 'info',
+                     'next': {'type': 'ir.actions.act_window_close'}}}
+]]></field>
+    </record>
+    <menuitem id="menu_rebuild_account_hierarchy" name="Rebuild Account Hierarchy"
+              parent="account.account_account_menu" action="action_rebuild_account_hierarchy"
+              groups="account.group_account_manager" sequence="99"/>
+</odoo>

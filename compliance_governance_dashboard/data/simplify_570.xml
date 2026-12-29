@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- 5.7: lighter default set-up. Runs once per database; afterwards every choice is the client's. -->
+        <record id="action_upgrade_simplify_570" model="ir.actions.server">
+            <field name="name">Compliance: lighter default set-up (runs once)</field>
+            <field name="model_id" ref="model_x_compliance_audit_card"/>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[MOD = 'compliance_governance_dashboard'
+ICP = env['ir.config_parameter'].sudo()
+if not ICP.get_str(MOD + '.simplified_570'):
+    # overlapping or low-value checks go back to the library (still available, one click to switch on again)
+    quiet = ['control_sal_no_vat', 'control_sal_zero_price', 'control_md_no_cost', 'control_md_price_below_cost',
+             'control_md_no_barcode', 'control_md_no_contact']
+    off = 0
+    for xid in quiet:
+        card = env.ref(MOD + '.' + xid, raise_if_not_found=False)
+        if card and card.x_active and not card.x_owner_id:
+            card.write({'x_active': False})
+            off += 1
+    slow = env.ref(MOD + '.control_lib_slow_moving', raise_if_not_found=False)
+    if slow and not slow.x_active:
+        slow.write({'x_active': True, 'x_name': 'Slow-moving & dead stock', 'x_severity': 'warning', 'x_sequence': 65,
+                    'x_metric_label': 'Stock that has not been sold, consumed or shipped out for longer than the set number of days',
+                    'x_description': 'Stock that does not move ties up cash and storage, and may be worth less than its book value '
+                                     '(obsolete, expired, out of fashion). Stock idle for over a year is usually called dead stock.',
+                    'x_remediation': 'Decide per product: sell off or discount, return to the vendor, use it in production, or write '
+                                     'it down. Stop re-ordering it.'})
+    cfg = env.ref(MOD + '.compliance_settings', raise_if_not_found=False)
+    if cfg and cfg.sudo().x_menu_mode in (False, 'all'):
+        cfg.sudo().write({'x_menu_mode': 'areas'})
+    ICP.set_str(MOD + '.simplified_570', '1')
+    log('Compliance dashboard: lighter set-up applied (%d overlapping control(s) moved to the library)' % off)
+]]></field>
+        </record>
+        <function model="ir.actions.server" name="run" eval="[ref('action_upgrade_simplify_570')]"/>
+    </data>
+</odoo>

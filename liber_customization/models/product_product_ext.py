@@ -1,15 +1,9 @@
-from odoo import api, fields, models, _
+from odoo import models
 
 
 class ProductProductExt(models.Model):
     _inherit = 'product.product'
 
-    def get_product_multiline_description_sale(self):
-        """ when select product only product's description will be selected in Sale order lines not with product name etc.
-        """
-        if self.description_sale:
-            name = self.description_sale
-        else:
-            name = ''
-
-        return name
+    def get_product_multiline_description_sale(self, with_display_name=True):
+        """Sales order lines show only the product's sales description, not the product name."""
+        return self.description_sale or ''

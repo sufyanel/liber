@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Settings > Technical > Fields: creation date column (Studio) -->
+    <record id="ir_model_fields_list" model="ir.ui.view">
+        <field name="name">Liber: fields list (created on)</field>
+        <field name="model">ir.model.fields</field>
+        <field name="inherit_id" ref="base.view_model_fields_tree"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='readonly']" position="after">
+                <field name="create_date" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

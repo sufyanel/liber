@@ -1,0 +1,1482 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-14 18:49+0000\n"
+"PO-Revision-Date: 2026-12-14 18:49+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es_MX\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"\"Keep mission-critical molds and dies running — with components that meet "
+"print, every time.\""
+msgstr ""
+"\"Mantener en operación los moldes y troqueles de misión crítica, con "
+"componentes que cumplen con el plano, siempre.\""
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"15,000+ SKUs In Stock · Same-Day Shipping On Standard Sizes · Family-Owned "
+"Since 1987 · Veteran-Owned Since 2023"
+msgstr ""
+"Más de 15,000 SKU en existencia · Envío el mismo día en medidas estándar · "
+"Empresa familiar desde 1987 y de veteranos desde 2023"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "15K"
+msgstr "15K"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "24h"
+msgstr "24 h"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "8349 West High St., Union City, PA 16438"
+msgstr "8349 West High St., Union City, PA 16438"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid ""
+"8349 West High St., Union City, PA 16438<br/>\n"
+"                                    Phone:"
+msgstr "8349 West High St., Union City, PA 16438<br/> Teléfono:"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"<b>1987</b><span>Founded on a standard of zero-failure precision.</span>"
+msgstr ""
+"<b>1987</b><span>Fundada con un estándar de precisión de cero fallas.</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"<b>Every Day</b><span>Same-day quotes, orders labeled and packed per BOM, "
+"ready for the bench.</span>"
+msgstr ""
+"<b>Todos los días</b><span>Cotizaciones el mismo día y pedidos etiquetados y"
+" empacados según su lista de materiales, listos para el banco de "
+"trabajo.</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"<b>Quality</b><span>Documented inspection, dimensional reports and "
+"traceability on every order.</span>"
+msgstr ""
+"<b>Calidad</b><span>Inspección documentada, reportes dimensionales y "
+"trazabilidad en cada pedido.</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"<b>Today — Tooling Components LLC</b><span>15,000+ SKUs serving mold makers "
+"and stamping plants across North America.</span>"
+msgstr ""
+"<b>Hoy — Tooling Components LLC</b><span>Más de 15,000 SKU al servicio de "
+"moldeadores y plantas de estampado en toda Norteamérica.</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid ""
+"<i class=\"oi\" data-icon=\"download\"/> <span class=\"d-lg-none d-xl-"
+"inline\">Line Card</span>"
+msgstr ""
+"<i class=\"oi\" data-icon=\"download\"/> <span class=\"d-lg-none d-xl-"
+"inline\">Catálogo de líneas</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "<i class=\"oi\" data-icon=\"download\"/> Download Line Card (PDF)"
+msgstr "<i class=\"oi\" data-icon=\"download\"/> Descargar catálogo de líneas (PDF)"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_print_fallback
+msgid "<i class=\"oi\" data-icon=\"print\"/> Print / Save as PDF"
+msgstr "<i class=\"oi\" data-icon=\"print\"/> Imprimir / Guardar como PDF"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_catalog_action
+msgid "<i class=\"oi\" data-icon=\"shopping_cart\"/> Add"
+msgstr "<i class=\"oi\" data-icon=\"shopping_cart\"/> Agregar"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Company</span>"
+msgstr "<span class=\"s_website_form_label_content\">Empresa</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid ""
+"<span class=\"s_website_form_label_content\">Email</span><span "
+"class=\"s_website_form_mark\"> *</span>"
+msgstr ""
+"<span class=\"s_website_form_label_content\">Correo electrónico</span><span "
+"class=\"s_website_form_mark\"> *</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Message</span>"
+msgstr "<span class=\"s_website_form_label_content\">Mensaje</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid ""
+"<span class=\"s_website_form_label_content\">Name</span><span "
+"class=\"s_website_form_mark\"> *</span>"
+msgstr ""
+"<span class=\"s_website_form_label_content\">Nombre</span><span "
+"class=\"s_website_form_mark\"> *</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Part Number or Need</span>"
+msgstr ""
+"<span class=\"s_website_form_label_content\">Número de parte o "
+"requerimiento</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Phone</span>"
+msgstr "<span class=\"s_website_form_label_content\">Teléfono</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Urgency</span>"
+msgstr "<span class=\"s_website_form_label_content\">Urgencia</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_breadcrumb
+msgid "<span class=\"sep\">›</span>"
+msgstr "<span class=\"sep\">›</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"<span class=\"tc-big-badge\">Est. 1987</span><span class=\"tc-big-"
+"badge\">Veteran-Owned</span>"
+msgstr ""
+"<span class=\"tc-big-badge\">Desde 1987</span><span class=\"tc-big-"
+"badge\">Empresa de veteranos</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid ""
+"<span class=\"tc-cert-badge tc-cert-badge-dark\">Established 1987</span>\n"
+"                                    <span class=\"tc-cert-badge tc-cert-badge-dark\">Family-Owned Since 1987 · Veteran-Owned Since 2023</span>"
+msgstr ""
+"<span class=\"tc-cert-badge tc-cert-badge-dark\">Fundada en 1987</span> "
+"<span class=\"tc-cert-badge tc-cert-badge-dark\">Empresa familiar desde 1987"
+" y de veteranos desde 2023</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid ""
+"<span class=\"tc-cert-badge\">EST. 1987</span>\n"
+"                                    <span class=\"tc-cert-badge\">VETERAN-OWNED</span>"
+msgstr ""
+"<span class=\"tc-cert-badge\">DESDE 1987</span> <span class=\"tc-cert-"
+"badge\">EMPRESA DE VETERANOS</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "<span class=\"tc-chips-label\">Active filters:</span>"
+msgstr "<span class=\"tc-chips-label\">Filtros activos:</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "<span class=\"tc-kicker\">Certifications</span>"
+msgstr "<span class=\"tc-kicker\">Certificaciones</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "<span class=\"tc-kicker\">Industries</span>"
+msgstr "<span class=\"tc-kicker\">Industrias</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "<span class=\"tc-kicker\">Our Story</span>"
+msgstr "<span class=\"tc-kicker\">Nuestra historia</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "<span class=\"tc-kicker\">Product lines</span>"
+msgstr "<span class=\"tc-kicker\">Líneas de producto</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "<span class=\"tc-kicker\">Solutions</span>"
+msgstr "<span class=\"tc-kicker\">Soluciones</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "<span class=\"tc-kicker\">Technical Resources</span>"
+msgstr "<span class=\"tc-kicker\">Recursos técnicos</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "<span class=\"tc-kicker\">The Difference</span>"
+msgstr "<span class=\"tc-kicker\">La diferencia</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "<span class=\"tc-kicker\">Values</span>"
+msgstr "<span class=\"tc-kicker\">Valores</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "<span class=\"tc-kicker\">Why Tooling Components</span>"
+msgstr "<span class=\"tc-kicker\">Por qué Tooling Components</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid ""
+"<span class=\"tc-pulse\"/>\n"
+"                        MOLD DOWN? SAME-DAY QUOTES &amp; SHIPPING ON 15,000+ IN-STOCK SKUs —"
+msgstr ""
+"<span class=\"tc-pulse\"/> ¿MOLDE PARADO? COTIZACIÓN Y ENVÍO EL MISMO DÍA EN"
+" MÁS DE 15,000 SKU EN EXISTENCIA —"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_filter_aside
+msgid ""
+"<span class=\"tc-stock in\"><i/>IN STOCK</span>\n"
+"                            <span class=\"tc-stock low\"><i/>LOW</span>\n"
+"                            <span class=\"tc-stock lead\"><i/>LEAD TIME</span>"
+msgstr ""
+"<span class=\"tc-stock in\"><i/>EN EXISTENCIA</span> <span class=\"tc-stock "
+"low\"><i/>POCAS PIEZAS</span> <span class=\"tc-stock lead\"><i/>SOBRE "
+"PEDIDO</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_product
+msgid ""
+"<span><span class=\"tc-pulse\"/><b>MOLD DOWN?</b> Need this part shipped "
+"today from Union City, PA?</span>"
+msgstr ""
+"<span><span class=\"tc-pulse\"/><b>¿MOLDE PARADO?</b> ¿Necesita esta pieza "
+"enviada hoy desde Union City, PA?</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_filter_aside
+msgid "<span>Filter Products</span>"
+msgstr "<span>Filtrar productos</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_product
+msgid ""
+"<span>Quality:</span><span class=\"tc-cert-badge\">Inspected to "
+"Print</span><span class=\"tc-cert-badge\">Veteran-Owned</span>"
+msgstr ""
+"<span>Calidad:</span><span class=\"tc-cert-badge\">Inspeccionado según "
+"plano</span><span class=\"tc-cert-badge\">Empresa de veteranos</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_print_fallback
+msgid "<span>Technical Resources · www.toolingcomponent.com</span>"
+msgstr "<span>Recursos técnicos · www.toolingcomponent.com</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "A Legacy of Precision Since 1987"
+msgstr "Un legado de precisión desde 1987"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "A veteran-owned commitment to the people who build and run the tools."
+msgstr ""
+"El compromiso de una empresa de veteranos con quienes fabrican y operan el "
+"herramental."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "About Tooling Components"
+msgstr "Acerca de Tooling Components"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Action"
+msgstr "Acción"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_catalog_action
+msgid "Add to Cart"
+msgstr "Agregar al carrito"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_filter_aside
+msgid "All Products"
+msgstr "Todos los productos"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "All technical articles →"
+msgstr "Todos los artículos técnicos →"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"Application notes from our engineering team — written for mold makers and "
+"die designers who need answers fast."
+msgstr ""
+"Notas de aplicación de nuestro equipo de ingeniería, escritas para "
+"moldeadores y diseñadores de troqueles que necesitan respuestas rápidas."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "Application, quantities, required specs, cross-reference info…"
+msgstr ""
+"Aplicación, cantidades, especificaciones requeridas, datos de equivalencia…"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Attach prints, BOMs and PDFs up to 25 MB. Same-day reply on quotes."
+msgstr ""
+"Adjunte planos, listas de materiales y PDF de hasta 25 MB. Respuesta de "
+"cotización el mismo día."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Automotive"
+msgstr "Automotriz"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "BOM"
+msgstr "BOM"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+msgid "Blog Post Title"
+msgstr "Título del artículo"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Brands &amp; Interchange Standards"
+msgstr "Marcas y estándares de intercambio"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Browse Products"
+msgstr "Ver productos"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Browse by Solution"
+msgstr "Explore por solución"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Built Around Your BOM"
+msgstr "Hecho según su lista de materiales"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Business Hours"
+msgstr "Horario de atención"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "CAD"
+msgstr "CAD"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "CAD &amp; Material Certs"
+msgstr "CAD y certificados de material"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"CAD files, material certificates and dimensional reports available with your"
+" order."
+msgstr ""
+"Archivos CAD, certificados de material y reportes dimensionales disponibles "
+"con su pedido."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid "CALL 814-438-7657"
+msgstr "LLAME AL 814-438-7657"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_product
+msgid "Call 814-438-7657"
+msgstr "Llame al 814-438-7657"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Call Elizabeth Directly (814-438-7657)"
+msgstr "Llame directamente a Elizabeth (814-438-7657)"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_index
+msgid "Card view"
+msgstr "Vista de tarjetas"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid "Cart"
+msgstr "Carrito"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Catalog Die Sets &amp; Press Die"
+msgstr "Juegos de troquel de catálogo y troqueles de prensa"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_filter_aside
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Category"
+msgstr "Categoría"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"Centerless-ground diameters held to ±0.0002″. Inch, DIN and JIS standards, "
+"with certified dimensional reports on request."
+msgstr ""
+"Diámetros rectificados sin centros con tolerancia de ±0.0002″. Normas en "
+"pulgadas, DIN y JIS, con reportes dimensionales certificados a solicitud."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Certifications &amp; Capability"
+msgstr "Certificaciones y capacidades"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_catalog_action
+msgid "Choose options"
+msgstr "Elegir opciones"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Clean-room grade pins and precision alignment."
+msgstr "Pernos grado cuarto limpio y alineación de precisión."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_filter_aside
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Clear all"
+msgstr "Limpiar todo"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Company Timeline"
+msgstr "Trayectoria de la empresa"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "Company name"
+msgstr "Nombre de la empresa"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Contact"
+msgstr "Contacto"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Contact Tooling Components"
+msgstr "Contacto con Tooling Components"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Core Pins &amp; Ejector Sleeves"
+msgstr "Pernos de núcleo y camisas botadoras"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Cross-standard equivalents so you are never locked into one supplier or a "
+"sole-source lead time."
+msgstr ""
+"Equivalencias entre normas para que nunca dependa de un solo proveedor ni "
+"del tiempo de entrega de un proveedor único."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Custom Machining &amp; Reverse Engineering"
+msgstr "Maquinado a medida e ingeniería inversa"
+
+#. module: tooling_components_theme
+#: model:ir.ui.view,website_meta_description:tooling_components_theme.tc_solutions_page_w3
+msgid ""
+"Custom grinding, wire/sinker EDM, CNC turning and reverse engineering for "
+"obsolete or non-standard mold and press die components."
+msgstr ""
+"Componentes para moldeo por inyección, estampado de metal, fundición a "
+"presión, automotriz y talleres de moldes y troqueles."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid ""
+"Dense, scannable, part-number first. Live stock status on every line — in-"
+"stock items ship same day from Union City, PA."
+msgstr ""
+"Catálogo de productos organizado por número de parte, con existencia en "
+"tiempo real en cada renglón: los artículos en existencia se envían el mismo "
+"día desde Union City, PA."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Description"
+msgstr "Descripción"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Detailed, itemized quote on every RFQ"
+msgstr "Cotización detallada, partida por partida, en cada solicitud"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Die Casting"
+msgstr "Fundición a presión"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Die Springs"
+msgstr "Resortes para troquel"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Die springs, punches and guide sets for progressive dies."
+msgstr ""
+"Resortes para troquel, punzones y juegos de guías para troqueles "
+"progresivos."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Dimensional inspection reports available on request."
+msgstr "Reportes de inspección dimensional disponibles a solicitud."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Documented Inspection"
+msgstr "Inspección documentada"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Don't See Your Part Number"
+msgstr "¿No encuentra su número de parte?"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid "Download Line Card (PDF)"
+msgstr "Descargar catálogo de líneas (PDF)"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "EN"
+msgstr "IN"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Ejector Pins (H13, Nitrided, M2)"
+msgstr "Pernos botadores (H13, nitrurados, M2)"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Ejector, alignment and cooling components for high-cycle molds."
+msgstr ""
+"Componentes de expulsión, alineación y enfriamiento para moldes de alto "
+"ciclaje."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Email — Sales &amp; Quotes"
+msgstr "Correo — Ventas y cotizaciones"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "Emergency — line down"
+msgstr "Emergencia — línea parada"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Engineers"
+msgstr "Ingenieros"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Engineers on the Phone"
+msgstr "Ingenieros al teléfono"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "Expedited — 24 hours"
+msgstr "Urgente — 24 horas"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Family-Owned Since 1987"
+msgstr "Empresa familiar desde 1987"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"Family-owned since 1987 and veteran-owned since 2023. Precision, "
+"accountability and mission-focus on every order — delivered per your BOM, "
+"labeled and ready."
+msgstr ""
+"Empresa familiar desde 1987 y propiedad de un veterano desde 2023. "
+"Precisión, responsabilidad y enfoque en la misión en cada pedido: entregado "
+"según su lista de materiales, etiquetado y listo."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"Family-owned since 1987, veteran-owned since 2023. Dimensional inspection "
+"reports, material certificates and CAD files available on request."
+msgstr ""
+"Empresa familiar desde 1987 y de veteranos desde 2023. Reportes de "
+"inspección dimensional, certificados de material y archivos CAD a solicitud."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Family-owned since 1987, veteran-owned since 2023. Precision components for "
+"molds and dies, built on the belief that a tooling supplier should be "
+"measured by the molds it keeps running."
+msgstr ""
+"Empresa familiar desde 1987 y de veteranos desde 2023. Componentes de "
+"precisión para moldes y troqueles, con la convicción de que un proveedor de "
+"herramental se mide por los moldes que mantiene en operación."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Fax"
+msgstr "Fax"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "For immediate line-down emergencies, call"
+msgstr "Para emergencias inmediatas por línea parada, llame al"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"Forged &amp; Molded.<br/><span class=\"tc-gold\">Built for Zero-Failure "
+"Reliability.</span>"
+msgstr ""
+"Forjado y moldeado.<br/><span class=\"tc-gold\">Hecho para una confiabilidad"
+" sin fallas.</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Forged in 1987. <span class=\"tc-gold\">Machined to Zero-Failure "
+"Standards.</span>"
+msgstr ""
+"Forjada en 1987. <span class=\"tc-gold\">Maquinada con estándares de cero "
+"fallas.</span>"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Founded (Veteran-Owned '23)"
+msgstr "Fundada (propiedad de veterano desde 2023)"
+
+#. module: tooling_components_theme
+#: model:ir.ui.view,website_meta_description:tooling_components_theme.tc_about_page_w3
+msgid ""
+"Founded in 1987 in northwestern Pennsylvania and veteran-owned since 2023. "
+"Standard and custom mold & die components machined to print tolerance."
+msgstr ""
+"Empresa familiar desde 1987 y de veteranos desde 2023: componentes de "
+"precisión para moldes y troqueles que cumplen con el plano, siempre."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Four reasons engineers keep our part numbers in their BOMs."
+msgstr ""
+"Cuatro razones por las que los ingenieros mantienen nuestros números de "
+"parte en sus listas de materiales."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"From <strong>8349 West High St., Union City, PA</strong>, we hold "
+"<strong>15,000+ SKUs</strong> in stock and quote the same business day — "
+"inch, DIN and JIS, standard or machined to your print."
+msgstr ""
+"Desde <strong>8349 West High St., Union City, PA</strong>, mantenemos "
+"<strong>más de 15,000 SKU</strong> en existencia y cotizamos el mismo día "
+"hábil: en pulgadas, DIN y JIS, estándar o maquinado según su plano."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Ground, inspected and certified to print — no exceptions."
+msgstr ""
+"Rectificado, inspeccionado y certificado según plano, sin excepciones."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_breadcrumb
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid "Home"
+msgstr "Inicio"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Hot-work steel components that hold tolerance under heat."
+msgstr ""
+"Componentes de acero para trabajo en caliente que sostienen la tolerancia "
+"bajo calor."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "If we cannot hold the tolerance, we tell you before we quote."
+msgstr "Si no podemos sostener la tolerancia, se lo decimos antes de cotizar."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "In-Stock Availability"
+msgstr "Disponibilidad en existencia"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Inch · DIN · JIS"
+msgstr "Pulgadas · DIN · JIS"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_product
+msgid ""
+"Inch, DIN and JIS equivalents cross-referenced by our engineers. CAD files, "
+"material certificates and dimensional reports available on request."
+msgstr ""
+"Equivalencias en pulgadas, DIN y JIS verificadas por nuestros ingenieros. "
+"Archivos CAD, certificados de material y reportes dimensionales a solicitud."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Industries We Serve"
+msgstr "Industrias que atendemos"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Injection Molding"
+msgstr "Moldeo por inyección"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Integrity"
+msgstr "Integridad"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Labeled &amp; Packed Orders"
+msgstr "Pedidos etiquetados y empacados"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_index
+msgid "Layout"
+msgstr "Diseño"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Leader Pins &amp; Shoulder Bushings"
+msgstr "Pernos guía y bujes con hombro"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_index
+msgid "List view"
+msgstr "Vista de lista"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Live stock status and same-day shipping you can plan a tool build around."
+msgstr ""
+"Existencia en tiempo real y envío el mismo día, con los que puede planear la"
+" fabricación de un herramental."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"Live stock status on every part — 15,000+ SKUs on the shelf and no backorder"
+" surprises on the shop floor."
+msgstr ""
+"Existencia en tiempo real para cada pieza: más de 15,000 SKU en anaquel y "
+"sin sorpresas de pedidos pendientes en piso."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_product
+msgid ""
+"Long description: applications, cross-references and compatibility notes."
+msgstr ""
+"Descripción detallada: aplicaciones, equivalencias y notas de "
+"compatibilidad."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Medical &amp; Packaging"
+msgstr "Médico y empaque"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Metal Stamping"
+msgstr "Estampado de metal"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Mold &amp; Die Components"
+msgstr "Componentes para moldes y troqueles"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "Mold down right now? Call"
+msgstr "¿Molde parado ahora mismo? Llame al"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid ""
+"Monday – Friday: 7:00 AM – 5:00 PM ET<br/>Saturday: by appointment · Sunday:"
+" closed<br/>Mold-down support: call and press 2"
+msgstr ""
+"Lunes a viernes: 7:00 a. m. – 5:00 p. m. (ET)<br/>Sábado: con cita · "
+"Domingo: cerrado<br/>Soporte por molde parado: llame y marque 2"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Mon–Fri, 7:00 AM – 5:00 PM ET. Press 1 for quoting."
+msgstr ""
+"Lun. a vie., 7:00 a. m. – 5:00 p. m. (ET). Marque 1 para cotizaciones."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Nitrogen Gas Springs"
+msgstr "Resortes de gas nitrógeno"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_index
+msgid "No articles found."
+msgstr "No se encontraron artículos."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Not Sure Which Part You Need?"
+msgstr "¿No sabe qué pieza necesita?"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Orders labeled and packed per BOM so the right part reaches the right bench,"
+" first time."
+msgstr ""
+"Pedidos etiquetados y empacados según la lista de materiales, para que la "
+"pieza correcta llegue al banco correcto a la primera."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Our team applies the same rigor to a <strong>±0.0002″ ground "
+"diameter</strong> as to a full die set — because a mold down on the floor "
+"costs a plant thousands an hour."
+msgstr ""
+"Nuestro equipo aplica el mismo rigor a un <strong>diámetro rectificado de "
+"±0.0002″</strong> que a un portatroquel completo, porque un molde parado en "
+"piso le cuesta a una planta miles por hora."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "PPAP-ready supply for tier suppliers and tool rooms."
+msgstr ""
+"Suministro listo para PPAP, para proveedores Tier y talleres de herramental."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Part No"
+msgstr "No. de parte"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Per BOM"
+msgstr "Según BOM"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Phone — Quotes &amp; Technical"
+msgstr "Teléfono — Cotizaciones y soporte técnico"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Precision"
+msgstr "Precisión"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Precision Tolerances"
+msgstr "Tolerancias de precisión"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Precision You Can Specify With Confidence."
+msgstr "Precisión que puede especificar con confianza."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid ""
+"Precision components for molds and dies. Family-owned since 1987, veteran-"
+"owned since 2023 — engineered for zero-failure reliability in mission-"
+"critical manufacturing."
+msgstr ""
+"Componentes de precisión para moldes y troqueles. Empresa familiar desde "
+"1987 y de veteranos desde 2023, con ingeniería para una confiabilidad sin "
+"fallas en manufactura de misión crítica."
+
+#. module: tooling_components_theme
+#: model:ir.ui.view,website_meta_description:tooling_components_theme.tc_home_page_w3
+msgid ""
+"Precision ejector pins, core pins, ISO & JIS die springs, leader pins, "
+"bushings, wear plates and catalog die sets. Veteran-owned since 2023. Same-"
+"day quotes."
+msgstr ""
+"Proveedor de veteranos de botadores de precisión, pernos guía, resortes para"
+" troquel y componentes de molde y troquel. Más de 15,000 SKU en existencia y"
+" cotización el mismo día. Llame al 814-438-7657."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_index
+msgid ""
+"Precision engineering insights, application notes and technical guides — "
+"written for mold makers, die designers and plant engineers."
+msgstr ""
+"Conocimiento de ingeniería de precisión, notas de aplicación y guías "
+"técnicas, escritas para moldeadores, diseñadores de troqueles e ingenieros "
+"de planta."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Price"
+msgstr "Precio"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Product Catalog"
+msgstr "Catálogo de productos"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Product Categories"
+msgstr "Categorías de productos"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "QA"
+msgstr "CC"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Quote Response"
+msgstr "Respuesta de cotización"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote
+msgid "Quoting:"
+msgstr "Cotizando:"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_catalog_action
+msgid "RFQ"
+msgstr "Cotizar"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Ready to Keep Your Mold Running?"
+msgstr "¿Listo para mantener su molde en operación?"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote
+msgid "Referencing:"
+msgstr "Referencia:"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Reliability"
+msgstr "Confiabilidad"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Request Quote"
+msgstr "Solicitar cotización"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Request Same-Day Availability &amp; Equivalent Quote for \""
+msgstr ""
+"Solicite disponibilidad el mismo día y cotización de equivalente para \""
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_product
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Request a Quote"
+msgstr "Solicitar cotización"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_catalog_action
+msgid "Request a quote"
+msgstr "Solicitar cotización"
+
+#. module: tooling_components_theme
+#: model:ir.ui.view,website_meta_description:tooling_components_theme.tc_quote_page_w3
+msgid ""
+"Request a same-day quote for standard or custom injection mold and stamping "
+"die components: inch, DIN and JIS equivalents machined to your print."
+msgstr ""
+"Solicite cotización de componentes de molde y troquel estándar o especiales:"
+" en pulgadas, DIN y JIS, maquinados según su plano."
+
+#. module: tooling_components_theme
+#: model:ir.ui.view,website_meta_title:tooling_components_theme.tc_return_policy
+msgid "Return & Refund Policy | Tooling Components LLC"
+msgstr "Política de Devoluciones y Reembolsos | Tooling Components LLC"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Return Policy"
+msgstr "Política de devoluciones"
+
+#. module: tooling_components_theme
+#: model:ir.ui.view,website_meta_description:tooling_components_theme.tc_return_policy
+msgid ""
+"Return and refund policy for standard catalog and custom-machined mold and "
+"die components from Tooling Components LLC (Union City, PA)."
+msgstr ""
+"Condiciones de devolución, inspección dimensional y cargo por "
+"reabastecimiento del 20% para componentes de catálogo de Tooling Components "
+"LLC."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "SKUs In Stock"
+msgstr "SKU en existencia"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "SKUs in stock, ready to ship"
+msgstr "SKU en existencia, listos para envío"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "STD"
+msgstr "NOR"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Same Business Day"
+msgstr "El mismo día hábil"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Same-Day"
+msgstr "El mismo día"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Same-Day Quotes"
+msgstr "Cotizaciones el mismo día"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Same-day quotes and orders packed per BOM."
+msgstr ""
+"Cotizaciones el mismo día y pedidos empacados según la lista de materiales."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid ""
+"Search ejector pins, leader pins, support pillars, die springs and mold "
+"components from Tooling Components — 15,000+ SKUs, same-day shipping from "
+"Union City, PA."
+msgstr ""
+"Busque botadores, pernos guía, columnas de soporte, resortes para troquel y "
+"componentes de molde en Tooling Components: más de 15,000 SKU y envío el "
+"mismo día desde Union City, PA."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_filter_aside
+msgid "Search values"
+msgstr "Buscar valores"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_catalog_action
+msgid "Select"
+msgstr "Elegir"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid ""
+"Send the application or the part you are replacing — our team will specify "
+"and quote it the same business day."
+msgstr ""
+"Envíenos la aplicación o la pieza que va a reemplazar: nuestro equipo la "
+"especifica y la cotiza el mismo día hábil."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Send us a print or a BOM. If we cannot hold a tolerance, we say so before we"
+" quote — not after the mold is down."
+msgstr ""
+"Envíenos un plano o una lista de materiales. Si no podemos sostener una "
+"tolerancia, se lo decimos antes de cotizar, no después de que el molde se "
+"detenga."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote
+msgid ""
+"Send us the part number, print or BOM. Our engineers confirm availability, "
+"equivalents and pricing — standard sizes or machined to your print."
+msgstr ""
+"Envíenos el número de parte, el plano o la lista de materiales. Nuestros "
+"ingenieros confirman disponibilidad, equivalencias y precios: medidas "
+"estándar o maquinado según su plano."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid ""
+"Send us the print or competitor part number — we cross-reference inch, DIN "
+"and JIS across 15,000+ stocked SKUs and machine to print when needed."
+msgstr ""
+"Envíenos el plano o el número de parte de la competencia: hacemos referencia"
+" cruzada en pulgadas, DIN y JIS entre más de 15,000 SKU en existencia y "
+"maquinamos según plano cuando se requiere."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Send us your print or BOM and get a detailed, itemized quote the same "
+"business day."
+msgstr ""
+"Envíenos su plano o lista de materiales y reciba una cotización detallada, "
+"partida por partida, el mismo día hábil."
+
+#. module: tooling_components_theme
+#: model:ir.ui.view,website_meta_description:tooling_components_theme.tc_contact_page_w3
+msgid ""
+"Send your print, part number or BOM for a same-day itemized quote from "
+"Elizabeth Horn and our Union City, PA tooling team. Call 814-438-7657."
+msgstr ""
+"Envíe su plano o lista de materiales y reciba una cotización detallada el "
+"mismo día hábil. Llame al 814-438-7657."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Service"
+msgstr "Servicio"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Shop &amp; Resources"
+msgstr "Tienda y recursos"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Shop Mold Components"
+msgstr "Comprar componentes para moldes"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Shoulder Bushings"
+msgstr "Bujes con hombro"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Solutions"
+msgstr "Soluciones"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Solutions for Mold Makers &amp; Stamping Plants"
+msgstr "Soluciones para moldeadores y plantas de estampado"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Specs"
+msgstr "Especificaciones"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Sprue Bushings (A, B &amp; U Series)"
+msgstr "Bujes de bebedero (series A, B y U)"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "Standard — same business day"
+msgstr "Estándar — el mismo día hábil"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_product
+msgid "Standards &amp; Equivalents"
+msgstr "Normas y equivalencias"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Stock"
+msgstr "Existencia"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_filter_aside
+msgid "Stock status"
+msgstr "Existencia"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid ""
+"Straight answers from a real engineer. Send us your print or BOM and get a "
+"detailed quote the same business day."
+msgstr ""
+"Respuestas directas de un ingeniero de verdad. Envíenos su plano o lista de "
+"materiales y reciba una cotización detallada el mismo día hábil."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Stripper Bolts (Shoulder Bolts)"
+msgstr "Tornillos separadores (tornillos con hombro)"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "Submit Quote Request"
+msgstr "Enviar solicitud de cotización"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"Submit a print or BOM and receive a detailed, itemized quote the same "
+"business day. No runaround, no waiting."
+msgstr ""
+"Envíe un plano o lista de materiales y reciba una cotización detallada, "
+"partida por partida, el mismo día hábil. Sin rodeos ni esperas."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid ""
+"Submit your RFQ before 3:00 PM ET and receive a detailed, itemized quote the"
+" same business day."
+msgstr ""
+"Envíe su solicitud de cotización antes de las 3:00 p. m. (ET) y reciba una "
+"cotización detallada, partida por partida, el mismo día hábil."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+msgid "Subtitle"
+msgstr "Subtítulo"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Support Pillars"
+msgstr "Pilares de soporte"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "Talk to a Real Engineer"
+msgstr "Hable con un ingeniero de verdad"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_index
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Technical Resources"
+msgstr "Recursos técnicos"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Technical Resources &amp; Spec Charts"
+msgstr "Recursos técnicos y tablas de especificaciones"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid ""
+"Ten catalog lines covering the full mold &amp; die component spectrum — from"
+" a single ejector pin to complete die sets."
+msgstr ""
+"Diez líneas de catálogo que cubren toda la gama de componentes de molde y "
+"troquel: desde un solo botador hasta portatroqueles completos."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "The Tooling Components Mission"
+msgstr "La misión de Tooling Components"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid "Toggle navigation"
+msgstr "Mostrar navegación"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Tolerance classes, tool steels, nitriding and fits — our team speaks your "
+"language."
+msgstr ""
+"Clases de tolerancia, aceros grado herramienta, nitrurado y ajustes: nuestro"
+" equipo habla su idioma."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_solutions
+msgid "Tool &amp; Die Shops"
+msgstr "Talleres de moldes y troqueles"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_blog_post
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid "Tooling Components"
+msgstr "Tooling Components"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Tooling Components LLC"
+msgstr "Tooling Components LLC"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Tooling Components LLC. All rights reserved."
+msgstr "Tooling Components LLC. Todos los derechos reservados."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_header
+msgid "Tooling Components home"
+msgstr "Inicio de Tooling Components"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid ""
+"Tooling Components supplies precision ejector pins, leader pins, die springs"
+" and mold &amp; die components to North American mold makers and stamping "
+"plants. Family-owned since 1987, veteran-owned since 2023 — same-day quotes "
+"on every RFQ."
+msgstr ""
+"Tooling Components suministra botadores de precisión, pernos guía, resortes "
+"para troquel y componentes de molde y troquel a moldeadores y plantas de "
+"estampado de Norteamérica. Empresa familiar desde 1987 y de veteranos desde "
+"2023, con cotización el mismo día en cada solicitud."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid ""
+"Tooling Components was founded in <strong>1987</strong> on a simple, "
+"demanding standard: a mold component either meets print, or it does not "
+"ship. That standard still governs every pin, bushing, pillar and spring we "
+"stock."
+msgstr ""
+"Tooling Components fue fundada en <strong>1987</strong> con un estándar "
+"sencillo pero exigente: un componente de molde cumple con el plano, o no se "
+"envía. Ese estándar sigue rigiendo cada perno, buje, columna y resorte que "
+"tenemos en existencia."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "VET"
+msgstr "VET"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Veteran-Owned"
+msgstr "Empresa de veteranos"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Warehouse &amp; Office"
+msgstr "Almacén y oficina"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+msgid "Wear Plates &amp; Guide Blocks"
+msgstr "Placas de desgaste y bloques guía"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_about
+msgid "What We Stand On"
+msgstr "En qué creemos"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_home
+msgid "Why Tooling Components"
+msgstr "Por qué Tooling Components"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+msgid "Your RFQ is quoted by engineers, not order-takers"
+msgstr "Su solicitud la cotizan ingenieros, no capturistas"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "Your full name"
+msgstr "Su nombre completo"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid "Your searched part number or dimension"
+msgstr "El número de parte o la medida que buscó"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "and press 2 instead of waiting on this form."
+msgstr "y marque 2 en lugar de esperar la respuesta de este formulario."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_breadcrumb
+msgid "breadcrumb"
+msgstr "ruta de navegación"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "e.g. SKF 6205-2RS / or describe application"
+msgstr "p. ej. SKF 6205-2RS / o describa la aplicación"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_shop
+msgid ""
+"is pre-filled below. Elizabeth Horn and our Union City, PA technical team "
+"confirm DME/PCS/Progressive/Raymond equivalents, physical stock and pricing "
+"the same business day."
+msgstr ""
+"ya aparece abajo. Elizabeth Horn y nuestro equipo técnico de Union City, PA "
+"confirman equivalentes DME/PCS/Progressive/Raymond, existencia física y "
+"precio el mismo día hábil."
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_contact
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_layout_footer
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_return_policy
+msgid "sales@toolingcomponent.com"
+msgstr "sales@toolingcomponent.com"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_quote_form
+msgid "you@company.com"
+msgstr "usted@empresa.com"
+
+#. module: tooling_components_theme
+#: model_terms:ir.ui.view,arch_db:tooling_components_theme.tc_product_title
+msgid "— UNION CITY"
+msgstr "— UNION CITY"

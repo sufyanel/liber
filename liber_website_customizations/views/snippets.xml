@@ -60,11 +60,11 @@
 
     <!--  Liber: Snippets  -->
     <template id="liber_snippets" inherit_id="website.snippets" name="Liber: Snippets">
-        <xpath expr="//div[@id='snippet_structure']" position="inside">
-            <div class="o_panel_header">Liber: Snippets</div>
-            <div class="o_panel_body">
-                <t t-snippet="liber_website_customizations.pdf_documents" t-thumbnail=""/>
-            </div>
+        <!-- Odoo 20: snippets are listed by group in the "Structure" section. -->
+        <xpath expr="//snippets[@id='snippet_structure']" position="inside">
+            <t t-snippet="liber_website_customizations.pdf_documents" string="Our Catalog" group="content">
+                <keywords>pdf, catalog, catalogue, documents, download, liber</keywords>
+            </t>
         </xpath>
     </template>
 

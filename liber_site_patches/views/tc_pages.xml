@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Rebuilt for Odoo 20 from the records the 17.0 import created (liber_site_patches 17.0.4.0.2, Dec 2026).
+         Same xml ids, archs and priorities, so the update adopts the existing views. -->
+
+    <template id="tc_ind_grid" name="TC industry cards (Hermes)">
+        <t t-set="is_es" t-value="request and request.env.lang == 'es_MX'"/>
+        <div class="tc-grid-3">
+            <t t-if="is_es">
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h8l-2 7h-4z"/><path d="M20 11v5"/><path d="M6 16h28v7H6z"/><path d="M11 23v6h18v-6"/><path d="M6 33h28"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Moldeo por inyección</h3>
+                                    <p>Componentes de expulsión, alineación y enfriamiento para moldes de alto ciclaje.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h30"/><path d="M8 7v28"/><path d="M32 7v28"/><path d="M20 7v9"/><rect x="12" y="16" width="16" height="6" rx="1.5"/><path d="M8 28h24"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Estampado de metal</h3>
+                                    <p>Resortes para troquel, punzones y juegos de guías para troqueles progresivos.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c3.5 4.5 7 7 7 11a7 7 0 0 1-14 0c0-4 3.5-6.5 7-11z"/><path d="M9 28h22v7H9z"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Fundición a presión</h3>
+                                    <p>Componentes de acero para trabajo en caliente que sostienen la tolerancia bajo calor.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 16V7"/><path d="M20 24v9"/><path d="M16 20H7"/><path d="M24 20h9"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Automotriz</h3>
+                                    <p>Suministro listo para PPAP, para proveedores Tier y talleres de herramental.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="14" width="26" height="12" rx="6"/><path d="M20 14v12"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Médico y empaque</h3>
+                                    <p>Pernos de grado sala limpia y alineación de precisión.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="7" width="28" height="9" rx="1.5"/><path d="M13 16v6"/><path d="M20 16v6"/><path d="M27 16v6"/><rect x="6" y="22" width="28" height="10" rx="1.5"/><path d="M15 27h10"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Talleres de moldes y troqueles</h3>
+                                    <p>Cotizaciones el mismo día y pedidos empacados según la lista de materiales.</p>
+                                </div>
+                            </div>
+            </t>
+            <t t-else="">
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h8l-2 7h-4z"/><path d="M20 11v5"/><path d="M6 16h28v7H6z"/><path d="M11 23v6h18v-6"/><path d="M6 33h28"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Injection Molding</h3>
+                                    <p>Ejector, alignment and cooling components for high-cycle molds.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h30"/><path d="M8 7v28"/><path d="M32 7v28"/><path d="M20 7v9"/><rect x="12" y="16" width="16" height="6" rx="1.5"/><path d="M8 28h24"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Metal Stamping</h3>
+                                    <p>Die springs, punches and guide sets for progressive dies.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c3.5 4.5 7 7 7 11a7 7 0 0 1-14 0c0-4 3.5-6.5 7-11z"/><path d="M9 28h22v7H9z"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Die Casting</h3>
+                                    <p>Hot-work steel components that hold tolerance under heat.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 16V7"/><path d="M20 24v9"/><path d="M16 20H7"/><path d="M24 20h9"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Automotive</h3>
+                                    <p>PPAP-ready supply for tier suppliers and tool rooms.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="14" width="26" height="12" rx="6"/><path d="M20 14v12"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Medical &amp; Packaging</h3>
+                                    <p>Clean-room grade pins and precision alignment.</p>
+                                </div>
+                            </div>
+                            <div class="tc-solution tc-ind">
+                                <div class="tc-solution-img">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="7" width="28" height="9" rx="1.5"/><path d="M13 16v6"/><path d="M20 16v6"/><path d="M27 16v6"/><rect x="6" y="22" width="28" height="10" rx="1.5"/><path d="M15 27h10"/></svg>
+                                </div>
+                                <div class="tc-solution-body">
+                                    <h3>Tool &amp; Die Shops</h3>
+                                    <p>Same-day quotes and orders packed per BOM.</p>
+                                </div>
+                            </div>
+            </t>
+        </div>
+    </template>
+
+    <template id="tc_cat_cards" name="TC product line cards (Hermes)">
+        <t t-set="is_es" t-value="request and request.env.lang == 'es_MX'"/>
+        <div class="tc-grid-3">
+            <t t-if="is_es">
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Botadores</h3>
+                                <p>Botadores rectos, escalonados y de cuchilla en H13, M2 e inoxidable, nitrurados y rectificados sin centros para moldes de alto ciclaje.</p>
+                                <a class="tc-link" href="/es_MX/shop/category/componentes-de-molde-part-ejection-ejector-pins-79" style="margin-top:auto;">Ver catálogo →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Pernos guía y bujes</h3>
+                                <p>Juegos de alineación en pulgadas, DIN y JIS con tolerancias para prensas de alto tonelaje.</p>
+                                <a class="tc-link" href="/es_MX/shop/category/componentes-de-molde-componentes-generales-de-molde-pines-guia-44" style="margin-top:auto;">Ver catálogo →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Columnas de soporte</h3>
+                                <p>Columnas resistentes a la deflexión, para cargas de hasta 500 kN cada una, en alturas estándar y especiales.</p>
+                                <a class="tc-link" href="/es_MX/shop/category/componentes-de-molde-componentes-generales-de-molde-support-pillars-75" style="margin-top:auto;">Ver catálogo →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Componentes de molde</h3>
+                                <p>Anillos centradores, seguros de alineación, levantadores y candados laterales bajo normas ISO, JIS y DIN.</p>
+                                <a class="tc-link" href="/es_MX/shop/category/componentes-de-molde-39" style="margin-top:auto;">Ver catálogo →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Resortes y accesorios</h3>
+                                <p>Resortes para troquel de cromo-silicio para millones de ciclos, además de candados laterales y herrajes.</p>
+                                <a class="tc-link" href="/es_MX/shop/category/componentes-de-molde-componentes-generales-de-molde-resortes-para-troquel-66" style="margin-top:auto;">Ver catálogo →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Punzones, portatroqueles y tornillería</h3>
+                                <p>Punzones redondos y de forma en A2/D2, portatroqueles estándar y especiales, tornillos allen y pernos guía.</p>
+                                <a class="tc-link" href="/es_MX/shop/category/componentes-de-troqueles-de-prensa-12" style="margin-top:auto;">Ver catálogo →</a>
+                            </div>
+            </t>
+            <t t-else="">
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Ejector Pins</h3>
+                                <p>Straight, shoulder and blade pins in H13, M2 and stainless — nitrided and centerless-ground for high-cycle molds.</p>
+                                <a class="tc-link" href="/shop/category/mold-components-part-ejection-ejector-pins-79" style="margin-top:auto;">Browse catalog →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Leader Pins &amp; Bushings</h3>
+                                <p>Inch, DIN and JIS alignment sets toleranced for high-tonnage presses.</p>
+                                <a class="tc-link" href="/shop/category/mold-components-general-mold-components-leader-pins-44" style="margin-top:auto;">Browse catalog →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Support Pillars</h3>
+                                <p>Deflection-resistant pillars rated up to 500 kN each, in standard and custom heights.</p>
+                                <a class="tc-link" href="/shop/category/mold-components-general-mold-components-support-pillars-75" style="margin-top:auto;">Browse catalog →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Mold Components</h3>
+                                <p>Locating rings, interlocks, lifters and sidelocks to ISO, JIS and DIN standards.</p>
+                                <a class="tc-link" href="/shop/category/mold-components-39" style="margin-top:auto;">Browse catalog →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Springs &amp; Accessories</h3>
+                                <p>Chrome-silicon die springs rated for millions of cycles, plus sidelocks and hardware.</p>
+                                <a class="tc-link" href="/shop/category/mold-components-general-mold-components-die-springs-66" style="margin-top:auto;">Browse catalog →</a>
+                            </div>
+                            <div class="tc-card" style="display:flex;flex-direction:column;">
+                                <h3>Punches, Die Sets &amp; Fasteners</h3>
+                                <p>Round and shaped punches in A2/D2, standard and custom die sets, SHCS and dowels.</p>
+                                <a class="tc-link" href="/shop/category/press-die-components-12" style="margin-top:auto;">Browse catalog →</a>
+                            </div>
+            </t>
+        </div>
+    </template>
+
+    <template id="tc_about_credentials" inherit_id="tooling_components_theme.tc_about" name="TC About: Credentials heading (Hermes patch)" priority="16">
+        <xpath expr="//section[hasclass('tc-section')][hasclass('pt-0')][.//div[hasclass('tc-grid-3')]]/div[hasclass('container')]/div[hasclass('tc-section-head')]" position="replace">
+                <div class="tc-section-head">
+                    <span class="tc-kicker"><t t-if="request and request.env.lang == 'es_MX'">Credenciales</t><t t-else="">Credentials</t></span>
+                    <h2><t t-if="request and request.env.lang == 'es_MX'">Capacidad y credenciales</t><t t-else="">Capability &amp; Credentials</t></h2>
+                </div>
+            </xpath>
+    </template>
+
+    <template id="tc_about_industries" inherit_id="tooling_components_theme.tc_about" name="TC About: Industries We Serve (native cards, Hermes patch)" priority="16">
+        <xpath expr="//section[hasclass('tc-cta-band')]" position="before">
+                <t t-set="is_es" t-value="request and request.env.lang == 'es_MX'"/>
+                <section class="tc-section">
+                    <div class="container">
+                        <div class="tc-section-head">
+                            <span class="tc-kicker"><t t-out="'Industrias' if is_es else 'Industries'"/></span>
+                            <h2><t t-out="'Industrias que atendemos' if is_es else 'Industries We Serve'"/></h2>
+                            <p class="tc-lead"><t t-out="'Fabricantes de moldes, constructores de troqueles y plantas de estampado en seis sectores exigentes.' if is_es else 'Mold makers, die builders and stamping plants across six demanding sectors.'"/></p>
+                        </div>
+                        <t t-call="liber_site_patches.tc_ind_grid"/>
+                        <div style="text-align:center;margin-top:1.75rem;">
+                            <a class="tc-btn-gold" t-att-href="'/es_MX/solutions' if is_es else '/solutions'">
+                                <t t-out="'Ver todas las soluciones' if is_es else 'Explore All Solutions'"/>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+            </xpath>
+    </template>
+
+    <template id="tc_solutions_product_lines" inherit_id="tooling_components_theme.tc_solution_cards" name="TC Solutions: product line cards (native, Hermes patch)" priority="16">
+        <xpath expr="//div[hasclass('tc-grid-3')]" position="replace">
+                <t t-call="liber_site_patches.tc_cat_cards"/>
+            </xpath>
+    </template>
+
+    <template id="tc_solutions_industries" inherit_id="tooling_components_theme.tc_solutions" name="TC Solutions: industry cards (native, Hermes patch)" priority="16">
+        <xpath expr="//div[hasclass('tc-grid-3')][.//div[hasclass('tc-industry-card')]]" position="replace">
+                <t t-call="liber_site_patches.tc_ind_grid"/>
+            </xpath>
+    </template>
+
+    <template id="tc_solutions_lead" inherit_id="tooling_components_theme.tc_solutions" name="TC Solutions: page lead copy (Hermes patch)" priority="16">
+        <xpath expr="//div[hasclass('tc-page-header')]/p[hasclass('tc-lead')]" position="replace">
+                <t t-set="is_es" t-value="request and request.env.lang == 'es_MX'"/>
+                <p class="tc-lead"><t t-out="'Todas las líneas de componentes de molde y troquel que manejamos — desde un solo botador hasta portatroqueles completos.' if is_es else 'Every mold and die component line we carry — from a single ejector pin to complete die sets.'"/></p>
+            </xpath>
+    </template>
+</odoo>

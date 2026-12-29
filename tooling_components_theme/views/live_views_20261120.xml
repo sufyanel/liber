@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Live views created directly on production (Appendix A of the 2026-11-20 back-port).
+         Before the templates below load, the existing view with the same key (the one backing a website page
+         if there is one, on any website) is bound to this module's external id, so the upgrade updates it in place instead of creating a duplicate. -->
+    <record id="action_bind_live_views_20261120" model="ir.actions.server">
+        <field name="name">tooling_components_theme: bind live views to module ids (2026-11-20)</field>
+        <field name="model_id" ref="base.model_ir_ui_view"/>
+        <field name="state">code</field>
+        <field name="code">
+Data = env['ir.model.data'].sudo()
+View = env['ir.ui.view'].sudo().with_context(active_test=False)
+for name in ['tc_home_page_w3', 'tc_about_page_w3', 'tc_contact_page_w3', 'tc_quote_page_w3', 'tc_solutions_page_w3', 'tc_return_policy']:
+    if Data.search_count([('module', '=', 'tooling_components_theme'), ('name', '=', name)]):
+        continue
+    views = View.search([('key', '=', 'tooling_components_theme.' + name)], order='id')
+    paged = env['website.page'].sudo().with_context(active_test=False).search([('view_id', 'in', views.ids)]).mapped('view_id')
+    view = (paged or views.filtered(lambda v: not v.website_id) or views)[:1]
+    if view:
+        Data.create({'module': 'tooling_components_theme', 'name': name, 'model': 'ir.ui.view', 'res_id': view.id, 'noupdate': False})
+</field>
+    </record>
+
+    <!-- live view 6959 -->
+    <template id="tc_home_page_w3"><t t-call="tooling_components_theme.tc_home"/></template>
+
+    <!-- live view 6960 -->
+    <template id="tc_about_page_w3"><t t-call="tooling_components_theme.tc_about"/></template>
+
+    <!-- live view 6961 -->
+    <template id="tc_contact_page_w3"><t t-call="tooling_components_theme.tc_contact"/></template>
+
+    <!-- live view 6962 -->
+    <template id="tc_quote_page_w3"><t t-call="tooling_components_theme.tc_quote"/></template>
+
+    <!-- live view 6963 -->
+    <template id="tc_solutions_page_w3"><t t-call="tooling_components_theme.tc_solutions"/></template>
+
+    <!-- live view 7158 -->
+    <template id="tc_return_policy" name="Return &amp; Refund Policy - Tooling Components">
+    <t t-call="website.layout"
+        additional_title.translate="Return and Refund Policy | Tooling Components">
+        <div id="wrap" class="oe_structure o_tc_page">
+            <t t-call="tooling_components_theme.tc_breadcrumb"
+                crumb.translate="Return &amp; Refund Policy"/>
+            <div class="container tc-page-header">
+                <h1>Return &amp; Refund Policy</h1>
+                <p class="tc-lead">Clear guidelines for catalog returns, RMA authorization, and warranty inspection for Tooling Components LLC.</p>
+            </div>
+            <div class="container my-5" style="max-width: 960px; line-height: 1.7; color: #334155;">
+                <div class="card p-4 p-md-5 shadow-sm border-0 bg-white" style="border-radius: 8px;">
+                    <p class="text-muted small"><strong>Effective Date:</strong> November 8, 2026 | <strong>Entity:</strong> Tooling Components LLC</p>
+                    
+                    <p>Tooling Components LLC supplies high-precision tooling, mold components, die sets, and die springs engineered to demanding manufacturing tolerances. If you need to return a standard off-the-shelf catalog component, please review our requirements below.</p>
+                    
+                    <hr class="my-4"/>
+                    
+                    <h3 class="h4 text-dark font-weight-bold">1. Return Window</h3>
+                    <p>Returns must be requested and initiated within <strong>thirty (30) calendar days</strong> from the date of confirmed delivery.</p>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">2. Product Condition &amp; Non-Returnable Items</h3>
+                    <p>Because mold and die components require strict micron-level precision, returned items must be in factory-new, unblemished condition:</p>
+                    <ul>
+                        <li><strong>Standard Catalog Components:</strong> Must be in original manufacturer packaging with protective rust-inhibiting oils and plastic sleeves intact. Components that have been inserted into a tool, ground, altered, or clamped are non-returnable.</li>
+                        <li><strong>Non-Returnable Items:</strong>
+                            <ul>
+                                <li>Custom manufactured, altered, ground, or made-to-print components (e.g., custom core pins, special ejector sleeves, customized die sets).</li>
+                                <li>Special ordered or non-stock catalog sizes imported specifically for customer purchase orders.</li>
+                                <li>Items designated as "NCNR" (Non-Cancellable / Non-Returnable) on quotes or order acknowledgments.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">3. Return Merchandise Authorization (RMA) Requirement</h3>
+                    <p><strong>Every return must have an authorized RMA number prior to shipment.</strong> Packages received at our Union City, PA dock without an RMA number clearly marked on the exterior shipping label will be refused.</p>
+                    <p>To request an RMA:</p>
+                    <ol>
+                        <li>Contact customer service at <a href="mailto:sales@toolingcomponent.com" class="text-primary font-weight-bold">sales@toolingcomponent.com</a> or call <a href="tel:+18144387657" class="text-primary font-weight-bold">814-438-7657</a> (Monday – Friday, 8:00 AM – 5:00 PM ET).</li>
+                        <li>Provide your <strong>Order Number / Invoice Number</strong>, part numbers, quantities, and explanation for the return.</li>
+                        <li>Upon review, our technical desk will provide your official RMA document and authorized return address.</li>
+                    </ol>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">4. Restocking Fees &amp; Return Freight Costs</h3>
+                    <ul>
+                        <li><strong>Customer Order Error / Unneeded Inventory:</strong> A <strong>20% restocking fee</strong> will be deducted from the refund total for all approved standard catalog returns. This fee covers optical comparator inspection, precision verification, cleaning, and restocking. Return freight must be shipped prepaid and insured by the customer.</li>
+                        <li><strong>Defective Components or Tooling Components Shipping Errors:</strong> If an item arrives defective or does not match the specifications on your order acknowledgment, report it within <strong>five (5) business days</strong>. Tooling Components will provide a prepaid return freight label and ship a priority replacement at no cost. Defective items are exempt from restocking fees.</li>
+                    </ul>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">5. Inspection &amp; Refund Processing</h3>
+                    <ol>
+                        <li>All returned components undergo quality control dimensional inspection within <strong>48 hours</strong> of receipt at our Union City facility.</li>
+                        <li>Approved refunds are credited to the original form of payment (Credit Card, Net-30 Account Balance, or ACH). Outbound freight is non-refundable.</li>
+                        <li>Credit card refunds take approximately <strong>3 to 7 business days</strong> to reflect on your account.</li>
+                    </ol>
+                    
+                    <h3 class="h4 text-dark font-weight-bold mt-4">6. Authorized Return Facility</h3>
+                    <div class="p-3 bg-light rounded border">
+                        <strong>Tooling Components LLC</strong><br/>
+                        Attn: Returns / RMA #[Insert Approved RMA#]<br/>
+                        8349 W High St Ext<br/>
+                        Union City, PA 16438<br/>
+                        United States<br/>
+                        Phone: 814-438-7657 | Email: sales@toolingcomponent.com
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</template>
+</odoo>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_recon_root" name="Reconciliation" sequence="46"
+              web_icon="prisma_reconcile,static/description/icon.png" groups="group_recon_user"/>
+    <menuitem id="menu_recon_overview" name="Reconciliations" parent="menu_recon_root" sequence="10" action="action_recon_comparison"/>
+    <menuitem id="menu_recon_differences" name="Differences" parent="menu_recon_root" sequence="20" action="action_recon_run_line"/>
+    <menuitem id="menu_recon_runs_top" name="Runs" parent="menu_recon_root" sequence="30"/>
+    <menuitem id="menu_recon_runs" name="All runs" parent="menu_recon_runs_top" sequence="10" action="action_recon_run"/>
+    <menuitem id="menu_recon_review" name="To review" parent="menu_recon_runs_top" sequence="20" action="action_recon_run_review"
+              groups="group_recon_reviewer"/>
+    <menuitem id="menu_recon_run_wizard" name="Run several" parent="menu_recon_runs_top" sequence="30" action="action_recon_run_wizard"/>
+    <menuitem id="menu_recon_config" name="Configuration" parent="menu_recon_root" sequence="90" groups="group_recon_manager"/>
+    <menuitem id="menu_recon_recipes" name="Recipes" parent="menu_recon_config" sequence="10" action="action_recon_recipe_wizard"/>
+    <menuitem id="menu_recon_import" name="Import a comparison" parent="menu_recon_config" sequence="20" action="action_recon_import_wizard"/>
+    <menuitem id="menu_recon_reasons" name="Reasons" parent="menu_recon_config" sequence="30" action="action_recon_reason"/>
+    <menuitem id="menu_recon_categories" name="Categories" parent="menu_recon_config" sequence="40" action="action_recon_category"/>
+</odoo>

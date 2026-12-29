@@ -7,6 +7,11 @@
             <field name="value">2024-01-01</field>
         </record>
 
+        <record id="cold_customer_window_months_param" model="ir.config_parameter">
+            <field name="key">cold_customer_window_months</field>
+            <field name="value">12</field>
+        </record>
+
         <record id="cold_customer_end_date_param" model="ir.config_parameter">
             <field name="key">cold_customer_end_date</field>
             <field name="value">2024-12-31</field>
@@ -20,7 +25,6 @@
             <field name="code">model._cron_mark_cold_customers()</field>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
-            <field name="numbercall">-1</field>
             <field name="active">True</field>
         </record>
     </data>

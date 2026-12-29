@@ -1,6 +1,6 @@
 {
     "name": "Threshold Report - Dashboard",
-    "version": "17.0.1.2.0",
+    "version": "20.0.1.1.0",
     "category": "Accounting",
     "summary": "Interactive Financial Security Threshold dashboard: KPIs, waterfall, "
                "trends, gain-share and A/P allocation (frontend-importable)",
@@ -11,7 +11,7 @@
     "data": [
         "data/models.xml",
         "data/defaults.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "security/rules.xml",
         "data/server_actions.xml",
         "views/views.xml",

@@ -5,14 +5,14 @@
             <field name="name">customer.part.number.tree.inherit.id</field>
             <field name="model">customer.part.number</field>
             <field name="arch" type="xml">
-                <tree string="Work Location" edit="0" create="false">
+                <list string="Customer Part Numbers" edit="0" create="false">
                     <field name="product_template_id" readonly="1"/>
                     <field name="partner_id" readonly="1"/>
                     <field name="asset_part_number" readonly="1"/>
                     <field name="addition_date" readonly="1"/>
                     <field name="user_id" readonly="1"/>
                     <field name="last_sale_order_number" readonly="1"/>
-                </tree>
+                </list>
             </field>
         </record>
         <!--        Search View-->
@@ -34,7 +34,7 @@
 <!--                    <separator/>-->
 <!--                    <filter name="filter_last_sale_order_number" string="Last Purchase No."/>-->
 
-                    <group expand="0" string="Group By">
+                    <group>
                         <filter string="Product Name" name="groupby_product" domain="[]"
                                 context="{'group_by':'product_template_id'}"/>
                         <filter string="Customer Name" name="groupby_partner" domain="[]"
@@ -52,7 +52,7 @@
         <record id="customer_part_number_action_id" model="ir.actions.act_window">
             <field name="name">Customer Part No.</field>
             <field name="res_model">customer.part.number</field>
-            <field name="view_mode">tree</field>
+            <field name="view_mode">list</field>
         </record>
 
         <!--        Menu Under Inventory/Reporting-->

@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Dashboard filters: kept per user, applied to every figure (controls, scores, lists, aging, stock age,
+             Excel, report). Companies always follow the company switcher. -->
+        <record id="field_x_compliance_view_pref_x_period" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="name">x_period</field>
+            <field name="field_description">Period</field>
+            <field name="ttype">selection</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+            <field name="help">Only documents dated in this period (order date, invoice/accounting date, scheduled date, production start). The period follows today's date: "This month" is always the current month.</field>
+            <field name="selection">[('this_month', 'This month'), ('last_month', 'Last month'), ('this_quarter', 'This quarter'), ('last_quarter', 'Last quarter'), ('this_year', 'This year'), ('last_year', 'Last year'), ('last_30', 'Last 30 days'), ('last_90', 'Last 90 days'), ('last_365', 'Last 12 months'), ('custom', 'Between two dates')]</field>
+        </record>
+        <record id="field_x_compliance_view_pref_x_date_from" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="name">x_date_from</field>
+            <field name="field_description">From</field>
+            <field name="ttype">date</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+        </record>
+        <record id="field_x_compliance_view_pref_x_date_to" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="name">x_date_to</field>
+            <field name="field_description">To</field>
+            <field name="ttype">date</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+        </record>
+        <record id="field_x_compliance_view_pref_x_partner_id" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="name">x_partner_id</field>
+            <field name="field_description">Customer / Vendor</field>
+            <field name="ttype">many2one</field>
+            <field name="relation">res.partner</field>
+            <field name="on_delete">set null</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+            <field name="help">Only documents of this partner (its contacts and addresses included).</field>
+        </record>
+        <record id="field_x_compliance_view_pref_x_doc_user_id" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="name">x_doc_user_id</field>
+            <field name="field_description">Salesperson / Buyer</field>
+            <field name="ttype">many2one</field>
+            <field name="relation">res.users</field>
+            <field name="on_delete">set null</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+            <field name="help">Only documents this user is responsible for (salesperson, buyer, invoice or transfer responsible).</field>
+        </record>
+        <record id="field_x_compliance_view_pref_x_search" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="name">x_search</field>
+            <field name="field_description">Search Controls</field>
+            <field name="ttype">char</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+            <field name="help">Only controls whose name or description contains this text. Separate words with a comma to match any of them.</field>
+        </record>
+        <record id="field_x_compliance_view_pref_x_level_filter" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="name">x_level_filter</field>
+            <field name="field_description">Risk Level</field>
+            <field name="ttype">selection</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+            <field name="help">Only controls at this risk level.</field>
+            <field name="selection">[('critical', 'High only'), ('high_medium', 'High and medium'), ('warning', 'Medium only'), ('advisory', 'Low only')]</field>
+        </record>
+        <record id="field_x_compliance_view_pref_x_owner_id" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="name">x_owner_id</field>
+            <field name="field_description">Control Responsible</field>
+            <field name="ttype">many2one</field>
+            <field name="relation">res.users</field>
+            <field name="on_delete">set null</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+            <field name="help">Only controls this person is responsible for.</field>
+        </record>
+        <record id="field_x_compliance_exception_x_company_id" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="name">x_company_id</field>
+            <field name="field_description">Company</field>
+            <field name="ttype">many2one</field>
+            <field name="relation">res.company</field>
+            <field name="on_delete">set null</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+        </record>
+        <record id="field_x_compliance_exception_x_model_label" model="ir.model.fields">
+            <field name="model_id" ref="model_x_compliance_exception"/>
+            <field name="name">x_model_label</field>
+            <field name="field_description">Document Type</field>
+            <field name="ttype">char</field>
+            <field name="state">manual</field>
+            <field name="required" eval="False"/>
+            <field name="readonly" eval="False"/>
+        </record>
+
+        <record id="action_cg_scope" model="ir.actions.server">
+            <field name="name">Compliance: filters in use</field>
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[# Returns the filters in use for the current user as ready-made search domains, so every figure is built the same way:
+#   scope['doms']['<model>|']             -> selected companies + filters, for that document type
+#   scope['doms']['<model>|<date field>'] -> same, for own rules whose period uses that date field
+#   scope['doms']['<model>|company']      -> selected companies only
+#   scope['card_ids'] (context cg_cards)  -> controls matching the control filters (search, risk level, responsible)
+# Companies follow the company switcher. Filters that do not apply to a document type are ignored for it.
+tz = timezone(env.user.tz or 'UTC')
+utc = timezone('UTC')
+today = datetime.datetime.now(tz).date()
+cids = env.companies.ids
+live = bool(env.context.get('cg_live'))
+pref = env['x_compliance_view_pref'].sudo().search([('x_user_id', '=', env.uid)], limit=1) if not live else False
+
+def month_start(d):
+    return d.replace(day=1)
+
+def add_months(d, n):
+    m = d.month - 1 + n
+    return d.replace(year=d.year + m // 12, month=m % 12 + 1, day=1)
+
+d_from = d_to = False
+period = pref.x_period if pref else False
+if period == 'this_month':
+    d_from, d_to = month_start(today), add_months(today, 1) - datetime.timedelta(days=1)
+elif period == 'last_month':
+    d_from, d_to = add_months(today, -1), month_start(today) - datetime.timedelta(days=1)
+elif period in ('this_quarter', 'last_quarter'):
+    q = add_months(today, -((today.month - 1) % 3))
+    if period == 'last_quarter':
+        q = add_months(q, -3)
+    d_from, d_to = q, add_months(q, 3) - datetime.timedelta(days=1)
+elif period == 'this_year':
+    d_from, d_to = today.replace(month=1, day=1), today.replace(month=12, day=31)
+elif period == 'last_year':
+    d_from, d_to = today.replace(year=today.year - 1, month=1, day=1), today.replace(year=today.year - 1, month=12, day=31)
+elif period in ('last_30', 'last_90', 'last_365'):
+    d_from, d_to = today - datetime.timedelta(days=int(period[5:])), today
+elif period == 'custom':
+    d_from, d_to = pref.x_date_from or False, pref.x_date_to or False
+
+partner = pref.x_partner_id.commercial_partner_id if pref and pref.x_partner_id else False
+user = pref.x_doc_user_id if pref and pref.x_doc_user_id else False
+wh = pref['x_warehouse_id'] if pref and 'x_warehouse_id' in pref._fields and pref['x_warehouse_id'] else False
+categ = pref['x_categ_id'] if pref and 'x_categ_id' in pref._fields and pref['x_categ_id'] else False
+
+# where each filter applies, per document type (first path that exists in this database wins)
+PATHS = {
+    'sale.order': ('date_order', 'partner_id', 'user_id', 'warehouse_id', 'order_line.product_id.categ_id'),
+    'sale.order.line': ('order_id.date_order', 'order_partner_id', 'salesman_id', 'order_id.warehouse_id', 'product_id.categ_id'),
+    'purchase.order': ('date_order', 'partner_id', 'user_id', 'picking_type_id.warehouse_id', 'order_line.product_id.categ_id'),
+    'purchase.order.line': ('order_id.date_order', 'partner_id', 'order_id.user_id', 'order_id.picking_type_id.warehouse_id', 'product_id.categ_id'),
+    'account.move': ('date', 'partner_id', 'invoice_user_id', '', 'invoice_line_ids.product_id.categ_id'),
+    'account.move.line': ('date', 'partner_id', 'move_id.invoice_user_id', '', 'product_id.categ_id'),
+    'account.bank.statement.line': ('date', 'partner_id', '', '', ''),
+    'stock.picking': ('scheduled_date', 'partner_id', 'user_id', 'picking_type_id.warehouse_id', 'move_ids.product_id.categ_id'),
+    'stock.move': ('date', 'picking_id.partner_id', '', 'location_id.warehouse_id', 'product_id.categ_id'),
+    'stock.scrap': ('date_done', '', '', 'location_id.warehouse_id', 'product_id.categ_id'),
+    'stock.quant': ('', '', '', 'location_id.warehouse_id', 'product_id.categ_id'),
+    'stock.lot': ('', '', '', '', 'product_id.categ_id'),
+    'mrp.production': ('date_start', '', 'user_id', 'picking_type_id.warehouse_id', 'product_id.categ_id'),
+    'mrp.workcenter': ('', '', '', '', ''),
+    'product.product': ('', '', '', '', 'categ_id'),
+    'product.template': ('', '', '', '', 'categ_id'),
+    'res.partner': ('', 'id', 'user_id', '', ''),
+    'res.partner.bank': ('', 'partner_id', '', '', ''),
+    'res.users': ('', '', 'id', '', ''),
+    'res.company': ('', '', '', '', ''),
+}
+
+def valid(model, path, env=env):
+    # the last field of a dotted path, or None when the path does not exist in this database
+    if not path or model not in env:
+        return None
+    M = env[model]
+    f = None
+    for name in path.split('.'):
+        f = M._fields.get(name)
+        if not f:
+            return None
+        if f.relational:
+            M = env[f.comodel_name]
+    return f
+
+def guess(model, kind, env=env):
+    # document types without a known layout (own rules): use the usual field names
+    M = env[model]
+    rel = {'partner': ('partner_id', 'res.partner'), 'user': ('user_id', 'res.users'),
+           'warehouse': ('warehouse_id', 'stock.warehouse'), 'categ': ('product_id', 'product.product')}[kind]
+    f = M._fields.get(rel[0])
+    if not f or f.type != 'many2one' or f.comodel_name != rel[1]:
+        return ''
+    return rel[0] + ('.categ_id' if kind == 'categ' else '')
+
+def bound(day, end, tz=tz, utc=utc):
+    # a day of the user's calendar as a UTC date-time, as Odoo stores date-times
+    t = datetime.datetime.combine(day, datetime.time(23, 59, 59) if end else datetime.time(0, 0, 0))
+    try:
+        t = tz.localize(t)
+    except Exception:
+        t = t.replace(tzinfo=tz)
+    return t.astimezone(utc).strftime('%Y-%m-%d %H:%M:%S')
+
+def dom(model, date_field=None, company_only=False, env=env, cids=cids, PATHS=PATHS, valid=valid, guess=guess, d_from=d_from, d_to=d_to,
+        partner=partner, user=user, wh=wh, categ=categ, bound=bound):
+    if not model or model not in env:
+        return []
+    M = env[model]
+    res = []
+    if model == 'res.company':
+        res.append(('id', 'in', cids))
+    elif model == 'res.users':
+        res.append(('company_ids', 'in', cids))
+    elif 'company_id' in M._fields and M._fields['company_id'].store:
+        if M._fields['company_id'].required:
+            res.append(('company_id', 'in', cids))
+        else:
+            res += ['|', ('company_id', '=', False), ('company_id', 'in', cids)]
+    if company_only:
+        return res
+    known = PATHS.get(model)
+    date_path = date_field if date_field else (known[0] if known else '')
+    last = valid(model, date_path) if (d_from or d_to) else None
+    if last and last.type in ('date', 'datetime'):
+        if d_from:
+            res.append((date_path, '>=', d_from.strftime('%Y-%m-%d') if last.type == 'date' else bound(d_from, False)))
+        if d_to:
+            res.append((date_path, '<=', d_to.strftime('%Y-%m-%d') if last.type == 'date' else bound(d_to, True)))
+    i = 1
+    for kind, value in (('partner', partner), ('user', user), ('warehouse', wh), ('categ', categ)):
+        if value:
+            path = known[i] if known else guess(model, kind)
+            if valid(model, path) is not None:
+                if kind in ('partner', 'categ'):
+                    res.append((path, 'child_of', value.id))
+                else:
+                    res.append((path, '=', value.id))
+        i += 1
+    return res
+
+words = [w.strip().lower() for w in ((pref.x_search if pref else '') or '').split(',') if w.strip()]
+level = pref.x_level_filter if pref else False
+owner = pref.x_owner_id if pref and pref.x_owner_id else False
+
+def card_ok(c, words=words, level=level, owner=owner):
+    if words:
+        text = ' '.join([c.x_name or '', c.x_metric_label or '', c.x_code or '']).lower()
+        if not [w for w in words if w in text]:
+            return False
+    if level:
+        lv = c.x_level or c.x_severity
+        if level == 'high_medium':
+            if lv not in ('critical', 'warning'):
+                return False
+        elif lv != level:
+            return False
+    if owner and c.x_owner_id.id != owner.id:
+        return False
+    return True
+
+LEVELS = {'critical': 'High risk', 'high_medium': 'High and medium risk', 'warning': 'Medium risk', 'advisory': 'Low risk'}
+chips = []
+if d_from or d_to:
+    names = dict(env['x_compliance_view_pref']._fields['x_period'].selection)
+    when = '%s - %s' % (d_from.strftime('%d %b %Y') if d_from else '...', d_to.strftime('%d %b %Y') if d_to else '...')
+    chips.append((1, 'Period', ('%s (%s)' % (names.get(period), when)) if period != 'custom' else when))
+if partner:
+    chips.append((2, 'Partner', partner.display_name))
+if user:
+    chips.append((3, 'Salesperson / buyer', user.name))
+if wh:
+    chips.append((4, 'Warehouse', wh.display_name))
+if categ:
+    chips.append((5, 'Product category', categ.display_name))
+if words:
+    chips.append((6, 'Search', pref.x_search))
+if level:
+    chips.append((7, 'Risk', LEVELS.get(level, level)))
+if owner:
+    chips.append((8, 'Responsible', owner.name))
+
+doms = {}
+for m in PATHS:
+    if m in env:
+        doms[m + '|'] = dom(m)
+        doms[m + '|company'] = dom(m, company_only=True)
+for c in env['x_compliance_audit_card'].sudo().with_context(active_test=False).search([('x_rule_type', '=', 'custom')]):
+    m = c.x_model_id.model
+    if m and m in env:
+        df = c.x_date_field_id.name or ''
+        doms[m + '|' + df] = dom(m, df or None)
+        doms[m + '|company'] = dom(m, company_only=True)
+card_ids = False
+if env.context.get('cg_cards') and (words or level or owner):
+    card_ids = [c.id for c in env['x_compliance_audit_card'].search([]) if card_ok(c)]
+
+data_filters = bool(d_from or d_to or partner or user or wh or categ)
+action = {
+    'doms': doms,
+    'card_ids': card_ids,
+    'cards_filtered': bool(words or level or owner),
+    'data_filtered': data_filters,
+    'chips': chips,
+    'companies': env.companies,
+    'from': d_from,
+    'to': d_to,
+}
+]]></field>
+        </record>
+
+        <record id="action_cg_pick_filters" model="ir.actions.server">
+            <field name="name">Filters</field>
+            <field name="model_id" ref="model_x_compliance_dashboard"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Opens the filters dialog for the current user, remembering which dashboard to return to.
+Pref = env['x_compliance_view_pref']
+pref = Pref.search([('x_user_id', '=', env.uid)], limit=1)
+if not pref:
+    pref = Pref.create({'x_name': env.user.name, 'x_user_id': env.uid})
+dash = record or env['x_compliance_dashboard'].browse(env.context.get('active_id') or 0).exists()
+if dash:
+    pref.write({'x_return_xmlid': str(dash.id)})
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Filter the dashboards',
+    'res_model': 'x_compliance_view_pref',
+    'res_id': pref.id,
+    'views': [[env.ref('compliance_governance_dashboard.view_compliance_view_pref_filters').id, 'form']],
+    'target': 'new',
+}
+]]></field>
+        </record>
+        <record id="action_cg_apply_filters" model="ir.actions.server">
+            <field name="name">Apply Filters</field>
+            <field name="model_id" ref="model_x_compliance_view_pref"/>
+            <field name="state">code</field>
+            <field name="group_ids" eval="[(4, ref('group_compliance_auditor'))]"/>
+            <field name="code"><![CDATA[# Applies (cg_clear: removes) the dashboard filters, then re-opens the dashboard the user came from.
+# From a filter chip on the dashboard the link carries dashboard id * 100 + which filter to remove.
+Pref = env['x_compliance_view_pref']
+pref = record if record and record._name == 'x_compliance_view_pref' else Pref.search([('x_user_id', '=', env.uid)], limit=1)
+ALL = ['x_period', 'x_date_from', 'x_date_to', 'x_partner_id', 'x_doc_user_id', 'x_search', 'x_level_filter', 'x_owner_id']
+for extra in ('x_warehouse_id', 'x_categ_id'):
+    if extra in Pref._fields:
+        ALL.append(extra)
+CHIP = {1: ['x_period', 'x_date_from', 'x_date_to'], 2: ['x_partner_id'], 3: ['x_doc_user_id'], 4: ['x_warehouse_id'],
+        5: ['x_categ_id'], 6: ['x_search'], 7: ['x_level_filter'], 8: ['x_owner_id'], 9: ALL}
+code = int(env.context.get('active_id') or 0) if env.context.get('active_model') != 'x_compliance_view_pref' else 0
+search = env.context.get('cg_search')
+if search is not None:
+    # search box on the dashboard: the link carries the dashboard id only
+    if not pref:
+        pref = Pref.create({'x_name': env.user.name, 'x_user_id': env.uid})
+    pref.write({'x_search': (search or '').strip()[:200] or False, 'x_return_xmlid': str(code) if code else pref.x_return_xmlid})
+    code = 0
+if pref:
+    drop = []
+    if env.context.get('cg_clear'):
+        drop = ALL
+    elif code:
+        drop = CHIP.get(code % 100, [])
+        pref.write({'x_return_xmlid': str(code // 100)})
+    vals = {}
+    for f in drop:
+        if f in Pref._fields:
+            vals[f] = False
+    if pref.x_period != 'custom' and 'x_period' not in vals:
+        vals.update({'x_date_from': False, 'x_date_to': False})
+    if pref.x_period == 'custom' and pref.x_date_from and pref.x_date_to and pref.x_date_from > pref.x_date_to and 'x_period' not in vals:
+        raise UserError('"From" is after "To". Swap the two dates.')
+    if vals:
+        pref.write(vals)
+dash_id = int(pref.x_return_xmlid) if pref and (pref.x_return_xmlid or '').isdigit() else 0
+dash = env['x_compliance_dashboard'].browse(dash_id).exists() or env.ref('compliance_governance_dashboard.record_compliance_dashboard_master')
+action = {
+    'type': 'ir.actions.act_window',
+    'name': dash.x_name,
+    'res_model': 'x_compliance_dashboard',
+    'res_id': dash.id,
+    'views': [[env.ref('compliance_governance_dashboard.view_compliance_dashboard_form').id, 'form']],
+    'target': 'main',
+}
+]]></field>
+        </record>
+    </data>
+</odoo>

@@ -29,14 +29,14 @@
         <field name="name">x_isr_budget.tree</field>
         <field name="model">x_isr_budget</field>
         <field name="arch" type="xml">
-            <tree string="Budgets">
+            <list string="Budgets">
                 <field name="x_name"/>
                 <field name="x_company_id"/>
                 <field name="x_year" options="{'enable_formatting': false}"/>
                 <field name="x_quarter"/>
                 <field name="x_sales_revenue"/>
                 <field name="x_state" widget="badge" decoration-success="x_state == 'confirmed'" decoration-info="x_state == 'draft'"/>
-            </tree>
+            </list>
         </field>
     </record>
     <record id="view_x_isr_budget_form" model="ir.ui.view">
@@ -62,12 +62,12 @@
                     <notebook>
                         <page string="Budget Lines">
                             <field name="x_line_ids" nolabel="1" readonly="x_state == 'confirmed'">
-                                <tree editable="bottom">
+                                <list editable="bottom">
                                     <field name="x_sequence" widget="handle"/>
                                     <field name="x_line_type"/>
                                     <field name="x_percentage" string="Percentage (%)"/>
                                     <field name="x_amount" readonly="1"/>
-                                </tree>
+                                </list>
                             </field>
                             <div class="text-muted small">Save the budget, then Load Budget Lines adds the eight standard lines.
                                 Confirmed budgets feed the Income Statement report and the Income Statement Dashboard.</div>
@@ -85,18 +85,18 @@
     <record id="action_x_isr_budget" model="ir.actions.act_window">
         <field name="name">Budget Allocation</field>
         <field name="res_model">x_isr_budget</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
     </record>
 
     <record id="view_x_isr_mapping_tree" model="ir.ui.view">
         <field name="name">x_isr_mapping.tree</field>
         <field name="model">x_isr_mapping</field>
         <field name="arch" type="xml">
-            <tree string="Income Statement Accounts">
+            <list string="Income Statement Accounts">
                 <field name="x_company_id"/>
                 <field name="x_row_key"/>
                 <field name="x_account_ids" widget="many2many_tags" domain="[]"/>
-            </tree>
+            </list>
         </field>
     </record>
     <record id="view_x_isr_mapping_form" model="ir.ui.view">
@@ -120,7 +120,7 @@
     <record id="action_x_isr_mapping" model="ir.actions.act_window">
         <field name="name">Income Statement Accounts</field>
         <field name="res_model">x_isr_mapping</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
     </record>
 
     <!-- from a dashboard's settings straight to the mapping and the budgets it reads -->
@@ -151,6 +151,7 @@ action = {'type': 'ir.actions.act_window', 'name': 'Budget Allocation', 'res_mod
         <field name="name">x_isr_dashboard.form.shortcuts</field>
         <field name="model">x_isr_dashboard</field>
         <field name="inherit_id" ref="axiom_income_statement.view_x_isr_dashboard_form"/>
+        <field name="active" eval="True"/><!-- switched off by Odoo's 17 -> 20 upgrade -->
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
                 <button name="%(axiom_income_statement.action_isr_open_mapping)d" type="action" string="Income Statement Accounts" invisible="not id"/>

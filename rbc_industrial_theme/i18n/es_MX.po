@@ -1,0 +1,1399 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-14 18:48+0000\n"
+"PO-Revision-Date: 2026-12-14 18:48+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es_MX\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "\"Delivering the right product at the right time, every time.\""
+msgstr "\"Entregar el producto correcto en el momento correcto, siempre.\""
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "24/7 Line-Down Support"
+msgstr "Soporte 24/7 por paro de línea"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "24hr"
+msgstr "24 h"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "3950 Doniphan Dr. Ste P, El Paso, Texas 79922"
+msgstr "3950 Doniphan Dr. Ste P, El Paso, Texas 79922"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid ""
+"3950 Doniphan Dr. Ste P, El Paso, Texas 79922<br/>\n"
+"                                    Phone:"
+msgstr "3950 Doniphan Dr. Ste P, El Paso, Texas 79922<br/> Teléfono:"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "5-Minute Border Proximity to Juárez"
+msgstr "A 5 minutos de la frontera con Juárez"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "5M"
+msgstr "5M"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "5min"
+msgstr "5 min"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"<b>1946</b><span>Founded by a U.S. Navy Naval Engineering Officer on a "
+"standard of military precision.</span>"
+msgstr ""
+"<b>1946</b><span>Fundada por un oficial de ingeniería naval de la Marina de "
+"los EE. UU. bajo un estándar de precisión militar.</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"<b>Every Day</b><span>Engineer-led sales, brand-agnostic sourcing, same-day "
+"line-down response.</span>"
+msgstr ""
+"<b>Todos los días</b><span>Ventas dirigidas por ingenieros, abastecimiento "
+"multimarca y respuesta el mismo día ante líneas paradas.</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"<b>Roger Brown Co.</b><span>The founding firm's exacting quality and "
+"delivery discipline carries forward.</span>"
+msgstr ""
+"<b>Roger Brown Co.</b><span>La calidad rigurosa y la disciplina en las "
+"entregas de la empresa fundadora continúan.</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"<b>Today — RBC Industrial LLC</b><span>SDVOSB distributor in El Paso serving"
+" industrial plants and Juárez maquiladoras.</span>"
+msgstr ""
+"<b>Hoy — RBC Industrial LLC</b><span>Distribuidor SDVOSB en El Paso que "
+"atiende plantas industriales y maquiladoras de Juárez.</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+msgid ""
+"<i class=\"oi\" data-icon=\"download\"/> <span class=\"d-lg-none d-xl-"
+"inline\">Line Card</span>"
+msgstr ""
+"<i class=\"oi\" data-icon=\"download\"/> <span class=\"d-lg-none d-xl-"
+"inline\">Catálogo de líneas</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "<i class=\"oi\" data-icon=\"download\"/> Download Line Card (PDF)"
+msgstr "<i class=\"oi\" data-icon=\"download\"/> Descargar catálogo de líneas (PDF)"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_print_fallback
+msgid "<i class=\"oi\" data-icon=\"print\"/> Print / Save as PDF"
+msgstr "<i class=\"oi\" data-icon=\"print\"/> Imprimir / Guardar como PDF"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_catalog_action
+msgid "<i class=\"oi\" data-icon=\"shopping_cart\"/> Add"
+msgstr "<i class=\"oi\" data-icon=\"shopping_cart\"/> Agregar"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "<span class=\"rbc-big-badge\">SDVOSB Certified</span>"
+msgstr "<span class=\"rbc-big-badge\">Certificación SDVOSB</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid ""
+"<span class=\"rbc-cert-badge rbc-cert-badge-dark\">SDVOSB Certified</span>\n"
+"                                    \n"
+"                                    <span class=\"rbc-cert-badge rbc-cert-badge-dark\">ESC-19 #23-7457</span>"
+msgstr ""
+"<span class=\"rbc-cert-badge rbc-cert-badge-dark\">Certificación "
+"SDVOSB</span> <span class=\"rbc-cert-badge rbc-cert-badge-dark\">ESC-19 "
+"#23-7457</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "<span class=\"rbc-chips-label\">Active filters:</span>"
+msgstr "<span class=\"rbc-chips-label\">Filtros activos:</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "<span class=\"rbc-kicker\">Certifications</span>"
+msgstr "<span class=\"rbc-kicker\">Certificaciones</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "<span class=\"rbc-kicker\">Industries</span>"
+msgstr "<span class=\"rbc-kicker\">Industrias</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "<span class=\"rbc-kicker\">Knowledge Base</span>"
+msgstr "<span class=\"rbc-kicker\">Centro de conocimiento</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "<span class=\"rbc-kicker\">Our Story</span>"
+msgstr "<span class=\"rbc-kicker\">Nuestra historia</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "<span class=\"rbc-kicker\">Product lines</span>"
+msgstr "<span class=\"rbc-kicker\">Líneas de producto</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "<span class=\"rbc-kicker\">Solutions</span>"
+msgstr "<span class=\"rbc-kicker\">Soluciones</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "<span class=\"rbc-kicker\">The Difference</span>"
+msgstr "<span class=\"rbc-kicker\">La diferencia</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "<span class=\"rbc-kicker\">Values</span>"
+msgstr "<span class=\"rbc-kicker\">Valores</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "<span class=\"rbc-kicker\">Why RBC Industrial</span>"
+msgstr "<span class=\"rbc-kicker\">Por qué RBC Industrial</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+msgid ""
+"<span class=\"rbc-pulse\"/>\n"
+"                        LINE DOWN EMERGENCY? SAME-DAY DELIVERY FROM EL PASO —"
+msgstr ""
+"<span class=\"rbc-pulse\"/> ¿EMERGENCIA POR LÍNEA PARADA? ENTREGA EL MISMO "
+"DÍA DESDE EL PASO —"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_filter_aside
+msgid ""
+"<span class=\"rbc-stock in\"><i/>IN STOCK</span>\n"
+"                            <span class=\"rbc-stock low\"><i/>LOW</span>\n"
+"                            <span class=\"rbc-stock lead\"><i/>LEAD TIME</span>"
+msgstr ""
+"<span class=\"rbc-stock in\"><i/>EN EXISTENCIA</span> <span class=\"rbc-"
+"stock low\"><i/>POCAS PIEZAS</span> <span class=\"rbc-stock lead\"><i/>SOBRE"
+" PEDIDO</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Company</span>"
+msgstr "<span class=\"s_website_form_label_content\">Empresa</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid ""
+"<span class=\"s_website_form_label_content\">Email</span><span "
+"class=\"s_website_form_mark\"> *</span>"
+msgstr ""
+"<span class=\"s_website_form_label_content\">Correo electrónico</span><span "
+"class=\"s_website_form_mark\"> *</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Message</span>"
+msgstr "<span class=\"s_website_form_label_content\">Mensaje</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid ""
+"<span class=\"s_website_form_label_content\">Name</span><span "
+"class=\"s_website_form_mark\"> *</span>"
+msgstr ""
+"<span class=\"s_website_form_label_content\">Nombre</span><span "
+"class=\"s_website_form_mark\"> *</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Part Number or Need</span>"
+msgstr ""
+"<span class=\"s_website_form_label_content\">Número de parte o "
+"requerimiento</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Phone</span>"
+msgstr "<span class=\"s_website_form_label_content\">Teléfono</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "<span class=\"s_website_form_label_content\">Urgency</span>"
+msgstr "<span class=\"s_website_form_label_content\">Urgencia</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_post
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_breadcrumb
+msgid "<span class=\"sep\">›</span>"
+msgstr "<span class=\"sep\">›</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_product
+msgid ""
+"<span><span class=\"rbc-pulse\"/><b>LINE DOWN?</b> Need this part dispatched"
+" today from El Paso?</span>"
+msgstr ""
+"<span><span class=\"rbc-pulse\"/><b>¿LÍNEA PARADA?</b> ¿Necesita esta pieza "
+"despachada hoy desde El Paso?</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_filter_aside
+msgid "<span>Filter Products</span>"
+msgstr "<span>Filtrar productos</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_post
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_print_fallback
+msgid "<span>Knowledge Base · www.rbc-industrial.com</span>"
+msgstr "<span>Centro de conocimiento · www.rbc-industrial.com</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_product
+msgid ""
+"<span>Supplier diversity:</span><span class=\"rbc-cert-badge\">SDVOSB</span>"
+msgstr ""
+"<span>Diversidad de proveedores:</span><span class=\"rbc-cert-"
+"badge\">SDVOSB</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "A Legacy of Precision Since 1946"
+msgstr "Un legado de precisión desde 1946"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"A service-disabled veteran-owned distributor with a 1946 military precision "
+"legacy — now El Paso's mission-critical partner for industrial MRO and power"
+" transmission."
+msgstr ""
+"Distribuidor propiedad de un veterano con discapacidad por servicio, con un "
+"legado de precisión militar desde 1946; hoy, el socio de misión crítica de "
+"El Paso en MRO industrial y transmisión de potencia."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "A veteran-owned commitment to the people who keep plants running."
+msgstr ""
+"El compromiso de una empresa de veteranos con quienes mantienen las plantas "
+"funcionando."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "About RBC Industrial"
+msgstr "Acerca de RBC Industrial"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Action"
+msgstr "Acción"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_catalog_action
+msgid "Add to Cart"
+msgstr "Agregar al carrito"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_filter_aside
+msgid "All Products"
+msgstr "Todos los productos"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "All engineering articles →"
+msgstr "Todos los artículos de ingeniería →"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "Application, quantities, required specs, cross-reference info…"
+msgstr ""
+"Aplicación, cantidades, especificaciones requeridas, datos de equivalencia…"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid ""
+"As a Service-Disabled Veteran-Owned small business, RBC Industrial carries "
+"federal and state certifications that open doors for prime contractors and "
+"government buyers alike."
+msgstr ""
+"Como pequeña empresa propiedad de un veterano con discapacidad por servicio,"
+" RBC Industrial cuenta con certificaciones federales y estatales que abren "
+"puertas a contratistas principales y compradores de gobierno por igual."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Assembly and process lines that run around the clock."
+msgstr "Líneas de ensamble y de proceso que operan las 24 horas."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "BA"
+msgstr "MM"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"Based in El Paso at <strong>3950 Doniphan Dr. Ste P</strong>, we operate as "
+"a <strong>brand-agnostic sourcing partner</strong>: no captive brand quotas,"
+" no sales scripts — just the right part, cross-referenced and delivered at "
+"the right time."
+msgstr ""
+"Desde El Paso, en <strong>3950 Doniphan Dr. Ste P</strong>, operamos como un"
+" <strong>socio de abastecimiento multimarca</strong>: sin cuotas de marca "
+"cautivas ni guiones de venta, solo la pieza correcta, con su equivalencia "
+"verificada y entregada a tiempo."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_bearings_el_paso
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Bearings in El Paso, TX"
+msgstr "Rodamientos en El Paso, TX"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_post
+msgid "Blog Post Title"
+msgstr "Título del artículo"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_product
+msgid "Brand-Agnostic Cross-Reference"
+msgstr "Equivalencias multimarca"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Brand-Agnostic Sourcing"
+msgstr "Abastecimiento multimarca"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Brand-agnostic advice — we recommend what runs, not what pays."
+msgstr ""
+"Asesoría multimarca: recomendamos lo que funciona, no lo que más deja."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Brands We Stock &amp; Cross-Reference"
+msgstr "Marcas que manejamos y referencias cruzadas"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Browse by Solution"
+msgstr "Explore por solución"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Built for Plants That Can't Afford to Stop"
+msgstr "Hecho para plantas que no pueden detenerse"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Business Hours"
+msgstr "Horario de atención"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+msgid "CALL 915-845-8188"
+msgstr "LLAME AL 915-845-8188"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_bearings_el_paso
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_product
+msgid "Call 915-845-8188"
+msgstr "Llame al 915-845-8188"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_bearings_el_paso
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_post
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Call Carlos Directly (915-845-8188)"
+msgstr "Llame directamente a Carlos (915-845-8188)"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_index
+msgid "Card view"
+msgstr "Vista de tarjetas"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+msgid "Cart"
+msgstr "Carrito"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_filter_aside
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Category"
+msgstr "Categoría"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Certified for Government &amp; Prime Contractors"
+msgstr "Certificados para gobierno y contratistas principales"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Certified. Verified. Mission-Ready."
+msgstr "Certificados. Verificados. Listos para la misión."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_catalog_action
+msgid "Choose options"
+msgstr "Elegir opciones"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_filter_aside
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Clear all"
+msgstr "Limpiar todo"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Company Timeline"
+msgstr "Trayectoria de la empresa"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "Company name"
+msgstr "Nombre de la empresa"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_bearings_el_paso
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Contact"
+msgstr "Contacto"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Contact RBC Industrial"
+msgstr "Contacto con RBC Industrial"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Cross-Reference Expertise"
+msgstr "Expertos en equivalencias"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Cross-border supply to Ciudad Juárez, five minutes away."
+msgstr "Suministro transfronterizo a Ciudad Juárez, a cinco minutos."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Description"
+msgstr "Descripción"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Don't See Your Part Number"
+msgstr "¿No encuentra su número de parte?"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+msgid "Download Line Card (PDF)"
+msgstr "Descargar catálogo de líneas (PDF)"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "EN"
+msgstr "IN"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid ""
+"Eliminate Downtime.<br/><span class=\"rbc-gold\">Deliver the Right Part, "
+"Every Time.</span>"
+msgstr ""
+"Elimine los paros.<br/><span class=\"rbc-gold\">La pieza correcta, siempre a"
+" tiempo.</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Email — Sales &amp; Quotes"
+msgstr "Correo — Ventas y cotizaciones"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Emergency Response"
+msgstr "Respuesta a emergencias"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "Emergency — line down"
+msgstr "Emergencia — línea parada"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Engineer-Led Sales Team"
+msgstr "Equipo de ventas dirigido por ingenieros"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Engineer-Led, Not Order-Taking"
+msgstr "Dirigidos por ingenieros, no por capturistas"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Engineering Intelligence, On Demand"
+msgstr "Conocimiento de ingeniería, cuando lo necesite"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Engineering Knowledge Base"
+msgstr "Base de conocimiento de ingeniería"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Engineers"
+msgstr "Ingenieros"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Engineers on the Phone"
+msgstr "Ingenieros al teléfono"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid ""
+"Engineers scan for part numbers — every row is cross-referenced, specified, "
+"and ready for order or quote. Stock status reflects our El Paso warehouse."
+msgstr ""
+"Catálogo de productos pensado para ingenieros: cada número de parte tiene su"
+" equivalencia y especificación, listo para pedido o cotización. La "
+"existencia corresponde a nuestro almacén de El Paso."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"Equivalent parts across manufacturers, so you are never locked into one "
+"brand or a sole-source lead time."
+msgstr ""
+"Piezas equivalentes entre fabricantes, para que nunca dependa de una sola "
+"marca ni del tiempo de entrega de un proveedor único."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid ""
+"Every line down costs production, and every wrong part costs a second "
+"downtime. We engineer our supply chain around one metric: uptime."
+msgstr ""
+"Cada línea parada cuesta producción, y cada pieza equivocada provoca un "
+"segundo paro. Diseñamos nuestra cadena de suministro en torno a una sola "
+"métrica: la disponibilidad operativa."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"Every recommendation is measured against one metric: keeping your production"
+" line running."
+msgstr ""
+"Cada recomendación se mide con una sola métrica: mantener su línea de "
+"producción en marcha."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "Expedited — 24 hours"
+msgstr "Urgente — 24 horas"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Fax"
+msgstr "Fax"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"Federally recognized SDVOSB certification supporting set-aside "
+"opportunities."
+msgstr ""
+"Certificación SDVOSB con reconocimiento federal, que respalda oportunidades "
+"de contratación reservada."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid ""
+"Field-tested technical guidance from our team of trained engineers — the "
+"same people who answer your phones."
+msgstr ""
+"Guía técnica probada en campo por nuestro equipo de ingenieros capacitados: "
+"las mismas personas que contestan sus llamadas."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Food &amp; Beverage"
+msgstr "Alimentos y bebidas"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "For immediate line-down emergencies, call"
+msgstr "Para emergencias inmediatas por línea parada, llame al"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Founded"
+msgstr "Fundada"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"Founded on the exacting standards of a U.S. Navy Naval Engineering Officer "
+"in 1946."
+msgstr ""
+"Fundada en 1946 bajo los rigurosos estándares de un oficial de ingeniería "
+"naval de la Marina de los EE. UU."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"From Military Precision to <span class=\"rbc-gold\">Mission-Critical "
+"Industry.</span>"
+msgstr ""
+"De la precisión militar a la <span class=\"rbc-gold\">industria de misión "
+"crítica.</span>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Government &amp; Defense"
+msgstr "Gobierno y defensa"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Heavy-duty power transmission for abrasive duty cycles."
+msgstr ""
+"Transmisión de potencia de servicio pesado para ciclos de trabajo abrasivos."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_post
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_breadcrumb
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+msgid "Home"
+msgstr "Inicio"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Include part numbers and quantities for fastest turnaround."
+msgstr "Incluya números de parte y cantidades para una respuesta más rápida."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Industrial Bearings Catalog"
+msgstr "Catálogo de rodamientos industriales"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Industrial Product Lines"
+msgstr "Líneas de productos industriales"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Industries We Serve"
+msgstr "Industrias que atendemos"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid ""
+"Integrated solution families covering the mechanical and electrical side of "
+"industrial uptime — for manufacturing, refining, mining, and the maquiladora"
+" corridor."
+msgstr ""
+"Familias de soluciones integradas que cubren el lado mecánico y eléctrico de"
+" la disponibilidad industrial: para manufactura, refinación, minería y el "
+"corredor maquilador."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Integrity"
+msgstr "Integridad"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_index
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_post
+msgid "Knowledge Base"
+msgstr "Centro de conocimiento"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_index
+msgid "Layout"
+msgstr "Diseño"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid ""
+"Line down? Select \"Emergency\" for priority handling. Otherwise we respond "
+"the same business day."
+msgstr ""
+"¿Línea parada? Seleccione \"Emergencia\" para atención prioritaria. De lo "
+"contrario, respondemos el mismo día hábil."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Line-down emergency line — 915-845-8188"
+msgstr "Línea de emergencia por línea parada — 915-845-8188"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_index
+msgid "List view"
+msgstr "Vista de lista"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_product
+msgid ""
+"Long description: applications, cross-references and compatibility notes."
+msgstr ""
+"Descripción detallada: aplicaciones, equivalencias y notas de "
+"compatibilidad."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "MIL"
+msgstr "MIL"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Manufacturing"
+msgstr "Manufactura"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Maquiladoras"
+msgstr "Maquiladoras"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Military Precision Legacy"
+msgstr "Legado de precisión militar"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Mining &amp; Aggregates"
+msgstr "Minería y agregados"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Monday – Friday: 7:00 AM – 5:00 PM MT<br/>Emergency line: 915-845-8188"
+msgstr ""
+"Lunes a viernes: 7:00 a. m. – 5:00 p. m. (MT)<br/>Línea de emergencia: "
+"915-845-8188"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_index
+msgid "No articles found."
+msgstr "No se encontraron artículos."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid ""
+"No captive brand quotas. We cross-reference and source the right part from "
+"SKF, Timken, Parker, Baldor-Reliance, and beyond."
+msgstr ""
+"Sin cuotas de marca cautivas. Hacemos la equivalencia y surtimos la pieza "
+"correcta de SKF, Timken, Parker, Baldor-Reliance y más."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Not Sure Which Part You Need?"
+msgstr "¿No sabe qué pieza necesita?"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid ""
+"Not every stocked bearing, bushing, timing belt or MRO SKU is published "
+"online yet. Your searched part number"
+msgstr ""
+"No todos los rodamientos, bujes, bandas de sincronización o SKU de MRO en "
+"existencia están publicados en línea todavía. El número de parte que buscó"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Oil, Gas &amp; Refining"
+msgstr "Petróleo, gas y refinación"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"Our team of <strong>trained engineers</strong> applies the same rigor a "
+"naval engineer would to a ship's drivetrain — because an idled production "
+"line has the same cost as an idled mission."
+msgstr ""
+"Nuestro equipo de <strong>ingenieros capacitados</strong> aplica el mismo "
+"rigor que un ingeniero naval al tren motriz de un buque, porque una línea de"
+" producción detenida cuesta lo mismo que una misión detenida."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid ""
+"Our warehouse at 3950 Doniphan Dr. ships critical parts the same day you "
+"call. Line-down emergencies jump the queue."
+msgstr ""
+"Nuestro almacén en 3950 Doniphan Dr. envía piezas críticas el mismo día que "
+"usted llama. Las emergencias por línea parada tienen prioridad."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Part No"
+msgstr "No. de parte"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Phone — Line Down Emergencies"
+msgstr "Teléfono — Emergencias por línea parada"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Power Transmission &amp; Drives"
+msgstr "Transmisión de potencia y accionamientos"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Precision"
+msgstr "Precisión"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Price"
+msgstr "Precio"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Product Catalog"
+msgstr "Catálogo de productos"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Product Lines &amp; Hubs"
+msgstr "Líneas de producto y centros"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Pumps, seals and bearings rated for heat and pressure."
+msgstr "Bombas, sellos y rodamientos especificados para calor y presión."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Put an Engineer on Your Parts Team."
+msgstr "Sume un ingeniero a su equipo de refacciones."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "QD Flanged Bushings (JA–W)"
+msgstr "Bujes bridados QD (JA–W)"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Quote response on standard requests"
+msgstr "Respuesta de cotización en solicitudes estándar"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote
+msgid "Quoting:"
+msgstr "Cotizando:"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_post
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+msgid "RBC Industrial"
+msgstr "RBC Industrial"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "RBC Industrial LLC"
+msgstr "RBC Industrial LLC"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "RBC Industrial LLC. All rights reserved."
+msgstr "RBC Industrial LLC. Todos los derechos reservados."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+msgid "RBC Industrial home"
+msgstr "Inicio de RBC Industrial"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid ""
+"RBC Industrial is your mission-critical partner for bearings, power "
+"transmission, fluid dynamics, and MRO supply — sourced brand-agnostically, "
+"shipped same-day from El Paso, and supported by a sales team of trained "
+"engineers."
+msgstr ""
+"RBC Industrial es su socio de misión crítica en rodamientos, transmisión de "
+"potencia, sistemas de fluidos y suministro MRO: abastecimiento multimarca, "
+"envío el mismo día desde El Paso y un equipo de ventas formado por "
+"ingenieros capacitados."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_product
+msgid ""
+"RBC Industrial sources agnostically — our engineers verify "
+"interchangeability and quote the best available cross-reference for lead "
+"time and price."
+msgstr ""
+"RBC Industrial abastece multimarca: nuestros ingenieros verifican la "
+"intercambiabilidad y cotizan la mejor equivalencia disponible en tiempo de "
+"entrega y precio."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"RBC Industrial traces its roots to <strong>1946</strong>, when a U.S. Navy "
+"Naval Engineering Officer founded the original firm on a simple but "
+"demanding standard: <strong>military precision</strong>. What began as the "
+"Roger Brown Co. legacy of exacting quality and disciplined delivery has "
+"evolved into today's RBC Industrial — a modern, service-disabled veteran-"
+"owned distributor serving heavy industry across the border region."
+msgstr ""
+"RBC Industrial tiene sus raíces en <strong>1946</strong>, cuando un oficial "
+"de ingeniería naval de la Marina de los EE. UU. fundó la empresa original "
+"con un estándar sencillo pero exigente: <strong>precisión militar</strong>. "
+"Lo que comenzó como el legado de calidad rigurosa y entregas disciplinadas "
+"de Roger Brown Co. evolucionó en la RBC Industrial de hoy: un distribuidor "
+"moderno, propiedad de un veterano con discapacidad por servicio, que atiende"
+" a la industria pesada de toda la región fronteriza."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_catalog_action
+msgid "RFQ"
+msgstr "Cotizar"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid ""
+"Reach our engineer-led sales team for quotes, cross-references, and line-"
+"down emergencies. Same-day response from El Paso."
+msgstr ""
+"Comuníquese con nuestro equipo de ventas de ingeniería para cotizaciones, "
+"equivalencias y emergencias por línea parada. Respuesta el mismo día desde "
+"El Paso."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote
+msgid "Referencing:"
+msgstr "Referencia:"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Reliability"
+msgstr "Confiabilidad"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Request Same-Day Availability &amp; Cross-Reference for \""
+msgstr "Solicite disponibilidad el mismo día y referencia cruzada para \""
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_bearings_el_paso
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_post
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_product
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Request a Quote"
+msgstr "Solicitar cotización"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Request a Quote (RFQ)"
+msgstr "Solicitar cotización (RFQ)"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_catalog_action
+msgid "Request a quote"
+msgstr "Solicitar cotización"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Resources"
+msgstr "Recursos"
+
+#. module: rbc_industrial_theme
+#: model:ir.ui.view,website_meta_title:rbc_industrial_theme.rbc_return_policy
+msgid "Return & Refund Policy | RBC Industrial LLC (El Paso, TX)"
+msgstr ""
+"Política de Devoluciones y Reembolsos | RBC Industrial LLC (El Paso, TX)"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_return_policy
+msgid "Return &amp; Refund Policy"
+msgstr "Política de devoluciones y reembolsos"
+
+#. module: rbc_industrial_theme
+#: model:ir.ui.view,website_meta_description:rbc_industrial_theme.rbc_return_policy
+msgid ""
+"Return and refund policy for bearings, power transmission components, "
+"bushings and MRO supplies from RBC Industrial LLC (El Paso, TX)."
+msgstr ""
+"Condiciones de devolución, trazabilidad mecánica y cargo por "
+"reabastecimiento del 20% para baleros, bujes y transmisión de potencia en "
+"RBC Industrial."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "SDVOSB"
+msgstr "SDVOSB"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "SDVOSB sourcing."
+msgstr "Abastecimiento SDVOSB."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_return_policy
+msgid "Sales@rbc-industrial.com"
+msgstr "Sales@rbc-industrial.com"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Same Business Day"
+msgstr "El mismo día hábil"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Same-Day Response from El Paso"
+msgstr "Respuesta el mismo día desde El Paso"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Same-Day Support"
+msgstr "Soporte el mismo día"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Same-day delivery from El Paso. Emergency calls jump the queue."
+msgstr ""
+"Entrega el mismo día desde El Paso. Las llamadas de emergencia tienen "
+"prioridad."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Same-day response and delivery you can plan a shutdown around."
+msgstr ""
+"Respuesta y entrega el mismo día, con las que puede planear un paro "
+"programado."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid ""
+"Search mission-critical bearings, power transmission, fluid dynamics and MRO"
+" parts from RBC Industrial — same-day delivery from El Paso to Juárez."
+msgstr ""
+"Busque rodamientos, transmisión de potencia, sistemas de fluidos y "
+"refacciones MRO de misión crítica en RBC Industrial: entrega el mismo día de"
+" El Paso a Juárez."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_filter_aside
+msgid "Search values"
+msgstr "Buscar valores"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_catalog_action
+msgid "Select"
+msgstr "Elegir"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid ""
+"Send the application or the part you are replacing — our team will specify "
+"and quote it the same business day."
+msgstr ""
+"Envíenos la aplicación o la pieza que va a reemplazar: nuestro equipo la "
+"especifica y la cotiza el mismo día hábil."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"Send us the part and the application — we'll source it, often same day from "
+"El Paso."
+msgstr ""
+"Envíenos la pieza y la aplicación: la conseguimos, muchas veces el mismo día"
+" desde El Paso."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Service"
+msgstr "Servicio"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Service-Disabled Veteran-Owned"
+msgstr "Empresa de veterano con discapacidad por servicio"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Service-Disabled Veteran-Owned (SDVOSB) · Founded 1946"
+msgstr ""
+"Empresa de veterano con discapacidad por servicio (SDVOSB) · Fundada en 1946"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid ""
+"Service-disabled veteran-owned distributor of mechanical power transmission equipment,\n"
+"                                    bearings, and MRO supplies. Founded 1946 — delivering the right product at the right time, every time."
+msgstr ""
+"Distribuidor propiedad de un veterano con discapacidad por servicio, "
+"especializado en equipo mecánico de transmisión de potencia, rodamientos y "
+"suministros MRO. Fundada en 1946: el producto correcto, en el momento "
+"correcto, siempre."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Solutions"
+msgstr "Soluciones"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Solutions for Mission-Critical Uptime"
+msgstr "Soluciones para una operación de misión crítica"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Specs"
+msgstr "Especificaciones"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Split-Taper Bushings"
+msgstr "Bujes Split-Taper"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "Standard — same business day"
+msgstr "Estándar — el mismo día hábil"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid "Stock"
+msgstr "Existencia"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_filter_aside
+msgid "Stock status"
+msgstr "Existencia"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "Submit Quote Request"
+msgstr "Enviar solicitud de cotización"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_post
+msgid "Subtitle"
+msgstr "Subtítulo"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Suministro Industrial a Cd. Juárez"
+msgstr "Suministro Industrial a Cd. Juárez"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "Taper-Lock Bushings (1008–5050)"
+msgstr "Bujes Taper-Lock (1008–5050)"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_blog_index
+msgid ""
+"Technical intelligence for plant operators, maintenance managers, and "
+"procurement officers — written by RBC Industrial's engineers."
+msgstr ""
+"Información técnica para operadores de planta, gerentes de mantenimiento y "
+"compradores, escrita por los ingenieros de RBC Industrial."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote
+msgid ""
+"Tell us the part you need. Our engineers confirm availability, cross-"
+"references and pricing — ideal for custom, line-down, or hard-to-find parts."
+msgstr ""
+"Díganos qué pieza necesita. Nuestros ingenieros confirman disponibilidad, "
+"equivalencias y precios: ideal para piezas especiales, de línea parada o "
+"difíciles de conseguir."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "The RBC Industrial Mission"
+msgstr "La misión de RBC Industrial"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "The right part, specified correctly, the first time."
+msgstr "La pieza correcta, bien especificada, a la primera."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "To Juárez Border"
+msgstr "A la frontera con Juárez"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_header
+msgid "Toggle navigation"
+msgstr "Mostrar navegación"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"Torque curves, bearing preload, seal chemistry — our sales team speaks your "
+"language."
+msgstr ""
+"Curvas de par, precarga de rodamientos, química de sellos: nuestro equipo de"
+" ventas habla su idioma."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "UP"
+msgstr "OP"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid ""
+"Unmatched cross-border supply to Juárez maquiladoras. Downtime stops at the "
+"border — parts keep moving."
+msgstr ""
+"Suministro transfronterizo sin igual para las maquiladoras de Juárez. El "
+"paro se queda en la frontera; las piezas siguen avanzando."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "Uptime-First Mentality"
+msgstr "La disponibilidad operativa primero"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Warehouse &amp; Office"
+msgstr "Almacén y oficina"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_solutions
+msgid "Wash-down rated bearings and stainless components."
+msgstr ""
+"Rodamientos aptos para lavado a presión y componentes de acero inoxidable."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid ""
+"We source brand-agnostically across 15,000+ off-catalog SKUs — our engineers"
+" cross-reference and quote the same business day from El Paso."
+msgstr ""
+"Abastecemos de forma multimarca más de 15,000 SKU fuera de catálogo: "
+"nuestros ingenieros hacen la referencia cruzada y cotizan el mismo día hábil"
+" desde El Paso."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "What We Stand On"
+msgstr "En qué creemos"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid ""
+"When you call RBC, you reach someone who can read your spec sheet back to "
+"you — and challenge it if it's wrong for the application."
+msgstr ""
+"Cuando llama a RBC, habla con alguien capaz de revisar su hoja de "
+"especificaciones y cuestionarla si no es la adecuada para la aplicación."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_about
+msgid "XR"
+msgstr "EQ"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid "Years of Legacy"
+msgstr "Años de trayectoria"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_home
+msgid ""
+"Your calls are answered by trained engineers who speak torque curves, "
+"bearing preload, and seal compatibility — not scripted order-takers."
+msgstr ""
+"Sus llamadas las atienden ingenieros capacitados que dominan curvas de par, "
+"precarga de rodamientos y compatibilidad de sellos, no capturistas con "
+"guion."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "Your full name"
+msgstr "Su nombre completo"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_contact
+msgid "Your request is handled by trained engineers, not order-takers"
+msgstr "Su solicitud la atienden ingenieros capacitados, no capturistas"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_breadcrumb
+msgid "breadcrumb"
+msgstr "ruta de navegación"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "e.g. SKF 6205-2RS / or describe application"
+msgstr "p. ej. SKF 6205-2RS / o describa la aplicación"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "instead of waiting on this form."
+msgstr "en lugar de esperar la respuesta de este formulario."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_shop
+msgid ""
+"is pre-filled below — Carlos Ramirez and our engineering team confirm "
+"availability and pricing the same business day."
+msgstr ""
+"ya aparece abajo: Carlos Ramirez y nuestro equipo de ingeniería confirman "
+"disponibilidad y precio el mismo día hábil."
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_quote_form
+msgid "you@company.com"
+msgstr "usted@empresa.com"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_layout_footer
+msgid "| Fax: 915-845-8183<br/>"
+msgstr "| Fax: 915-845-8183<br/>"
+
+#. module: rbc_industrial_theme
+#: model_terms:ir.ui.view,arch_db:rbc_industrial_theme.rbc_product_title
+msgid "— EL PASO"
+msgstr "— EL PASO"

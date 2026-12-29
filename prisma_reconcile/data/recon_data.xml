@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_recon_run" model="ir.sequence">
+            <field name="name">Reconciliation run</field>
+            <field name="code">recon.run</field>
+            <field name="prefix">REC/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="category_accounting" model="recon.category"><field name="name">Accounting</field><field name="sequence">10</field><field name="color">4</field></record>
+        <record id="category_bank" model="recon.category"><field name="name">Bank and cash</field><field name="sequence">20</field><field name="color">10</field></record>
+        <record id="category_inventory" model="recon.category"><field name="name">Inventory</field><field name="sequence">30</field><field name="color">2</field></record>
+        <record id="category_sales" model="recon.category"><field name="name">Sales</field><field name="sequence">40</field><field name="color">3</field></record>
+        <record id="category_purchases" model="recon.category"><field name="name">Purchases</field><field name="sequence">50</field><field name="color">5</field></record>
+        <record id="category_payments" model="recon.category"><field name="name">Payments</field><field name="sequence">60</field><field name="color">6</field></record>
+        <record id="category_migration" model="recon.category"><field name="name">Migration</field><field name="sequence">90</field><field name="color">8</field></record>
+
+        <record id="reason_timing" model="recon.reason"><field name="name">Timing difference</field><field name="code">TIM</field><field name="sequence">10</field><field name="resolution">explained</field>
+            <field name="description">Booked in one source in this period and in the other in the next period. Clears by itself.</field></record>
+        <record id="reason_manual" model="recon.reason"><field name="name">Manual journal entry</field><field name="code">MJE</field><field name="sequence">20</field><field name="resolution">to_fix</field>
+            <field name="description">An entry typed by hand changed one side only. Reverse it or book the other side.</field></record>
+        <record id="reason_draft" model="recon.reason"><field name="name">Draft entry</field><field name="code">DRF</field><field name="sequence">30</field><field name="resolution">to_fix</field>
+            <field name="description">A document is still in draft. Post it or delete it.</field></record>
+        <record id="reason_unreconciled" model="recon.reason"><field name="name">Unreconciled payment</field><field name="code">UNR</field><field name="sequence">40</field><field name="resolution">to_fix</field>
+            <field name="description">A payment is not matched with the document it pays.</field></record>
+        <record id="reason_partner" model="recon.reason"><field name="name">Missing partner</field><field name="code">PTN</field><field name="sequence">50</field><field name="resolution">to_fix</field></record>
+        <record id="reason_account" model="recon.reason"><field name="name">Wrong account</field><field name="code">ACC</field><field name="sequence">60</field><field name="resolution">to_fix</field></record>
+        <record id="reason_missing" model="recon.reason"><field name="name">Missing record</field><field name="code">MIS</field><field name="sequence">70</field><field name="resolution">to_fix</field>
+            <field name="description">The record exists in one source only, for example a payment without its transaction or an order not synchronised.</field></record>
+        <record id="reason_duplicate" model="recon.reason"><field name="name">Duplicate</field><field name="code">DUP</field><field name="sequence">80</field><field name="resolution">to_fix</field></record>
+        <record id="reason_rounding" model="recon.reason"><field name="name">Rounding</field><field name="code">RND</field><field name="sequence">90</field><field name="resolution">accepted</field></record>
+        <record id="reason_fx" model="recon.reason"><field name="name">Exchange rate</field><field name="code">FX</field><field name="sequence">100</field><field name="resolution">explained</field></record>
+        <record id="reason_negative" model="recon.reason"><field name="name">Negative stock</field><field name="code">NEG</field><field name="sequence">110</field><field name="resolution">to_fix</field></record>
+        <record id="reason_mapping" model="recon.reason"><field name="name">Key not mapped</field><field name="code">MAP</field><field name="sequence">120</field><field name="resolution">to_fix</field>
+            <field name="description">The two sources name the same thing differently. Add a value mapping.</field></record>
+        <record id="reason_not_matched" model="recon.reason"><field name="name">Not matched yet</field><field name="code">NMY</field><field name="sequence">130</field><field name="resolution">to_fix</field></record>
+        <record id="reason_external" model="recon.reason"><field name="name">Error in the other system</field><field name="code">EXT</field><field name="sequence">140</field><field name="resolution">accepted</field></record>
+    </data>
+
+    <record id="cron_scheduled" model="ir.cron">
+        <field name="name">Reconciliation: scheduled runs and re-checks</field>
+        <field name="model_id" ref="model_recon_comparison"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_scheduled()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+    </record>
+
+    <record id="cron_process_queue" model="ir.cron">
+        <field name="name">Reconciliation: compute queued runs</field>
+        <field name="model_id" ref="model_recon_run"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_process_queue()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

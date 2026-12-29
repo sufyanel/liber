@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Pricelist tiers -->
+    <record id="model_x_pricelist_tier" model="ir.model">
+        <field name="name">Pricelist Tier</field>
+        <field name="model">x_pricelist_tier</field>
+    </record>
+    <record id="field_tier_name" model="ir.model.fields">
+        <field name="model_id" ref="model_x_pricelist_tier"/><field name="name">x_name</field>
+        <field name="field_description">Tier Name</field><field name="ttype">char</field><field name="required" eval="True"/>
+    </record>
+    <record id="field_tier_margin" model="ir.model.fields">
+        <field name="model_id" ref="model_x_pricelist_tier"/><field name="name">x_margin</field>
+        <field name="field_description">Gross Margin (%)</field><field name="ttype">float</field>
+        <field name="help">Default gross margin for pricelists on this tier: price = cost / (1 - margin). 50% doubles the cost.</field>
+    </record>
+    <record id="field_tier_code" model="ir.model.fields">
+        <field name="model_id" ref="model_x_pricelist_tier"/><field name="name">x_code</field>
+        <field name="field_description">Code</field><field name="ttype">char</field>
+    </record>
+    <record id="field_tier_sequence" model="ir.model.fields">
+        <field name="model_id" ref="model_x_pricelist_tier"/><field name="name">x_sequence</field>
+        <field name="field_description">Sequence</field><field name="ttype">integer</field>
+    </record>
+    <!-- Contacts -->
+    <record id="field_partner_tier" model="ir.model.fields">
+        <field name="model_id" ref="base.model_res_partner"/><field name="name">x_tier_id</field>
+        <field name="field_description">Pricelist Tier</field><field name="ttype">many2one</field><field name="relation">x_pricelist_tier</field>
+    </record>
+    <!-- Pricelists -->
+    <record id="field_pricelist_is_cost" model="ir.model.fields">
+        <field name="model_id" ref="product.model_product_pricelist"/><field name="name">x_is_cost_pricelist</field>
+        <field name="field_description">Vendor Cost Pricelist</field><field name="ttype">boolean</field>
+        <field name="help">This pricelist holds vendor costs (filled by Sync Vendor Prices). Customer pricelists are based on it.</field>
+    </record>
+    <record id="field_pricelist_cost_pl" model="ir.model.fields">
+        <field name="model_id" ref="product.model_product_pricelist"/><field name="name">x_cost_pricelist_id</field>
+        <field name="field_description">Based on Vendor Cost Pricelist</field><field name="ttype">many2one</field><field name="relation">product.pricelist</field>
+    </record>
+    <record id="field_pricelist_tier" model="ir.model.fields">
+        <field name="model_id" ref="product.model_product_pricelist"/><field name="name">x_tier_id</field>
+        <field name="field_description">Tier</field><field name="ttype">many2one</field><field name="relation">x_pricelist_tier</field>
+    </record>
+    <record id="field_pricelist_margin" model="ir.model.fields">
+        <field name="model_id" ref="product.model_product_pricelist"/><field name="name">x_margin</field>
+        <field name="field_description">Gross Margin (%)</field><field name="ttype">float</field>
+        <field name="help">Gross margin applied by Sync Vendor Prices; empty uses the tier's margin.</field>
+    </record>
+    <record id="field_pricelist_rule" model="ir.model.fields">
+        <field name="model_id" ref="product.model_product_pricelist"/><field name="name">x_cost_rule</field>
+        <field name="field_description">Cost Rule</field><field name="ttype">selection</field>
+        <field name="help">Vendor price list first: the preferred or top vendor price list line, else the latest posted vendor bill, else the average cost. Higher of: whichever of vendor price list and last bill is higher.</field>
+    </record>
+    <!-- Pricelist rules -->
+    <record id="field_item_source" model="ir.model.fields">
+        <field name="model_id" ref="product.model_product_pricelist_item"/><field name="name">x_cost_source</field>
+        <field name="field_description">Cost Source</field><field name="ttype">selection</field><field name="readonly" eval="True"/>
+    </record>
+    <record id="field_item_vendor" model="ir.model.fields">
+        <field name="model_id" ref="product.model_product_pricelist_item"/><field name="name">x_cost_vendor_id</field>
+        <field name="field_description">Cost Vendor</field><field name="ttype">many2one</field><field name="relation">res.partner</field><field name="readonly" eval="True"/>
+    </record>
+    <record id="field_item_margin" model="ir.model.fields">
+        <field name="model_id" ref="product.model_product_pricelist_item"/><field name="name">x_gross_margin</field>
+        <field name="field_description">Gross Margin (%)</field><field name="ttype">float</field>
+        <field name="help">Gross margin for this line; change it and click Sync Vendor Prices to apply.</field>
+    </record>
+
+
+    <!-- Choices of the two dropdowns, as their own records so module upgrades update them in place -->
+    <record id="sel_rule_priority" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_pricelist_rule"/><field name="value">priority</field><field name="name">Vendor price list first</field><field name="sequence">1</field>
+    </record>
+    <record id="sel_rule_highest" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_pricelist_rule"/><field name="value">highest</field><field name="name">Higher of vendor price list and last vendor bill</field><field name="sequence">2</field>
+    </record>
+    <record id="sel_source_pricelist" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_item_source"/><field name="value">vendor_pricelist</field><field name="name">Vendor price list</field><field name="sequence">1</field>
+    </record>
+    <record id="sel_source_bill" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_item_source"/><field name="value">vendor_bill</field><field name="name">Vendor bill</field><field name="sequence">2</field>
+    </record>
+    <record id="sel_source_average" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_item_source"/><field name="value">average_cost</field><field name="name">Average cost</field><field name="sequence">3</field>
+    </record>
+    <!-- sort order once its fields exist -->
+    <record id="model_x_pricelist_tier" model="ir.model">
+        <field name="order">x_sequence, x_name</field>
+    </record>
+</odoo>
