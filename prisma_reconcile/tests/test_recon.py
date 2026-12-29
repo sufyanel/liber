@@ -554,3 +554,136 @@ class TestReconAssistant(ReconCommon):
         self.assertIn('Next step', run.next_step) if run.result == 'differences' else self.assertTrue(run.next_step)
         comp.action_run()
         self.assertEqual(comp.last_run_id.last_check_id, run)
+
+
+@tagged('post_install', '-at_install')
+class TestReconResolve(ReconCommon):
+    """Each cause of a difference gets the right suggestion, and its fix works."""
+
+    def _pair(self, a_kw=None, b_kw=None, b_measure_factor=None):
+        comp = self._comparison()
+        self._aml_source(comp, 'Side A', 10, **(a_kw or {}))
+        src_b = self._aml_source(comp, 'Side B', 20, **(b_kw or {}))
+        if b_measure_factor:
+            src_b.measure_ids.factor = b_measure_factor
+        return comp
+
+    def _sug(self, run, kind):
+        return run.suggestion_ids.filtered(lambda s: s.kind == kind)
+
+    def test_draft_is_found_and_posted(self):
+        draft = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': self.journal.id, 'date': self.day, 'ref': 'DRAFT',
+            'line_ids': [(0, 0, {'account_id': self.acc_a.id, 'name': 'd', 'debit': 40.0}),
+                         (0, 0, {'account_id': self.acc_x.id, 'name': 'd', 'credit': 40.0})]})
+        comp = self._pair(a_kw={'posted_only': False})
+        run = self._run(comp)
+        sug = self._sug(run, 'draft')
+        self.assertEqual(len(sug), 1)
+        self.assertEqual(sug.confidence, 'high')
+        self.assertEqual(sug.action, 'post')
+        self.assertAlmostEqual(sug.amount, 40.0)
+        sug.action_apply()
+        self.assertEqual(draft.state, 'posted')
+        self.assertEqual(run.result, 'clean')
+
+    def test_timing(self):
+        self._entry(self.acc_b, 25.0, 'LATE', day=date(2026, 12, 2))
+        comp = self._pair(a_kw={'date_path': False})
+        run = self._run(comp)
+        sug = self._sug(run, 'timing')
+        self.assertEqual(len(sug), 1, run.suggestion_ids.mapped('title'))
+        self.assertEqual(sug.confidence, 'high')
+        self.assertTrue(sug.safe)
+        run.action_apply_safe_suggestions()
+        line = sug.line_id
+        self.assertEqual(line.resolution, 'explained')
+        self.assertEqual(line.reason_id, self.env.ref('prisma_reconcile.reason_timing'))
+
+    def test_wrong_account_correction_entry(self):
+        self._entry(self.acc_b, 70.0, 'R4')          # booked on B, belongs on A
+        self._entry(self.acc_a, 70.0, 'R4X')         # what side A expects
+        comp = self._pair(a_kw={'domain': "[('ref', 'in', ['R1', 'R2', 'R3', 'R4X'])]"},
+                          b_kw={'domain': "[('ref', 'in', ['R1', 'R2', 'R3', 'R4'])]"})
+        run = self._run(comp)
+        sug = self._sug(run, 'moved')
+        self.assertEqual(len(sug), 2)
+        self.assertEqual(set(sug.mapped('action')), {'reclass'})
+        action = sug[0].action_apply()
+        move = self.env['account.move'].browse(action['res_id'])
+        self.assertEqual(move.state, 'draft')
+        credit = move.line_ids.filtered(lambda l: l.credit)
+        debit = move.line_ids.filtered(lambda l: l.debit)
+        self.assertEqual((credit.account_id, debit.account_id), (self.acc_b, self.acc_a))
+        self.assertAlmostEqual(credit.credit, 70.0)
+        self.assertTrue(all(l.resolution == 'to_fix' for l in sug.line_id))
+
+    def test_rounding_and_opposite_sign(self):
+        self._entry(self.acc_b, 0.4, 'CENTS')
+        comp = self._pair(a_kw={'domain': "[('ref', '!=', 'CENTS')]"})
+        run = self._run(comp)
+        sug = self._sug(run, 'rounding')
+        self.assertEqual(sug.action, 'accept')
+        sug.action_apply()
+        self.assertEqual(sug.line_id.resolution, 'accepted')
+        comp2 = self._pair(b_measure_factor=-1.0)
+        run2 = self._run(comp2)
+        flip = self._sug(run2, 'sign')
+        self.assertEqual(len(flip), 1)
+        flip.action_apply()
+        self.assertEqual(run2.result, 'clean')
+
+    def test_written_differently_mapping(self):
+        csv = 'Account,Amount\n991200,150\n991300,30\n'
+        comp = self._comparison()
+        src_a = self.env['recon.source'].create({'comparison_id': comp.id, 'name': 'File', 'sequence': 10, 'source_type': 'file',
+                                                 'file_data': base64.b64encode(csv.encode()).decode(), 'file_name': 'tb.csv'})
+        self.env['recon.source.key'].create({'source_id': src_a.id, 'key_id': comp.key_ids.id, 'path': 'Account'})
+        self.env['recon.source.measure'].create({'source_id': src_a.id, 'measure_id': comp.measure_ids.id, 'path': 'Amount'})
+        self._aml_source(comp, 'Ledger', 20, key_path='account_id.code')
+        run = self._run(comp)
+        maps = self._sug(run, 'mapping')
+        self.assertTrue(maps)
+        self.assertEqual(maps[0].confidence, 'high')
+        maps[0].action_apply()
+        self.assertTrue(comp.key_map_ids)
+        self.assertEqual(run.line_ids.filtered(lambda l: '991200' in l.name).status, 'matched')
+
+    def test_duplicate_and_missing(self):
+        self._entry(self.acc_a, 100.0, 'R1')         # same as R1: entered twice
+        first_r1 = self.moves[0]
+        comp = self._pair(a_kw={'domain': "['|', ('ref', '!=', 'R1'), ('move_id', '=', %d)]" % first_r1.id})
+        run = self._run(comp)
+        dup = self._sug(run, 'duplicate')
+        self.assertEqual(len(dup), 1, run.suggestion_ids.mapped('title'))
+        self.assertEqual(len(dup.res_ids), 2)
+        self.assertIn('Suggestions', run.next_step)
+        line = dup.line_id
+        self.assertEqual(line.top_suggestion_id, dup)
+
+    def test_not_invoiced_creates_draft_invoice(self):
+        if 'sale.order.line' not in self.env:
+            self.skipTest('Sales is not installed')
+        product = self.env['product.product'].create({'name': 'Recon service', 'type': 'service', 'invoice_policy': 'order',
+                                                      'list_price': 100.0})
+        order = self.env['sale.order'].create({'partner_id': self.partner.id,
+                                               'order_line': [(0, 0, {'product_id': product.id, 'product_uom_qty': 3})]})
+        order.action_confirm()
+        self.env['recon.assistant'].action_open()
+        choice = self.env['recon.data.choice'].search([('key', '=', 'sales_lines')])
+        ordered = choice.amount_ids.filtered(lambda a: a.path == 'product_uom_qty')
+        invoiced = choice.amount_ids.filtered(lambda a: a.path == 'qty_invoiced')
+        wiz = self.env['recon.assistant'].create({
+            'path': 'custom', 'sidea_choice_id': choice.id, 'sidea_amount_id': ordered.id,
+            'sidea_product_ids': [(6, 0, product.ids)], 'sideb_choice_id': choice.id, 'sideb_amount_id': invoiced.id,
+            'sideb_product_ids': [(6, 0, product.ids)], 'per': 'product', 'period_preset': 'all', 'name': 'Ordered vs invoiced'})
+        wiz.action_create()
+        run = self.env['recon.comparison'].search([('name', '=', 'Ordered vs invoiced')]).last_run_id
+        sug = run.suggestion_ids.filtered(lambda s: s.action == 'invoice')
+        self.assertEqual(len(sug), 1, run.suggestion_ids.mapped('title'))
+        action = sug.action_apply()
+        self.env.flush_all()
+        self.assertEqual(action['res_model'], 'account.move')
+        self.assertEqual(order.invoice_ids.state, 'draft')
+        # the check ran again: a draft invoice counts as invoiced, so the line agrees now
+        self.assertEqual(run.result, 'clean')

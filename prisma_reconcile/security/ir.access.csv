@@ -51,3 +51,4 @@ access_recon_data_amount_manager,recon.data.amount manager,recon.data.amount,pri
 access_recon_assistant_manager,recon.assistant manager,recon.assistant,prisma_reconcile.group_recon_manager,crud,
 access_recon_data_per_user,recon.data.per user,recon.data.per,prisma_reconcile.group_recon_user,r,
 access_recon_data_per_manager,recon.data.per manager,recon.data.per,prisma_reconcile.group_recon_manager,crud,
+access_recon_suggestion_user,recon.suggestion user,recon.suggestion,prisma_reconcile.group_recon_user,crud,

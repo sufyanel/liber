@@ -6,6 +6,7 @@
     <menuitem id="menu_recon_runs_top" name="Results" parent="menu_recon_root" sequence="20"/>
     <menuitem id="menu_recon_runs" name="All Results" parent="menu_recon_runs_top" sequence="10" action="action_recon_run"/>
     <menuitem id="menu_recon_differences" name="Differences to Explain" parent="menu_recon_runs_top" sequence="20" action="action_recon_run_line"/>
+    <menuitem id="menu_recon_suggestions" name="Suggestions" parent="menu_recon_runs_top" sequence="15" action="action_recon_suggestion"/>
     <menuitem id="menu_recon_review" name="To Approve" parent="menu_recon_runs_top" sequence="30" action="action_recon_run_review"
               groups="group_recon_reviewer"/>
     <menuitem id="menu_recon_run_wizard" name="Check Several Reconciliations" parent="menu_recon_runs_top" sequence="40" action="action_recon_run_wizard"/>

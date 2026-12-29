@@ -178,7 +178,10 @@ class ReconComparisonSimple(models.Model):
             elif vals['match_label'] and key.name != vals['match_label']:
                 key.name = vals['match_label']
             if not measure:
-                measure = self.env['recon.measure'].create({'comparison_id': rec.id, 'is_primary': True,
+                path = sides['a']['amount_field'] or sides['b']['amount_field'] or ''
+                last = path.split('.')[-1].lower()
+                kind = 'quantity' if any(w in last for w in ('qty', 'quantity', 'unit_amount', 'hours')) else 'amount'
+                measure = self.env['recon.measure'].create({'comparison_id': rec.id, 'is_primary': True, 'kind': kind,
                                                             'name': vals['number_label'] or self.env._('Amount')})
                 if not vals['allowed_difference']:
                     vals['allowed_difference'] = rec.env.company.recon_allowed_difference

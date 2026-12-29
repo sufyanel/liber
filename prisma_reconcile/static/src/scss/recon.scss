@@ -1,2 +1,14 @@
 .o_recon_kanban .o_kanban_record { min-height: 150px; }
 .o_recon_preview { font-size: 0.9em; }
+
+// suggestion sentences wrap instead of being cut off
+.o_field_widget[name=suggestion_ids] td.o_data_cell[name=title],
+.o_recon_suggestion_list td.o_data_cell[name=title],
+.o_list_renderer td.o_data_cell[name=top_suggestion],
+.o_field_widget[name=suggestion_ids] td.o_data_cell[name=action_label],
+.o_recon_suggestion_list td.o_data_cell[name=action_label] {
+    white-space: normal !important;
+    overflow: visible;
+    text-overflow: clip;
+    min-width: 280px;
+}

@@ -148,7 +148,7 @@ class ReconRun(models.Model):
         for run in self:
             run._compute_one()
 
-    @api.depends('state', 'result', 'review_state', 'line_ids.resolution', 'approved_by', 'approved_on')
+    @api.depends('state', 'result', 'review_state', 'line_ids.resolution', 'approved_by', 'approved_on', 'suggestion_ids.state')
     def _compute_next_step(self):
         for run in self:
             open_lines = len(run.line_ids.filtered(lambda l: l.status != 'matched' and l.resolution == 'open'))
@@ -162,6 +162,11 @@ class ReconRun(models.Model):
                          user=run.approved_by.name or _('Odoo'))
             elif run.review_state == 'to_review':
                 text = _('<b>Next step:</b> a reviewer checks the lines and the conclusion, then clicks Approve.')
+            elif open_lines and run.suggestion_count:
+                text = _('<b>Next step:</b> Odoo found the likely cause of %(found)s difference(s). Open the '
+                         '<b>Suggestions</b> tab, read each one and click <b>Apply</b> to fix it. %(count)s line(s) still '
+                         'need a reason.', found=len(run.suggestion_ids.filtered(lambda s: s.state == 'new').line_id),
+                         count=open_lines)
             elif open_lines:
                 text = _('<b>Next step:</b> %(count)s line(s) in red still need a reason. Pick a Reason on each one below, '
                          'or use Results &gt; Differences to Explain to do several at once. Click A or B to see the records '
@@ -194,6 +199,7 @@ class ReconRun(models.Model):
         self._fill_changes()
         comparison._explain(self, self.line_ids)
         self._carry_forward()
+        self._suggest()
         counts = result['counts']
         open_diff = self.line_ids.filtered(lambda l: l.status != 'matched' and l.resolution in ('open', 'to_fix'))
         unstored_diffs = sum(counts.get(s, 0) for s in ('different', 'only_base', 'only_other')) - \
