@@ -52,3 +52,8 @@ access_recon_assistant_manager,recon.assistant manager,recon.assistant,prisma_re
 access_recon_data_per_user,recon.data.per user,recon.data.per,prisma_reconcile.group_recon_user,r,
 access_recon_data_per_manager,recon.data.per manager,recon.data.per,prisma_reconcile.group_recon_manager,crud,
 access_recon_suggestion_user,recon.suggestion user,recon.suggestion,prisma_reconcile.group_recon_user,crud,
+access_recon_alignment_user,recon.alignment user,recon.alignment,prisma_reconcile.group_recon_user,crud,
+access_recon_alignment_item_user,recon.alignment.item user,recon.alignment.item,prisma_reconcile.group_recon_user,crud,
+access_recon_alignment_memory_user,recon.alignment.memory user,recon.alignment.memory,prisma_reconcile.group_recon_user,crud,
+access_recon_align_choose_user,recon.align.choose user,recon.align.choose,prisma_reconcile.group_recon_user,crud,
+access_recon_align_candidate_user,recon.align.candidate user,recon.align.candidate,prisma_reconcile.group_recon_user,crud,

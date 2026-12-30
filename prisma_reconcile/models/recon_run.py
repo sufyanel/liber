@@ -87,7 +87,7 @@ class ReconRun(models.Model):
     open_count = fields.Integer(compute='_compute_live_counts', string='To Explain')
     explained_count = fields.Integer(compute='_compute_live_counts')
     finding_count = fields.Integer(compute='_compute_live_counts')
-    total_base = fields.Float(readonly=True, string='Total a')
+    total_base = fields.Float(readonly=True, string='Total A')
     total_other = fields.Float(readonly=True, string='Total B')
     total_difference = fields.Float(readonly=True, string='Difference (B - A)')
     total_abs_difference = fields.Float(readonly=True, string='Sum of Differences')

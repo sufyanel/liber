@@ -754,9 +754,10 @@ class ReconComparison(models.Model):
             has_diff = False
         send = (self.notify_on == 'always' or (self.notify_on == 'differences' and has_diff)
                 or (self.notify_on == 'change' and previous and previous.fingerprint != run.fingerprint))
-        if has_diff and self.create_activity and self.preparer_id:
-            run.activity_schedule('mail.mail_activity_data_todo', user_id=self.preparer_id.id,
-                                  summary=self.env._('Explain the differences of %s', run.name))
+        summary = self.env._('Explain the differences of %s', run.name)
+        if has_diff and self.create_activity and self.preparer_id and not run.activity_ids.filtered(
+                lambda a: a.summary == summary and a.user_id == self.preparer_id):
+            run.activity_schedule('mail.mail_activity_data_todo', user_id=self.preparer_id.id, summary=summary)
         if send and self.notify_user_ids and run.origin == 'schedule':
             run.message_post(
                 body=self.env._('%(name)s: %(result)s. Unexplained difference %(amount)s.', name=self.name,

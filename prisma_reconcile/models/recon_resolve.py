@@ -244,7 +244,7 @@ class ReconRunLineSuggest(models.Model):
     def _compute_top_suggestion(self):
         for line in self:
             best = line.suggestion_ids.filtered(lambda s: s.state == 'new' and s.kind != 'missing').sorted(
-                lambda s: (s.confidence_rank, -s.amount_abs))[:1]
+                lambda s: (s.kind == 'records', s.confidence_rank, -s.amount_abs))[:1]  # a fix before "look at the records"
             line.top_suggestion_id = best
             line.top_suggestion = best.title if best else False
 

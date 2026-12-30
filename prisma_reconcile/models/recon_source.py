@@ -161,8 +161,8 @@ class ReconSource(models.Model):
 
     key_ids = fields.One2many('recon.source.key', 'source_id', string='Group By', copy=True)
     measure_ids = fields.One2many('recon.source.measure', 'source_id', string='Measures', copy=True)
-    reference_path = fields.Char(string='Reference Field', help='Used by transaction matching rules that compare references.')
-    label_path = fields.Char(string='Description Field', help='Shown for each line in transaction matching.')
+    reference_path = fields.Char(string='Reference Field', help='The invoice number, order or payment reference of each record. Used to match transactions and to pair the records behind a difference.')
+    label_path = fields.Char(string='Description Field', help='A short text for each record, shown in transaction matching and when records are paired.')
     last_preview = fields.Html(readonly=True, sanitize=False)
 
     @api.depends('sequence', 'merge_into_id', 'comparison_id.source_ids')
