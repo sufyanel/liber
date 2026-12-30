@@ -23,6 +23,10 @@ Based on Enterprise Search for Odoo 17 by Bay Forward (LGPL-3).
     'author': 'Prisma Consulting',
     'website': 'https://prismaconsults.com',
     'license': 'LGPL-3',
+    'price': 9.0,
+    'currency': 'EUR',
+    'support': 'info@prismaconsults.com',
+    'images': ['static/description/banner.gif', 'static/description/main_screenshot.gif'],
     'depends': [
         'web',
     ],
