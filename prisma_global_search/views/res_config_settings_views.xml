@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="res_config_settings_view_form_global_search" model="ir.ui.view">
+            <field name="name">res.config.settings.view.form.global.search</field>
+            <field name="model">res.config.settings</field>
+            <field name="priority" eval="70"/>
+            <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//form" position="inside">
+                    <app data-string="Global Search" string="Global Search" name="prisma_global_search">
+                        <block title="Start Screen" id="global_search_start_settings">
+                            <setting id="global_search_tiles_setting" string="Tiles" help="The work that shows up, such as overdue tasks. Choose which tiles are shown, whose work they count, the date, the days overdue and the icon.">
+                                <div class="mt8">
+                                    <button name="%(prisma_global_search.action_global_search_tiles)d" type="action" string="Configure Tiles" class="btn-link px-0" icon="arrow_forward"/>
+                                </div>
+                            </setting>
+                            <setting id="global_search_financials_setting" string="Financial Reports" help="The reports on the start screen until people choose their own in their preferences. Everyone sees only what their own access rights allow.">
+                                <div class="mt8">
+                                    <button name="%(prisma_global_search.action_global_search_financial_report)d" type="action" string="Configure Reports" class="btn-link px-0" icon="arrow_forward"/>
+                                </div>
+                            </setting>
+                        </block>
+                        <block title="Search" id="global_search_settings">
+                            <setting id="global_search_prefix_setting" string="What Is Searched" help="The kinds of records people can find, with their fields, shortcuts, logo, attachments and differences between companies.">
+                                <div class="mt8">
+                                    <button name="%(prisma_global_search.action_global_search_provider_config)d" type="action" string="Configure Search Providers" class="btn-link px-0" icon="arrow_forward"/>
+                                </div>
+                            </setting>
+                            <setting id="global_search_questions_setting" string="Questions" help="What people can type in words, such as overdue invoices, and the records it shows.">
+                                <div class="mt8">
+                                    <button name="%(prisma_global_search.action_global_search_questions)d" type="action" string="Configure Questions" class="btn-link px-0" icon="arrow_forward"/>
+                                </div>
+                            </setting>
+                            <setting id="global_search_synonyms_setting" string="Synonyms" help="Words that mean the same in your company, such as client and customer. When a search finds nothing, it tries them.">
+                                <div class="mt8">
+                                    <button name="%(prisma_global_search.action_global_search_synonym)d" type="action" string="Configure Synonyms" class="btn-link px-0" icon="arrow_forward"/>
+                                </div>
+                            </setting>
+                            <setting id="global_search_statistics_setting" help="Count what people search and how many results they get, without saying who. Searches that find nothing show which words to add as synonyms.">
+                                <field name="global_search_keep_statistics"/>
+                                <div class="mt8" invisible="not global_search_keep_statistics">
+                                    <button name="%(prisma_global_search.action_global_search_stat)d" type="action" string="Open Search Analysis" class="btn-link px-0" icon="arrow_forward"/>
+                                </div>
+                            </setting>
+                            <setting id="global_search_create_setting" string="Create a Record from the Search" help="What to do after typing a document shortcut, such as so for a quotation. Everyone can choose another way in their preferences.">
+                                <field name="global_search_create_mode"/>
+                                <div class="mt8" invisible="global_search_create_mode != 'text'">
+                                    <label for="global_search_create_key" class="o_light_label me-2"/>
+                                    <field name="global_search_create_key" class="oe_inline" placeholder="+"/>
+                                </div>
+                            </setting>
+                        </block>
+                        <block title="Results" id="global_search_limit_settings">
+                            <setting id="global_search_limits_setting" string="Number of Results" help="When a search starts, and how much it shows.">
+                                <div class="row mt8">
+                                    <label for="global_search_min_query_length" class="col-lg-6 o_light_label"/>
+                                    <div class="col-lg-6"><field name="global_search_min_query_length" class="oe_inline o_input_7ch"/></div>
+                                </div>
+                                <div class="row mt8">
+                                    <label for="global_search_max_results" class="col-lg-6 o_light_label"/>
+                                    <div class="col-lg-6"><field name="global_search_max_results" class="oe_inline o_input_7ch"/></div>
+                                </div>
+                                <div class="row mt8">
+                                    <label for="global_search_max_results_per_provider" class="col-lg-6 o_light_label"/>
+                                    <div class="col-lg-6"><field name="global_search_max_results_per_provider" class="oe_inline o_input_7ch"/></div>
+                                </div>
+                            </setting>
+                        </block>
+                        <block title="Help" id="global_search_help_settings">
+                            <setting id="global_search_documentation_setting" string="Ask for Help" help="Where the Ask for Help button writes to. It opens an email in your own mail program.">
+                                <div class="mt8">
+                                    <field name="global_search_help_email" placeholder="info@prismaconsults.com"/>
+                                </div>
+                            </setting>
+                        </block>
+                    </app>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

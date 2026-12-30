@@ -1,0 +1,462 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<templates xml:space="preserve">
+
+  <!-- The palette passes slots that these rows do not use; "t-if=false" keeps Owl quiet. -->
+  <t t-name="prisma_global_search.UnusedSlots">
+    <t t-if="false" t-call-slot="name"/>
+    <t t-if="false" t-call-slot="focusMessage"/>
+  </t>
+
+  <!-- A phone has no Esc key and no space outside the window to tap. -->
+  <t t-name="prisma_global_search.CommandPalette" t-inherit="web.CommandPalette" t-inherit-mode="extension">
+    <xpath expr="//div[hasclass('o_command_palette_search')]" position="inside">
+      <button t-if="this.state.searchValue" type="button" class="o_global_clear btn btn-link d-md-none text-muted" title="Clear" aria-label="Clear" t-on-click="this.clearSearch"><i class="oi" data-icon="close" aria-hidden="true"/></button>
+    </xpath>
+    <xpath expr="//div[hasclass('o_command_palette_search')]/*[1]" position="before">
+      <button type="button" class="o_global_back btn btn-link d-md-none" title="Close" aria-label="Close" t-on-click="() =&gt; this.props.close()"><i class="oi" data-icon="arrow_back" aria-hidden="true"/></button>
+    </xpath>
+    <xpath expr="//input" position="attributes">
+      <attribute name="enterkeyhint">search</attribute>
+    </xpath>
+    <!-- Odoo's Ask AI is offered when nothing is found: say so above it. -->
+    <xpath expr="//div[@id='o_command_empty']" position="after">
+      <div t-if="this.onlyFallbackCommands" class="o_command_palette_listbox_empty px-4 py-3 fst-italic" t-out="this.state.emptyMessage"/>
+    </xpath>
+  </t>
+
+  <t t-name="prisma_global_search.AppIcon">
+    <img t-if="this.showImage" t-att-src="this.props.src" t-attf-class="o_global_app_icon {{this.props.class}}" alt="" t-on-error="this.onError"/>
+    <i t-else="" aria-hidden="true" class="oi o_global_app_icon o_global_app_icon_fallback" t-att-data-icon="this.iconName(this.props.icon || 'fa-file-text-o')"/>
+  </t>
+
+  <!-- Text with the matched part highlighted. Expects "parts". -->
+  <t t-name="prisma_global_search.MatchedText">
+    <t t-foreach="parts" t-as="part" t-key="part_index">
+      <mark t-if="part.matched" class="o_global_match_mark" t-out="part.text"/>
+      <t t-else="" t-out="part.text"/>
+    </t>
+  </t>
+
+  <!-- One result, in the columns of an Odoo list view -->
+  <t t-name="prisma_global_search.BusinessRecordItem">
+    <div class="w-100">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <div t-if="this.props.isFirst" class="o_global_grid o_global_results_header" aria-hidden="true">
+        <span/>
+        <span>Reference</span>
+        <span>Name</span>
+        <span class="o_global_col_type">Type</span>
+        <span class="o_global_col_date">Date</span>
+        <span class="o_global_col_amount text-end">Total</span>
+        <span class="o_global_col_status">Status</span>
+      </div>
+      <div t-attf-class="o_global_grid o_global_record_row {{this.name ? '' : 'o_global_wide_reference'}}">
+        <AppIcon src="this.props.record.module_icon" icon="this.props.record.icon"/>
+        <span class="o_global_col_ref d-flex align-items-center overflow-hidden">
+          <span class="text-truncate" t-att-title="this.referenceTitle">
+            <t t-call="prisma_global_search.MatchedText" parts="this.getMatchParts(this.props.record.reference, 'reference')"/>
+          </span>
+          <i t-if="this.props.record.attachment_match" class="oi text-muted ms-1" t-att-title="this.props.record.attachment_match" role="img" aria-label="Found in an attachment" data-icon="attach_file"/>
+        </span>
+        <span t-if="this.name" class="o_global_col_name text-truncate" t-att-title="this.name">
+          <t t-call="prisma_global_search.MatchedText" parts="this.getMatchParts(this.name, this.props.record.partner_name ? (this.matchSlot === 'name' ? 'name' : 'partner') : 'name')"/>
+        </span>
+        <span t-attf-class="o_global_col_type text-muted text-truncate {{this.type ? '' : 'o_global_blank'}}" t-att-title="this.type" t-out="this.type"/>
+        <span t-attf-class="o_global_col_date text-nowrap {{this.date ? '' : 'o_global_blank'}}">
+          <t t-call="prisma_global_search.MatchedText" parts="this.getMatchParts(this.date, 'date')"/>
+        </span>
+        <span class="o_global_col_amount text-end text-nowrap">
+          <t t-call="prisma_global_search.MatchedText" parts="this.getMatchParts(this.props.record.formatted_amount, 'amount')"/>
+        </span>
+        <span class="o_global_col_status">
+          <span t-if="this.props.record.state_label" t-att-class="this.badgeClass(this.props.record.status_tone)" t-att-title="this.props.record.state_label">
+            <t t-call="prisma_global_search.MatchedText" parts="this.getMatchParts(this.props.record.state_label, 'state')"/>
+          </span>
+        </span>
+        <span t-if="this.reasonParts.length" class="o_global_match_reason text-muted text-truncate">
+          <t t-out="this.props.record.match_reason.field_label"/>:
+          <t t-call="prisma_global_search.MatchedText" parts="this.reasonParts"/>
+        </span>
+      </div>
+      <span t-if="this.props.record.match_reason" class="visually-hidden" t-out="this.matchLabel"/>
+    </div>
+  </t>
+
+  <!-- Contact named by the query -->
+  <t t-name="prisma_global_search.CustomerGatewayItem">
+    <div class="o_global_card o_global_customer_hero" t-on-click.stop="" t-on-mousedown.stop="">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <div class="o_global_card_head d-flex align-items-start gap-3">
+        <img t-att-src="this.props.partner.avatar_url || '/web/static/img/placeholder.png'" class="o_global_avatar rounded" alt=""/>
+        <div class="flex-grow-1 overflow-hidden">
+          <div class="d-flex align-items-baseline flex-wrap column-gap-2">
+            <span class="o_global_title" t-out="this.props.partner.name"/>
+            <span class="text-muted small" t-out="this.roles.join(' · ')"/>
+          </div>
+          <div t-if="this.props.partner.parent_name" class="small" t-out="this.props.partner.parent_name"/>
+          <div class="d-flex flex-wrap column-gap-3 text-muted small">
+            <a t-if="this.props.partner.email" t-attf-href="mailto:{{this.props.partner.email}}"><i class="oi oi-fw me-1" aria-hidden="true" data-icon="mail"/><t t-out="this.props.partner.email"/></a>
+            <a t-if="this.props.partner.phone" t-att-href="this.phoneLink(this.props.partner.phone)"><i class="oi oi-fw me-1" aria-hidden="true" data-icon="phone"/><t t-out="this.props.partner.phone"/></a>
+            <a t-if="this.props.partner.mobile" t-att-href="this.phoneLink(this.props.partner.mobile)"><i class="oi oi-fw me-1" aria-hidden="true" data-icon="smartphone"/><t t-out="this.props.partner.mobile"/></a>
+            <span t-if="this.props.partner.location"><i class="oi oi-fw me-1" aria-hidden="true" data-icon="location_on"/><t t-out="this.props.partner.location"/></span>
+          </div>
+          <div t-if="this.props.partner.tags and this.props.partner.tags.length" class="d-flex flex-wrap gap-1 mt-1">
+            <span t-foreach="this.props.partner.tags" t-as="tag" t-key="tag.id" class="badge rounded-pill text-bg-300" t-out="tag.name"/>
+          </div>
+        </div>
+        <button class="btn btn-primary flex-shrink-0" t-on-click="(ev) =&gt; this.openPartner(ev)">Open</button>
+      </div>
+
+      <div t-if="this.statButtons.length or this.props.partner.has_due or this.props.partner.has_overdue" class="o_global_stats">
+        <button t-foreach="this.statButtons" t-as="stat" t-key="stat.key" class="btn btn-outline-secondary o_global_stat" t-on-click="(ev) =&gt; this.openShortcut(ev, stat.key)">
+          <i aria-hidden="true" class="oi oi-fw" t-att-data-icon="this.iconName(stat.icon)"/>
+          <span class="overflow-hidden">
+            <span class="d-block text-truncate" t-out="stat.label"/>
+            <span class="o_global_stat_value d-block text-truncate">
+              <t t-out="stat.count"/><span t-if="stat.value" class="text-muted fw-normal"> · <t t-out="stat.value"/></span>
+            </span>
+          </span>
+        </button>
+        <button t-if="this.props.partner.has_due or this.props.partner.has_overdue" class="btn btn-outline-secondary o_global_stat" t-on-click="(ev) =&gt; this.openPartnerLedger(ev)">
+          <i class="oi oi-fw" aria-hidden="true" data-icon="balance"/>
+          <span class="overflow-hidden">
+            <t t-if="this.props.partner.has_overdue">
+              <span class="d-block text-truncate">Overdue</span>
+              <span class="d-block text-truncate fw-bold text-danger" t-out="this.props.partner.values.overdue"/>
+            </t>
+            <t t-else="">
+              <span class="d-block text-truncate">Due</span>
+              <span class="o_global_stat_value d-block text-truncate" t-out="this.props.partner.values.total_due"/>
+            </t>
+          </span>
+        </button>
+      </div>
+
+      <t t-if="this.props.partner.recent_documents and this.props.partner.recent_documents.length">
+        <div class="o_global_section_title">Latest documents</div>
+        <table class="table table-sm table-hover o_global_table o_global_documents">
+          <tbody>
+            <tr t-foreach="this.props.partner.recent_documents" t-as="doc" t-key="doc.model + '_' + doc.id" class="cursor-pointer" t-on-click="(ev) =&gt; this.openDoc(ev, doc)">
+              <td class="fw-bold" t-out="doc.reference"/>
+              <td class="text-muted" t-out="doc.model_label"/>
+              <td class="text-nowrap" t-out="doc.date"/>
+              <td class="text-end text-nowrap o_global_number" t-out="doc.amount"/>
+              <td class="text-end"><span t-att-class="this.badgeClass(doc.status_tone)" t-out="doc.state_label"/></td>
+            </tr>
+          </tbody>
+        </table>
+      </t>
+
+      <t t-if="this.props.partner.child_contacts and this.props.partner.child_contacts.length">
+        <div class="o_global_section_title">Contacts</div>
+        <div class="d-flex flex-wrap gap-2">
+          <button t-foreach="this.props.partner.child_contacts" t-as="child" t-key="child.id" class="btn btn-sm btn-light" t-on-click="(ev) =&gt; this.openContact(ev, child.id)">
+            <t t-out="child.name"/><span t-if="child.function" class="text-muted ms-1" t-out="child.function"/>
+          </button>
+        </div>
+      </t>
+    </div>
+  </t>
+
+  <!-- One document of a transaction flow. Expects "node" and "index". -->
+  <t t-name="prisma_global_search.FlowNode">
+    <button t-attf-class="o_global_flow_node {{node.isShown or (node.is_current and node.isShown === undefined) ? 'o_global_shown' : ''}} {{this.state.activeNodeIndex === index and index !== null ? 'o_global_key_focus' : ''}}" t-on-click="(ev) =&gt; this.openChainNode(ev, node)">
+      <span class="d-flex align-items-center gap-2">
+        <AppIcon src="node.module_icon" class="'o_global_app_icon_sm'"/>
+        <span class="fw-bold text-truncate" t-out="node.reference"/>
+      </span>
+      <span class="d-flex justify-content-between gap-2 small text-muted">
+        <span class="text-truncate" t-out="node.amount || node.model_label"/>
+        <span class="text-nowrap" t-out="node.date_short"/>
+      </span>
+      <span t-if="node.status_label" t-attf-class="{{this.badgeClass(node.status_tone)}} align-self-start" t-out="node.status_label"/>
+    </button>
+  </t>
+
+  <!-- Document named by the query: key facts, transaction flow, lines -->
+  <t t-name="prisma_global_search.DocumentFocusedItem">
+    <div t-ref="this.root" class="o_global_card o_global_document_focused" t-on-click.stop="" t-on-mousedown.stop="">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <div class="o_global_card_head d-flex align-items-start gap-3">
+        <AppIcon src="this.currentDetail.module_icon" icon="this.currentDetail.icon" class="'o_global_app_icon_lg'"/>
+        <div class="flex-grow-1 overflow-hidden">
+          <div class="d-flex align-items-center flex-wrap column-gap-2">
+            <span class="o_global_title" t-out="this.currentDetail.reference"/>
+            <span t-if="this.currentDetail.model_label !== this.currentDetail.status_label" class="text-muted" t-out="this.currentDetail.model_label"/>
+            <span t-if="this.currentDetail.status_label" t-att-class="this.badgeClass(this.currentDetail.status_tone)" t-out="this.currentDetail.status_label"/>
+          </div>
+          <div t-if="this.currentDetail.partner_name" t-out="this.currentDetail.partner_name"/>
+          <div class="d-flex flex-wrap column-gap-3 text-muted small">
+            <span t-if="this.currentDetail.date_formatted" t-out="this.currentDetail.date_formatted"/>
+            <span t-if="this.currentDetail.salesperson_name"><t t-out="this.currentDetail.salesperson_role"/>: <t t-out="this.currentDetail.salesperson_name"/></span>
+            <span t-if="this.currentDetail.delivery_status" t-out="this.currentDetail.delivery_status"/>
+            <span t-if="this.currentDetail.billing_status and this.currentDetail.model !== 'account.move'" t-out="this.currentDetail.billing_status"/>
+          </div>
+        </div>
+        <div class="o_global_title o_global_number text-end text-nowrap" t-out="this.currentDetail.amount_total"/>
+      </div>
+
+      <div class="o_global_actions d-flex flex-wrap gap-2 mt-3">
+        <button class="btn btn-primary btn-sm" t-on-click="(ev) =&gt; this.openPrimaryDocument(ev)">
+          <t t-if="this.currentDetail.open_action_label" t-out="this.currentDetail.open_action_label"/>
+          <t t-else="">Open</t>
+        </button>
+        <button t-foreach="this.quickActions" t-as="quickAction" t-key="quickAction.id" class="btn btn-secondary btn-sm" t-att-disabled="this.state.isRunningAction" t-on-click="(ev) =&gt; this.runQuickAction(ev, quickAction)">
+          <i aria-hidden="true" class="oi me-1" t-att-data-icon="this.iconName(quickAction.icon)"/><t t-out="quickAction.label"/>
+        </button>
+      </div>
+
+      <div t-if="(this.currentDetail.facts || []).length" class="d-flex flex-wrap column-gap-4 row-gap-2 mt-3">
+        <div t-foreach="this.currentDetail.facts" t-as="fact" t-key="fact.label">
+          <div class="small text-muted" t-out="fact.label"/>
+          <div t-att-class="fact.is_late ? 'text-danger fw-bold' : 'fw-bold'" t-out="fact.value"/>
+        </div>
+      </div>
+
+      <t t-if="(this.currentDetail.related_documents || []).length">
+        <div class="o_global_section_title">Related documents</div>
+        <div class="o_global_flow">
+          <div t-foreach="this.relatedStages" t-as="stage" t-key="stage.label" class="o_global_flow_stage">
+            <div class="small text-muted text-truncate" t-out="stage.label"/>
+            <t t-foreach="stage.nodes" t-as="node" t-key="node.id">
+              <t t-call="prisma_global_search.FlowNode" index="null"/>
+            </t>
+          </div>
+        </div>
+      </t>
+
+      <t t-if="this.props.chain and this.props.chain.nodes and this.props.chain.nodes.length &gt; 1">
+        <div class="o_global_section_title">Transaction flow</div>
+        <div class="o_global_flow">
+          <t t-foreach="this.stages" t-as="stage" t-key="stage.key">
+            <div class="o_global_flow_stage">
+              <div class="small text-muted text-truncate">
+                <t t-out="stage.label"/><t t-if="stage.nodes.length &gt; 1"> (<t t-out="stage.nodes.length"/>)</t>
+              </div>
+              <t t-foreach="stage.nodes" t-as="node" t-key="node.id || node_index">
+                <t t-call="prisma_global_search.FlowNode" index="node.index"/>
+              </t>
+            </div>
+            <i t-if="!stage_last" class="oi o_global_flow_arrow" data-icon="chevron_right" aria-hidden="true"/>
+          </t>
+        </div>
+      </t>
+
+      <t t-if="this.currentDetail.line_items and this.currentDetail.line_items.length">
+        <div class="o_global_section_title">
+          <t t-if="this.lineCount &gt; this.currentDetail.line_items.length">First <t t-out="this.currentDetail.line_items.length"/> of <t t-out="this.lineCount"/> lines</t>
+          <t t-else="">Lines</t>
+        </div>
+        <table class="table table-sm o_global_table o_global_lines">
+          <tbody>
+            <tr t-foreach="this.currentDetail.line_items" t-as="line" t-key="line_index">
+              <td t-out="line.product_name || line.name"/>
+              <td class="text-end text-nowrap" t-out="line.qty"/>
+              <td class="text-end text-nowrap text-muted o_global_number" t-out="line.price_unit"/>
+              <td class="text-end text-nowrap o_global_number" t-out="line.price_subtotal || line.subtotal"/>
+            </tr>
+          </tbody>
+        </table>
+      </t>
+    </div>
+  </t>
+
+  <!-- One of several matching contacts -->
+  <t t-name="prisma_global_search.CustomerDisambiguationItem">
+    <div class="o_global_row">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <img t-att-src="this.props.partner.avatar_url || '/web/static/img/placeholder.png'" class="o_global_avatar_sm rounded" alt=""/>
+      <span class="fw-bold text-truncate" t-out="this.props.partner.name"/>
+      <span t-if="this.props.partner.parent_name" class="text-truncate" t-out="this.props.partner.parent_name"/>
+      <span class="d-none d-md-flex gap-3 ms-auto text-muted small text-truncate">
+        <span t-if="this.props.partner.email" t-out="this.props.partner.email"/>
+        <span t-if="this.props.partner.phone" t-out="this.props.partner.phone"/>
+        <span t-if="this.location" t-out="this.location"/>
+      </span>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.ViewAllItem">
+    <div class="o_global_row o_global_view_all">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <span class="o_global_icon_space"/>
+      <span>View all <t t-out="this.count"/> in <t t-out="this.props.label"/></span>
+      <i class="oi" data-icon="arrow_forward" aria-hidden="true"/>
+    </div>
+  </t>
+
+  <!-- "so+" -->
+  <t t-name="prisma_global_search.QuickCreateItem">
+    <div class="o_global_row py-2">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <AppIcon src="this.props.record.module_icon" icon="'fa-plus'"/>
+      <span class="fw-bold" t-out="this.props.record.create_label"/>
+      <span class="btn btn-primary btn-sm ms-auto">Create</span>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.PeriodPicker">
+    <div class="o_global_period" t-on-keydown="this.onKeydown">
+      <select class="form-select form-select-sm" aria-label="Period" t-on-change="this.onChange">
+        <option t-foreach="this.props.period.choices" t-as="choice" t-key="choice.id" t-att-value="choice.id" t-att-selected="choice.id === this.state.id" t-out="choice.label"/>
+      </select>
+      <div t-if="this.state.id === 'custom'" class="o_global_custom_date_wrapper">
+        <DateTimeInput type="'date'" format="this.dateFormat" value="this.dateValue('date_from')" onChange="(value) =&gt; this.onDateChange('date_from', value)" placeholder.translate="this.From"/>
+        <i class="oi text-muted" data-icon="arrow_forward" aria-hidden="true"/>
+        <DateTimeInput type="'date'" format="this.dateFormat" value="this.dateValue('date_to')" onChange="(value) =&gt; this.onDateChange('date_to', value)" placeholder.translate="this.To"/>
+      </div>
+      <span t-elif="this.props.period.label" class="text-muted small" t-out="this.props.period.label"/>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.WorkScopeItem">
+    <div class="o_global_row o_global_show" t-on-click.stop="" t-on-mousedown.stop="">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <PeriodPicker t-if="this.props.period" period="this.props.period" onSelect="this.props.onPeriodSelect"/>
+      <div t-if="this.props.scope" class="o_global_scope btn-group" role="group" aria-label="Whose work to show">
+        <button t-foreach="this.options" t-as="option" t-key="option.id" t-attf-class="btn btn-sm btn-secondary {{this.state.scope === option.id ? 'active' : ''}}" t-att-aria-pressed="this.state.scope === option.id ? 'true' : 'false'" t-att-title="option.title" t-on-click="(ev) =&gt; this.select(ev, option.id)" t-out="option.label"/>
+      </div>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.NeedsAttentionItem">
+    <div class="o_global_tile o_global_work">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <AppIcon src="this.props.item.module_icon" icon="this.props.item.icon"/>
+      <div class="flex-grow-1 overflow-hidden">
+        <div class="d-flex align-items-center gap-2">
+          <span class="text-truncate" t-att-title="this.props.item.title" t-out="this.props.item.title || this.props.item.label"/>
+          <span t-if="!this.props.item.is_empty" t-attf-class="{{this.badgeClass(this.props.item.severity)}} ms-auto flex-shrink-0"><t t-out="this.props.item.count"/><t t-if="this.props.item.has_more">+</t></span>
+        </div>
+        <div class="small text-muted d-flex flex-wrap column-gap-2">
+          <t t-if="this.props.item.is_empty">
+            <span t-out="this.emptyLabel"/>
+            <span class="o_global_view_all">All (<t t-out="this.props.item.all_count"/><t t-if="this.props.item.all_has_more">+</t>)</span>
+          </t>
+          <span t-elif="this.facts" class="o_global_number" t-out="this.facts"/>
+          <button t-if="this.props.item.unassigned" class="btn btn-link btn-sm p-0" title="Open the work without a responsible person" t-on-click="(ev) =&gt; this.openUnassigned(ev)">+ <t t-out="this.props.item.unassigned.count"/><t t-if="this.props.item.unassigned.has_more">+</t> unassigned</button>
+        </div>
+      </div>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.FinancialStatementItem">
+    <div t-if="!this.props.statement.rows.length" class="o_global_tile">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <AppIcon src="this.props.statement.module_icon" icon="'fa-bar-chart'"/>
+      <span class="text-truncate" t-att-title="this.props.statement.title" t-out="this.props.statement.title"/>
+    </div>
+    <div t-else="" class="o_global_tile o_global_statement" t-att-title="this.props.statement.companies">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <table>
+        <caption t-out="this.props.statement.title"/>
+        <thead>
+          <tr>
+            <th scope="col" t-out="this.props.statement.unit"/>
+            <th t-foreach="this.props.statement.columns" t-as="column" t-key="column_index" scope="col" class="text-end" t-out="column"/>
+          </tr>
+        </thead>
+        <tbody>
+          <tr t-foreach="this.props.statement.rows" t-as="row" t-key="row_index" t-att-class="{ o_global_statement_total: row.is_total }">
+            <th scope="row" t-out="row.label"/>
+            <td t-foreach="row.cells" t-as="cell" t-key="cell_index" t-att-class="{ 'text-danger': cell.negative }" t-out="cell.text"/>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.PreviousSearchItem">
+    <div class="o_global_tile o_global_previous_search">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <i class="oi text-muted" aria-hidden="true" data-icon="history"/>
+      <span class="text-truncate flex-grow-1" t-att-title="this.props.search.query" t-out="this.props.search.query"/>
+      <button t-attf-class="btn btn-link p-0 {{this.props.search.pinned ? 'o_global_pinned' : 'text-muted'}}" t-att-title="this.pinLabel" t-att-aria-pressed="this.props.search.pinned ? 'true' : 'false'" t-att-aria-label="this.pinLabel" t-on-click="this.togglePin">
+        <i aria-hidden="true" data-icon="star" t-att-class="{'oi': true, 'oi-filled': this.props.search.pinned}"/>
+      </button>
+      <button class="btn btn-link p-0 text-muted" title="Remove" aria-label="Remove this search" t-on-click="this.forget">
+        <i class="oi" data-icon="close" aria-hidden="true"/>
+      </button>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.IntentBannerItem">
+    <div class="o_global_row small" role="status">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <i class="oi text-primary o_global_icon_space text-center" aria-hidden="true" data-icon="filter_alt"/>
+      <span>Showing <b t-out="this.props.intent.title"/></span>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.AppMenuItem">
+    <div t-attf-class="o_global_row {{this.props.menu.className || ''}}">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <span class="o_global_icon_space d-flex align-items-center justify-content-center">
+        <AppIcon src="this.props.menu.iconSrc" icon="this.props.menu.icon || 'fa-th-large'"/>
+      </span>
+      <!-- One baseline: the two texts have different sizes -->
+      <span class="o_global_menu_text d-flex flex-wrap align-items-baseline">
+        <span t-attf-class="text-truncate {{this.props.menu.isApp ? 'fw-bold' : ''}}" t-out="this.props.menu.label"/>
+        <span t-if="this.props.menu.parents" class="text-muted small text-truncate" t-out="this.props.menu.parents"/>
+      </span>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.SearchNoticeItem">
+    <div class="o_global_row text-muted small" t-att-role="this.props.notice.type === 'error' ? 'alert' : 'status'">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <i aria-hidden="true" class="oi o_global_icon_space text-center" t-att-data-icon="this.iconName(this.icon)"/>
+      <span t-out="this.props.notice.text"/>
+    </div>
+  </t>
+
+  <!-- Types and the period are always visible; people open on request -->
+  <t t-name="prisma_global_search.FacetedFilterItem">
+    <div class="o_global_filters" t-on-click.stop="" t-on-mousedown.stop="">
+      <t t-call="prisma_global_search.UnusedSlots"/>
+      <div class="d-flex align-items-start gap-2">
+        <div class="o_global_types d-flex flex-md-wrap gap-1 flex-grow-1">
+          <button t-att-class="this.chipClass(!this.props.activeFilters.docType)" t-on-click="(ev) =&gt; this.setFilter(ev, 'docType', null)">
+            All <span class="o_global_chip_count" t-out="this.props.allCount || this.props.totalCount"/>
+          </button>
+          <button t-foreach="this.props.facets.entity_types" t-as="type" t-key="type.label" t-att-class="this.chipClass(this.props.activeFilters.docType === type.label)" t-on-click="(ev) =&gt; this.setFilter(ev, 'docType', type.label)">
+            <t t-out="type.label"/> <span class="o_global_chip_count" t-out="type.count"/>
+          </button>
+        </div>
+        <button t-if="this.hasActiveFilters" class="btn btn-sm btn-link flex-shrink-0" t-on-click="(ev) =&gt; this.resetFilters(ev)">Clear</button>
+        <button t-if="this.props.facets.hasOwners" class="btn btn-sm btn-light flex-shrink-0" t-att-aria-expanded="this.isOpen ? 'true' : 'false'" t-on-click="(ev) =&gt; this.toggle(ev)">
+          <i class="oi me-1" aria-hidden="true" data-icon="filter_alt"/>Filters
+          <i aria-hidden="true" class="oi ms-1" t-att-data-icon="this.isOpen ? 'expand_less' : 'expand_more'"/>
+        </button>
+      </div>
+      <PeriodPicker t-if="this.props.period" period="this.props.period" onSelect="this.props.onPeriodSelect"/>
+      <div t-if="this.isOpen and this.props.facets.hasOwners" class="o_global_more_filters">
+        <span class="text-muted small">Responsible</span>
+        <div class="d-flex flex-wrap gap-1">
+          <button t-foreach="this.props.facets.owners" t-as="owner" t-key="owner.label" t-att-class="this.chipClass(this.props.activeFilters.creator === owner.label)" t-on-click="(ev) =&gt; this.setFilter(ev, 'creator', owner.label)">
+            <t t-out="owner.label"/> <span class="o_global_chip_count" t-out="owner.count"/>
+          </button>
+        </div>
+      </div>
+    </div>
+  </t>
+
+  <t t-name="prisma_global_search.SearchPaletteFooter">
+    <!-- Keyboard hints are of no use on a phone. -->
+    <div class="d-none d-md-flex flex-wrap justify-content-center column-gap-4 small">
+      <span t-foreach="this.hints" t-as="hint" t-key="hint.label">
+        <kbd t-foreach="hint.keys" t-as="key" t-key="key" class="me-1" t-out="key"/><t t-out="hint.label"/>
+      </span>
+    </div>
+  </t>
+
+  <!-- Search button in the top bar, for touch screens -->
+  <t t-name="prisma_global_search.GlobalSearchSystrayItem">
+    <div class="o_global_systray_item d-inline-block" t-on-click="this.onClick">
+      <button title="Search (Ctrl + K)" aria-label="Search" class="o_nav_entry">
+        <i class="oi" data-icon="search" aria-hidden="true"/>
+      </button>
+    </div>
+  </t>
+
+</templates>

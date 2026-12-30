@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_simple_modif_global_search" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.global.search</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='preferences_page']" position="after">
+                <page string="Global Search" name="global_search_preferences">
+                    <group>
+                        <group string="Create a Record">
+                            <field name="global_search_create_mode" readonly="0"/>
+                            <field name="global_search_create_key" readonly="0" placeholder="+" invisible="global_search_create_mode != 'text'"/>
+                        </group>
+                        <group string="Start Screen">
+                            <label for="global_search_create_mode" string="Reports"/>
+                            <div>
+                                <button name="action_global_search_reports" type="object" string="Configure Reports" class="btn btn-link px-0" icon="tune"/>
+                            </div>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_users_form_global_search" model="ir.ui.view">
+        <field name="name">res.users.form.global.search</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='preferences']" position="after">
+                <page string="Global Search" name="global_search_preferences" invisible="share">
+                    <group>
+                        <group string="Create a Record">
+                            <field name="global_search_create_mode"/>
+                            <field name="global_search_create_key" placeholder="+" invisible="global_search_create_mode != 'text'"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

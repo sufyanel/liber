@@ -1,0 +1,23 @@
+id,name,model_id,group_id/id,operation,domain
+access_global_search_provider_config_user,global.search.provider.config.user,global.search.provider.config,base.group_user,r,
+access_global_search_provider_config_system,global.search.provider.config.system,global.search.provider.config,base.group_system,crud,
+access_global_search_field_config_user,global.search.field.config.user,global.search.field.config,base.group_user,r,
+access_global_search_field_config_system,global.search.field.config.system,global.search.field.config,base.group_system,crud,
+access_global_search_company_override_user,global.search.company.override.user,global.search.company.override,base.group_user,r,
+access_global_search_company_override_system,global.search.company.override.system,global.search.company.override,base.group_system,crud,
+access_global_search_relation_config_user,global.search.relation.config.user,global.search.relation.config,base.group_user,r,
+access_global_search_relation_config_system,global.search.relation.config.system,global.search.relation.config,base.group_system,crud,
+access_global_search_rule_config_user,global.search.rule.config.user,global.search.rule.config,base.group_user,r,
+access_global_search_rule_config_system,global.search.rule.config.system,global.search.rule.config,base.group_system,crud,
+access_global_search_rule_condition_user,global.search.rule.condition.user,global.search.rule.condition,base.group_user,r,
+access_global_search_rule_condition_system,global.search.rule.condition.system,global.search.rule.condition,base.group_system,crud,
+access_global_search_history_user,global.search.history.user,global.search.history,base.group_user,crud,
+access_global_search_preference_system,global.search.preference.system,global.search.preference,base.group_system,r,
+access_global_search_financial_report_user_read,global.search.financial.report.user read,global.search.financial.report,base.group_user,r,"[('user_id', 'in', [False, user.id])]"
+access_global_search_financial_report_user,global.search.financial.report.user,global.search.financial.report,base.group_user,cud,"[('user_id', '=', user.id)]"
+access_global_search_financial_report_system,global.search.financial.report.system,global.search.financial.report,base.group_system,crud,
+access_global_search_ask_help,global.search.ask.help,global.search.ask.help,base.group_erp_manager,crud,
+access_global_search_history_own,global.search.history own searches only,global.search.history,,crud,"[('user_id', '=', user.id)]"
+access_global_search_synonym_user,global.search.synonym user,global.search.synonym,base.group_user,r,
+access_global_search_synonym_admin,global.search.synonym admin,global.search.synonym,base.group_system,crud,
+access_global_search_stat_admin,global.search.stat admin,global.search.stat,base.group_system,rd,

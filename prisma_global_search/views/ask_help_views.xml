@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_global_search_ask_help_form" model="ir.ui.view">
+        <field name="name">global.search.ask.help.form</field>
+        <field name="model">global.search.ask.help</field>
+        <field name="arch" type="xml">
+            <form string="Ask for Help" class="o_global_ask_form">
+                <p>Tell us what you'd like to see in your search. We made it, and we'll help you set it up.</p>
+                <group>
+                    <field name="topic" widget="radio"/>
+                    <field name="message" placeholder="For example: a tile with the repairs that are waiting for parts"/>
+                    <field name="email" widget="CopyClipboardChar"/>
+                </group>
+                <p class="text-muted">The email opens in your own mail program. You read it and send it yourself.</p>
+                <footer>
+                    <button name="action_write_email" type="object" string="Write the Email" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" string="Close" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_global_search_ask_help" model="ir.actions.act_window">
+        <field name="name">Ask for Help</field>
+        <field name="res_model">global.search.ask.help</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

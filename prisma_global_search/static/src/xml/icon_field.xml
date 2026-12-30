@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<templates xml:space="preserve">
+
+  <t t-name="prisma_global_search.IconField">
+    <div class="d-flex align-items-center gap-2">
+      <AppIcon t-if="this.value" t-props="this.parts(this.value)"/>
+      <SelectMenu t-if="!this.props.readonly" class="'flex-grow-1'" groups="this.groups" value="this.value" autoSort="false" onSelect.bind="this.onSelect">
+        <t t-set-slot="default">
+          <span t-if="this.value" t-out="this.label"/>
+          <span t-else="" class="text-muted" t-out="this.props.placeholder"/>
+        </t>
+        <t t-set-slot="choice" t-slot-scope="choice">
+          <span class="d-flex align-items-center gap-2">
+            <AppIcon t-props="this.parts(choice.data.value)"/>
+            <span t-out="choice.data.label"/>
+          </span>
+        </t>
+      </SelectMenu>
+    </div>
+  </t>
+
+</templates>

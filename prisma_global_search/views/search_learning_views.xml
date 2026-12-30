@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Synonyms -->
+    <record id="view_global_search_synonym_list" model="ir.ui.view">
+        <field name="name">global.search.synonym.list</field>
+        <field name="model">global.search.synonym</field>
+        <field name="arch" type="xml">
+            <list string="Synonyms" editable="bottom">
+                <field name="name"/>
+                <field name="synonyms"/>
+                <field name="note" optional="show"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_global_search_synonym_form" model="ir.ui.view">
+        <field name="name">global.search.synonym.form</field>
+        <field name="model">global.search.synonym</field>
+        <field name="arch" type="xml">
+            <form string="Synonym">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="text-muted mb-3">
+                        When a search finds nothing, it is searched again with each word that means the same.
+                        It works both ways.
+                    </div>
+                    <group>
+                        <field name="name" placeholder="e.g. client"/>
+                        <field name="synonyms" placeholder="e.g. customer, buyer"/>
+                        <field name="note"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_global_search_synonym_search" model="ir.ui.view">
+        <field name="name">global.search.synonym.search</field>
+        <field name="model">global.search.synonym</field>
+        <field name="arch" type="xml">
+            <search string="Synonyms">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('synonyms', 'ilike', self)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_global_search_synonym" model="ir.actions.act_window">
+        <field name="name">Synonyms</field>
+        <field name="res_model">global.search.synonym</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a word that means the same as another</p>
+            <p>Such as client for customer, or PO for purchase order. A search that finds nothing
+                tries them, and the result says which word it used.</p>
+        </field>
+    </record>
+
+    <!-- Search Analysis -->
+    <record id="view_global_search_stat_list" model="ir.ui.view">
+        <field name="name">global.search.stat.list</field>
+        <field name="model">global.search.stat</field>
+        <field name="arch" type="xml">
+            <list string="Search Analysis" create="0" edit="0" decoration-danger="not has_results">
+                <field name="searched_on"/>
+                <field name="query"/>
+                <field name="times" sum="Searches"/>
+                <field name="found"/>
+                <field name="has_results" widget="boolean" optional="hide"/>
+                <field name="answered_as" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <button name="action_add_synonym" type="object" string="Add a Synonym" icon="add" class="btn-link"
+                        invisible="has_results"/>
+                <button name="action_try_search" type="object" string="Try Again" icon="search" class="btn-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_global_search_stat_form" model="ir.ui.view">
+        <field name="name">global.search.stat.form</field>
+        <field name="model">global.search.stat</field>
+        <field name="arch" type="xml">
+            <form string="Search" create="0" edit="0">
+                <header>
+                    <button name="action_add_synonym" type="object" string="Add a Synonym" class="btn-primary" invisible="has_results"/>
+                    <button name="action_try_search" type="object" string="Try Again"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="query"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="status" invisible="has_results">
+                        This search found nothing. If the word means something you have in Odoo,
+                        add it as a synonym. If the records exist but a field is not searched,
+                        add the field in What Is Searched.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="searched_on"/>
+                            <field name="times"/>
+                        </group>
+                        <group>
+                            <field name="found"/>
+                            <field name="has_results"/>
+                            <field name="answered_as" invisible="not answered_as"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_global_search_stat_graph" model="ir.ui.view">
+        <field name="name">global.search.stat.graph</field>
+        <field name="model">global.search.stat</field>
+        <field name="arch" type="xml">
+            <graph string="Search Analysis" type="line">
+                <field name="searched_on" interval="day"/>
+                <field name="result"/>
+                <field name="times" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_global_search_stat_pivot" model="ir.ui.view">
+        <field name="name">global.search.stat.pivot</field>
+        <field name="model">global.search.stat</field>
+        <field name="arch" type="xml">
+            <pivot string="Search Analysis">
+                <field name="query" type="row"/>
+                <field name="result" type="col"/>
+                <field name="times" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_global_search_stat_search" model="ir.ui.view">
+        <field name="name">global.search.stat.search</field>
+        <field name="model">global.search.stat</field>
+        <field name="arch" type="xml">
+            <search string="Search Analysis">
+                <field name="query"/>
+                <filter name="no_results" string="Found Nothing" domain="[('has_results', '=', False)]"/>
+                <filter name="with_results" string="Found Something" domain="[('has_results', '=', True)]"/>
+                <filter name="answered" string="Answered by Spelling or Synonym" domain="[('answered_as', '!=', False)]"/>
+                <separator/>
+                <filter name="searched_on" string="Day" date="searched_on"/>
+                <group>
+                    <filter name="group_query" string="Search" context="{'group_by': 'query'}"/>
+                    <filter name="group_day" string="Day" context="{'group_by': 'searched_on:day'}"/>
+                    <filter name="group_result" string="Result" context="{'group_by': 'result'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_global_search_stat" model="ir.actions.act_window">
+        <field name="name">Search Analysis</field>
+        <field name="res_model">global.search.stat</field>
+        <field name="view_mode">list,graph,pivot,form</field>
+        <field name="context">{'search_default_no_results': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No searches counted yet</p>
+            <p>Each search people stop at is counted here, without saying who. Searches that
+                found nothing show which words to add as synonyms.</p>
+        </field>
+    </record>
+
+    <record id="action_global_search_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'prisma_global_search', 'bin_size': False}</field>
+    </record>
+
+    <!-- The app -->
+    <menuitem id="menu_global_search_root" name="Global Search" sequence="190"
+              web_icon="prisma_global_search,static/description/icon.png" groups="base.group_system"/>
+    <menuitem id="menu_global_search_analysis" name="Search Analysis" parent="menu_global_search_root"
+              sequence="10" action="action_global_search_stat"/>
+    <menuitem id="menu_global_search_config" name="Configuration" parent="menu_global_search_root" sequence="90"/>
+    <menuitem id="menu_global_search_settings" name="Settings" parent="menu_global_search_config"
+              sequence="10" action="action_global_search_settings"/>
+    <menuitem id="menu_global_search_providers" name="What Is Searched" parent="menu_global_search_config"
+              sequence="20" action="action_global_search_provider_config"/>
+    <menuitem id="menu_global_search_synonyms" name="Synonyms" parent="menu_global_search_config"
+              sequence="30" action="action_global_search_synonym"/>
+    <menuitem id="menu_global_search_questions" name="Questions" parent="menu_global_search_config"
+              sequence="40" action="action_global_search_questions"/>
+    <menuitem id="menu_global_search_tiles" name="Start Screen Tiles" parent="menu_global_search_config"
+              sequence="50" action="action_global_search_tiles"/>
+    <menuitem id="menu_global_search_reports" name="Financial Reports" parent="menu_global_search_config"
+              sequence="60" action="action_global_search_financial_report"/>
+</odoo>

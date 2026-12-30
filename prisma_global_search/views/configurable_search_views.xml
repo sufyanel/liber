@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_global_search_provider_config_list" model="ir.ui.view">
+        <field name="name">global.search.provider.config.list</field>
+        <field name="model">global.search.provider.config</field>
+        <field name="arch" type="xml">
+            <list string="Search Providers" default_order="sequence,name">
+                <field name="sequence" widget="handle"/>
+                <field name="active"/>
+                <field name="name"/>
+                <field name="model_id"/>
+                <field name="prefixes"/>
+                <field name="result_limit"/>
+                <field name="attachment_search" optional="show"/>
+                <field name="customized" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_global_search_provider_config_form" model="ir.ui.view">
+        <field name="name">global.search.provider.config.form</field>
+        <field name="model">global.search.provider.config</field>
+        <field name="arch" type="xml">
+            <form string="Search Provider">
+                <field name="customized" invisible="1"/>
+                <header>
+                    <button name="action_reset_to_preset" type="object" string="Reset to preset" class="btn-secondary" invisible="not preset_key or not customized"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_sync_installed_modules" type="object" class="oe_stat_button" icon="refresh">
+                            <div class="o_stat_info"><span class="o_stat_text">Discover Apps</span></div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Customized preset" bg_color="text-bg-info" invisible="not customized"/>
+                    <div class="oe_title"><h1><field name="name" placeholder="Search provider name"/></h1></div>
+                    <group>
+                        <group string="Model and routing">
+                            <field name="active"/>
+                            <field name="key"/>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model_name" readonly="1"/>
+                            <field name="prefixes" placeholder="product, p, item"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group string="Presentation and limits">
+                            <field name="family"/>
+                            <field name="module_icon" widget="global_search_icon" options="{'kind': 'app'}"/>
+                            <field name="icon" widget="global_search_icon" options="{'kind': 'symbol'}"/>
+                            <field name="result_limit"/>
+                            <field name="allow_quick_create"/>
+                            <field name="quick_create_label" invisible="not allow_quick_create" placeholder="e.g. New Quotation"/>
+                            <field name="preset_key" readonly="1"/>
+                            <field name="preset_version" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Search and display fields" name="fields">
+                            <field name="field_ids" context="{'default_provider_id': id}">
+                                <list editable="bottom" default_order="sequence">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="active"/>
+                                    <field name="field_id" domain="[('model_id', '=', parent.model_id)]" options="{'no_create': True}"/>
+                                    <field name="field_type" readonly="1"/>
+                                    <field name="use_in_search"/>
+                                    <field name="match_mode"/>
+                                    <field name="weight"/>
+                                    <field name="display_role"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Attachment metadata" name="attachments">
+                            <group>
+                                <field name="attachment_search"/>
+                                <field name="attachment_field_ids" widget="many2many_tags" options="{'no_create': True}" invisible="not attachment_search"/>
+                            </group>
+                            <div class="alert alert-info" role="alert">
+                                Attached files are found by their name and description. The text inside a file isn't searched. Messages and log notes are searched on their own.
+                            </div>
+                        </page>
+                        <page string="Related records" name="relations">
+                            <field name="relation_ids" context="{'default_provider_id': id}">
+                                <list editable="bottom" default_order="sequence">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="active"/>
+                                    <field name="label"/>
+                                    <field name="direction"/>
+                                    <field name="field_path" invisible="direction == 'reverse'"/>
+                                    <field name="reverse_model_id" invisible="direction != 'reverse'"/>
+                                    <field name="reverse_field_id" invisible="direction != 'reverse'"/>
+                                    <field name="max_records"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Company overrides" name="companies">
+                            <field name="company_override_ids" context="{'default_provider_id': id}">
+                                <list editable="bottom">
+                                    <field name="company_id"/>
+                                    <field name="enabled"/>
+                                    <field name="result_limit"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_global_search_provider_config_search" model="ir.ui.view">
+        <field name="name">global.search.provider.config.search</field>
+        <field name="model">global.search.provider.config</field>
+        <field name="arch" type="xml">
+            <search string="Search Providers">
+                <field name="name"/>
+                <field name="model_name"/>
+                <field name="prefixes"/>
+                <filter name="active" string="Active" domain="[('active', '=', True)]"/>
+                <filter name="customized" string="Customized presets" domain="[('customized', '=', True)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_global_search_provider_config" model="ir.actions.act_window">
+        <field name="name">Search Providers</field>
+        <field name="res_model">global.search.provider.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_global_search_provider_config_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add any installed, non-transient Odoo model as a search provider.</p>
+            <p>Installed business apps are discovered automatically. Presets remain editable and upgrades do not overwrite customized presets.</p>
+        </field>
+    </record>
+
+    <record id="view_global_search_rule_config_list" model="ir.ui.view">
+        <field name="name">global.search.rule.config.list</field>
+        <field name="model">global.search.rule.config</field>
+        <field name="arch" type="xml">
+            <list string="Operational Rules">
+                <field name="sequence" widget="handle"/>
+                <field name="active"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="provider_id"/>
+                <field name="trigger_phrases" optional="show"/>
+                <field name="section" optional="show"/>
+                <field name="owner_field_id" optional="hide"/>
+                <field name="date_field_id" optional="show"/>
+                <field name="days_overdue" optional="show" invisible="not date_field_id"/>
+                <field name="severity"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_global_search_rule_config_form" model="ir.ui.view">
+        <field name="name">global.search.rule.config.form</field>
+        <field name="model">global.search.rule.config</field>
+        <field name="arch" type="xml">
+            <form string="Operational Rule">
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="active"/>
+                            <field name="key"/>
+                            <field name="kind"/>
+                            <field name="provider_id"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="trigger_phrases" invisible="kind != 'intent'"/>
+                            <field name="match_all_words" invisible="kind != 'intent'"/>
+                            <field name="section" invisible="kind != 'attention'"/>
+                            <field name="severity" invisible="kind != 'attention'"/>
+                            <field name="icon" widget="global_search_icon" placeholder="Logo of the app" invisible="kind != 'attention'"/>
+                            <field name="label_template" invisible="kind != 'attention'"/>
+                            <field name="check"/>
+                            <field name="condition_mode" invisible="check"/>
+                        </group>
+                    </group>
+                    <field name="provider_model_id" invisible="1"/>
+                    <field name="provider_model_name" invisible="1"/>
+                    <group string="What It Is Based On" invisible="check and check != 'overdue_manufacturing'">
+                        <group>
+                            <field name="owner_field_id" placeholder="Usual person of the document" invisible="kind != 'attention' or section == 'closing' or (section == 'approvals' and provider_model_name in ('purchase.order', 'hr.expense', 'hr.leave', 'approval.request'))" options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group>
+                            <field name="date_field_id" placeholder="No date, only the conditions" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="days_overdue" invisible="not date_field_id"/>
+                        </group>
+                    </group>
+                    <div class="text-end mb-2">
+                        <button name="%(prisma_global_search.action_global_search_ask_help)d" type="action" string="Not sure how to set this up? Ask for Help" class="btn-secondary o_global_ask" icon="help" context="{'default_topic': 'tile'}" invisible="kind != 'attention'"/>
+                        <button name="%(prisma_global_search.action_global_search_ask_help)d" type="action" string="Not sure how to set this up? Ask for Help" class="btn-secondary o_global_ask" icon="help" context="{'default_topic': 'question'}" invisible="kind != 'intent'"/>
+                    </div>
+                    <field name="condition_ids" context="{'default_rule_id': id}" invisible="check">
+                        <list editable="bottom" default_order="sequence">
+                            <field name="sequence" widget="handle"/>
+                            <field name="provider_model_id" column_invisible="True"/>
+                            <field name="field_id" domain="[('model_id', '=', provider_model_id)]" options="{'no_create': True}"/>
+                            <field name="operator"/>
+                            <field name="value_source"/>
+                            <field name="literal_value" invisible="value_source != 'literal'"/>
+                            <field name="day_offset" invisible="value_source != 'today_offset'"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Lists of the settings page. A rule that is switched off stays visible,
+         or nobody could switch it on again. -->
+    <record id="view_global_search_tile_list" model="ir.ui.view">
+        <field name="name">global.search.rule.config.tile.list</field>
+        <field name="model">global.search.rule.config</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <list string="Tiles" decoration-muted="not active">
+                <header>
+                    <button name="%(prisma_global_search.action_global_search_ask_help)d" type="action" string="Can't find it? Ask for Help" class="btn-secondary o_global_ask" icon="help" context="{'default_topic': 'tile'}" display="always"/>
+                </header>
+                <field name="sequence" widget="handle"/>
+                <field name="active" string="Shown" widget="boolean_toggle"/>
+                <field name="name"/>
+                <field name="section"/>
+                <field name="provider_id"/>
+                <field name="owner_field_id" optional="show"/>
+                <field name="date_field_id" optional="show"/>
+                <field name="days_overdue" optional="show" invisible="not date_field_id"/>
+                <field name="severity" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_global_search_question_list" model="ir.ui.view">
+        <field name="name">global.search.rule.config.question.list</field>
+        <field name="model">global.search.rule.config</field>
+        <field name="priority">31</field>
+        <field name="arch" type="xml">
+            <list string="Questions" decoration-muted="not active" limit="300">
+                <header>
+                    <button name="%(prisma_global_search.action_global_search_ask_help)d" type="action" string="Can't find it? Ask for Help" class="btn-secondary o_global_ask" icon="help" context="{'default_topic': 'question'}" display="always"/>
+                </header>
+                <field name="sequence" widget="handle"/>
+                <field name="active" string="Used" widget="boolean_toggle"/>
+                <field name="name"/>
+                <field name="trigger_phrases"/>
+                <field name="provider_id"/>
+                <field name="date_field_id" optional="hide"/>
+                <field name="days_overdue" optional="hide" invisible="not date_field_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_global_search_question_search" model="ir.ui.view">
+        <field name="name">global.search.rule.config.question.search</field>
+        <field name="model">global.search.rule.config</field>
+        <field name="priority">31</field>
+        <field name="arch" type="xml">
+            <search string="Questions">
+                <field name="trigger_phrases" string="Question" filter_domain="['|', ('name', 'ilike', self), ('trigger_phrases', 'ilike', self)]"/>
+                <field name="provider_id"/>
+                <filter name="used" string="Used" domain="[('active', '=', True)]"/>
+                <filter name="unused" string="Switched Off" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_provider" string="Provider" context="{'group_by': 'provider_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_global_search_tiles" model="ir.actions.act_window">
+        <field name="name">Tiles</field>
+        <field name="res_model">global.search.rule.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_global_search_tile_list"/>
+        <field name="domain">[('kind', '=', 'attention')]</field>
+        <field name="context">{'default_kind': 'attention', 'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a tile to the start screen of the search</p>
+        </field>
+    </record>
+
+    <record id="action_global_search_questions" model="ir.actions.act_window">
+        <field name="name">Questions</field>
+        <field name="res_model">global.search.rule.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_global_search_question_list"/>
+        <field name="search_view_id" ref="view_global_search_question_search"/>
+        <field name="domain">[('kind', '=', 'intent')]</field>
+        <field name="context">{'default_kind': 'intent', 'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a question that people can type</p>
+        </field>
+    </record>
+
+    <record id="view_global_search_financial_report_list" model="ir.ui.view">
+        <field name="name">global.search.financial.report.list</field>
+        <field name="model">global.search.financial.report</field>
+        <field name="arch" type="xml">
+            <list string="Financial Reports" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="active" string="Shown" widget="boolean_toggle"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="menu_id" readonly="kind != 'action'" required="kind == 'action'" domain="[('global_search_report', '=', True)]" options="{'no_create': True, 'no_open': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_global_search_financial_report" model="ir.actions.act_window">
+        <field name="name">Financial Reports</field>
+        <field name="res_model">global.search.financial.report</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('user_id', '=', False)]</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a report to the start screen of the search</p>
+        </field>
+    </record>
+
+    <record id="view_global_search_own_financial_report_list" model="ir.ui.view">
+        <field name="name">global.search.financial.report.own.list</field>
+        <field name="model">global.search.financial.report</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list string="My Reports" editable="bottom">
+                <header>
+                    <button name="action_restore_defaults" type="object" string="Restore Defaults" display="always" confirm="Your own reports will be replaced by the reports of the settings."/>
+                </header>
+                <field name="sequence" widget="handle"/>
+                <field name="active" string="Shown" widget="boolean_toggle"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="menu_id" readonly="kind != 'action'" required="kind == 'action'" domain="[('global_search_report', '=', True), ('global_search_visible', '=', True)]" options="{'no_create': True, 'no_open': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_global_search_own_financial_report" model="ir.actions.act_window">
+        <field name="name">My Reports</field>
+        <field name="res_model">global.search.financial.report</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_global_search_own_financial_report_list"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a report to your start screen of the search</p>
+            <p>You can add the reports that your access rights allow.</p>
+        </field>
+    </record>
+</odoo>

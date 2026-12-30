@@ -1,0 +1,829 @@
+// Every colour, radius and font size comes from Odoo's own variables. The dark
+// theme is the same file compiled with other values, so nothing here may name a
+// colour: that is what keeps the palette matching the rest of the screen.
+
+$o-global-hover: rgba($o-component-active-bg, .65);
+$o-global-icon: 22px;
+$o-global-gap: map-get($spacers, 3);
+
+.modal-dialog:has(> .modal-content.o_command_palette) {
+    @include media-breakpoint-up(md) {
+        max-width: 960px;
+    }
+}
+
+.o_command_palette {
+    // Utilities that Odoo has from version 18 on.
+    @each $level in (2, 3, 4) {
+        .column-gap-#{$level} {
+            column-gap: map-get($spacers, $level);
+        }
+        .row-gap-#{$level} {
+            row-gap: map-get($spacers, $level);
+        }
+    }
+
+    @include media-breakpoint-up(md) {
+        top: 5vh;
+    }
+
+    // Quiet until hovered, on any background.
+    .btn-light:not(:hover, :focus-visible) {
+        border-color: transparent;
+        background-color: transparent;
+    }
+
+    .o_command_palette_search .form-control {
+        box-shadow: none;
+    }
+
+    .o_command_palette_listbox {
+        max-height: calc(90vh - 170px);
+    }
+
+    // The selected row is highlighted, not the column titles or the card above it.
+    .o_command.focused:has(.o_global_results_header, .o_global_card, .o_global_tile) {
+        background: transparent;
+
+        .o_global_record_row, .o_global_tile {
+            background: $o-global-hover;
+        }
+
+        .o_global_card {
+            border-color: $o-component-active-border;
+        }
+    }
+
+    .o_command:has(.o_global_filters, .o_global_card, [role="status"], [role="alert"]) {
+        cursor: default;
+    }
+}
+
+// == Icons and pictures
+
+.o_global_app_icon {
+    width: $o-global-icon;
+    height: $o-global-icon;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.o_global_app_icon_sm {
+    width: 16px;
+    height: 16px;
+}
+
+.o_global_app_icon_lg {
+    width: 40px;
+    height: 40px;
+}
+
+.o_global_app_icon_fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: $text-muted;
+}
+
+.o_global_icon_space {
+    width: $o-global-icon;
+    flex-shrink: 0;
+}
+
+.o_global_avatar {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+}
+
+.o_global_avatar_sm {
+    width: $o-global-icon;
+    height: $o-global-icon;
+    object-fit: cover;
+}
+
+// == Rows
+
+.o_global_row {
+    display: flex;
+    align-items: center;
+    // As in the results, so the texts start on one line.
+    gap: map-get($spacers, 2) * 1.5;
+    padding: map-get($spacers, 1) $o-global-gap;
+    min-height: 34px;
+
+    @include media-breakpoint-down(lg) {
+        gap: map-get($spacers, 2);
+    }
+}
+
+.o_global_view_all {
+    color: $link-color;
+}
+
+.o_global_grid {
+    display: grid;
+    grid-template-columns: $o-global-icon minmax(0, 3fr) minmax(0, 3.6fr) minmax(0, 2.8fr) 80px 110px 150px;
+    column-gap: map-get($spacers, 2) * 1.5;
+    align-items: center;
+    padding: map-get($spacers, 1) $o-global-gap;
+
+    // Tablet: a document number is not cut off.
+    @include media-breakpoint-down(lg) {
+        grid-template-columns: $o-global-icon minmax(0, 3fr) minmax(0, 3.35fr) minmax(0, 3.6fr) 76px 90px 104px;
+        column-gap: map-get($spacers, 2);
+    }
+
+    @include media-breakpoint-down(md) {
+        grid-template-columns: $o-global-icon minmax(0, auto) minmax(0, 1fr) auto;
+    }
+}
+
+.o_global_results_header {
+    color: $headings-color;
+    font-size: $o-font-size-base-smaller;
+    font-weight: $font-weight-bold;
+    border-bottom: $border-width solid $border-color;
+}
+
+.o_global_record_row {
+    min-height: 34px;
+
+    // A record without a contact uses that space for its own name.
+    &.o_global_wide_reference .o_global_col_ref {
+        grid-column: span 2;
+    }
+
+    .o_global_col_ref {
+        color: $headings-color;
+        font-weight: $font-weight-bold;
+    }
+
+    .badge {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: middle;
+    }
+}
+
+.o_command + .o_command .o_global_record_row {
+    border-top: $border-width solid $o-gray-200;
+}
+
+.o_global_col_amount, .o_global_number {
+    font-variant-numeric: tabular-nums;
+}
+
+.o_global_match_reason {
+    grid-column: 2 / -1;
+    font-size: $o-font-size-base-smaller;
+}
+
+.o_global_match_mark {
+    padding: 0;
+    color: inherit;
+    background: rgba($o-warning, .3);
+}
+
+// == Start screen: tiles
+
+.o_command_category:has(.o_global_tile) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: map-get($spacers, 2);
+    padding: 0 $o-global-gap !important;
+
+    @include media-breakpoint-down(md) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        padding: 0 !important;
+    }
+
+    > span {
+        grid-column: 1 / -1;
+        padding: 0 !important;
+    }
+}
+
+.o_global_tile {
+    display: flex;
+    align-items: center;
+    gap: map-get($spacers, 2);
+    padding: map-get($spacers, 2);
+    border: $border-width solid $border-color;
+    border-radius: $border-radius;
+}
+
+// Tiles of one row end at the same height, whatever they have to say.
+.o_global_work {
+    height: 100%;
+}
+
+.o_global_statement {
+    align-items: flex-start;
+    height: 100%;
+
+    table {
+        width: 100%;
+        font-size: $small-font-size;
+    }
+
+    caption {
+        padding: 0 0 map-get($spacers, 1);
+        color: $headings-color;
+        font-size: $font-size-base;
+        font-weight: $font-weight-bold;
+        caption-side: top;
+    }
+
+    th, td {
+        padding: map-get($spacers, 1) 0;
+        font-weight: $font-weight-normal;
+        white-space: nowrap;
+    }
+
+    thead th {
+        color: $text-muted;
+    }
+
+    td {
+        padding-left: map-get($spacers, 2);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+
+    .o_global_statement_total > * {
+        border-top: $border-width solid $border-color;
+        font-weight: $font-weight-bold;
+    }
+}
+
+// Keep and remove appear when they are needed; a kept search always shows it.
+.o_global_previous_search .btn:not(.o_global_pinned) {
+    opacity: 0;
+}
+
+.o_command:hover .o_global_previous_search .btn,
+.o_command.focused .o_global_previous_search .btn,
+.o_global_previous_search .btn:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .o_global_previous_search .btn {
+        opacity: 1 !important;
+    }
+}
+
+// == Filters
+
+.o_global_filters {
+    padding: map-get($spacers, 1) $o-global-gap;
+}
+
+.o_global_chip {
+    border-color: $border-color;
+    border-radius: $border-radius-pill;
+    color: $o-main-text-color;
+
+    &:hover {
+        border-color: $border-color;
+        background-color: $o-gray-200;
+    }
+
+    &.active {
+        border-color: $o-component-active-border;
+        background-color: $o-component-active-bg;
+        color: $o-component-active-color;
+    }
+
+    padding-block: 1px;
+}
+
+.o_global_chip_count {
+    color: $text-muted;
+    font-size: $o-font-size-base-smaller;
+}
+
+.o_global_more_filters {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: map-get($spacers, 2) $o-global-gap;
+    align-items: center;
+    margin-top: map-get($spacers, 2);
+    padding-top: map-get($spacers, 2);
+    border-top: $border-width solid $border-color;
+}
+
+.o_global_show {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: map-get($spacers, 2) $o-global-gap;
+}
+
+.o_global_period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: map-get($spacers, 2);
+
+    .form-select {
+        width: auto;
+    }
+}
+
+.o_global_filters .o_global_period {
+    margin-top: map-get($spacers, 2);
+}
+
+.o_global_custom_date_wrapper {
+    display: flex;
+    align-items: center;
+    gap: map-get($spacers, 2);
+
+    .o_input {
+        width: 7em;
+    }
+}
+
+// == Contact and document cards
+
+.o_global_card {
+    margin: map-get($spacers, 1) $o-global-gap;
+    padding: $o-global-gap;
+    border: $border-width solid $border-color;
+    border-radius: $border-radius;
+}
+
+.o_global_title {
+    color: $headings-color;
+    font-size: $h4-font-size;
+    font-weight: $font-weight-bold;
+    line-height: 1.3;
+}
+
+.o_global_section_title {
+    margin: $o-global-gap 0 map-get($spacers, 1);
+    color: $headings-color;
+    font-weight: $font-weight-bold;
+}
+
+.o_global_table {
+    margin-bottom: 0;
+
+    tr:last-child > td {
+        border-bottom: 0;
+    }
+
+    td:first-child {
+        padding-left: 0;
+    }
+
+    td:last-child {
+        padding-right: 0;
+    }
+}
+
+// Same shape as the buttons at the top of Odoo's forms.
+.o_global_stats {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: $o-global-gap;
+
+    // One border between neighbours, not two.
+    padding: 0 0 $border-width $border-width;
+}
+
+.o_global_stat {
+    display: flex;
+    align-items: center;
+    gap: map-get($spacers, 2);
+    flex: 1 1 11em;
+    max-width: 18em;
+    margin: 0 0 (-$border-width) (-$border-width);
+    border-radius: 0;
+    font-size: $o-font-size-base-smaller;
+    font-weight: $font-weight-normal;
+    text-align: start;
+
+    > .fa {
+        color: $o-brand-primary;
+        font-size: 1.5em;
+    }
+}
+
+.o_global_stat_value {
+    color: $headings-color;
+    font-weight: $font-weight-bold;
+}
+
+.o_global_flow {
+    display: flex;
+    gap: map-get($spacers, 2);
+    overflow-x: auto;
+    // Room for the focus ring, which overflow would cut off.
+    padding: 2px;
+}
+
+.o_global_flow_stage {
+    display: flex;
+    flex-direction: column;
+    gap: map-get($spacers, 1);
+    flex: 1 0 9.5em;
+    max-width: 16em;
+}
+
+.o_global_flow_arrow {
+    align-self: center;
+    color: $text-muted;
+}
+
+.o_global_flow_node {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: map-get($spacers, 2);
+    border: $border-width solid $border-color;
+    border-radius: $border-radius;
+    color: inherit;
+    background: transparent;
+    text-align: start;
+
+    &:hover {
+        background: $o-gray-100;
+    }
+
+    &.o_global_shown {
+        border-color: $o-component-active-border;
+        background: $o-global-hover;
+    }
+
+    &.o_global_key_focus {
+        box-shadow: 0 0 0 2px $o-component-active-border;
+    }
+}
+
+// == Phones: the whole screen, nothing cut off, room for a thumb
+
+@mixin o-global-swipe {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.o_global_card_head a {
+    color: inherit;
+}
+
+@include media-breakpoint-down(md) {
+    .modal-dialog:has(> .modal-content.o_command_palette) {
+        max-width: none;
+        height: 100dvh;
+        min-height: 0;
+        margin: 0;
+    }
+
+    .o_command_palette {
+        top: 0;
+        height: 100%;
+        padding-top: env(safe-area-inset-top);
+        border: 0;
+        border-radius: 0;
+
+        > .modal-body {
+            overflow: hidden;
+
+            > div {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+            }
+        }
+
+        .o_command_palette_search {
+            flex-wrap: nowrap;
+            align-items: center;
+            margin: 0 !important;
+            padding: map-get($spacers, 1) !important;
+
+            // Safari zooms in on anything smaller.
+            .form-control {
+                font-size: 16px;
+            }
+
+            .o_global_back, .o_global_clear {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 44px;
+                height: 44px;
+                padding: 0;
+                font-size: 18px;
+            }
+
+            &:has(.o_global_clear) .input-group-text:not(:has(.fa-spin)) {
+                display: none;
+            }
+        }
+
+        .o_command_palette_listbox {
+            flex: 1 1 0;
+            max-height: none;
+            padding: map-get($spacers, 2) 0 calc(#{$o-global-gap} + env(safe-area-inset-bottom));
+            overscroll-behavior: contain;
+        }
+
+        .o_command_palette_footer {
+            display: none;
+        }
+
+        .o_command_category > span {
+            display: block;
+            padding: map-get($spacers, 1) $o-global-gap !important;
+            opacity: .8 !important;
+        }
+    }
+
+    .o_global_row {
+        min-height: 44px;
+    }
+
+    .o_global_scope {
+        width: 100%;
+
+        .btn {
+            flex: 1 1 0;
+            min-height: 40px;
+        }
+    }
+
+    // -- Results: reference and amount, name and status, type and date
+
+    .o_global_results_header, .o_global_blank {
+        display: none;
+    }
+
+    .o_global_record_row {
+        min-height: 56px;
+        padding-block: map-get($spacers, 2);
+
+        .o_global_app_icon {
+            grid-row: 1 / span 3;
+            align-self: start;
+        }
+
+        .o_global_col_ref, &.o_global_wide_reference .o_global_col_ref {
+            grid-area: 1 / 2 / auto / span 2;
+        }
+
+        .o_global_col_name {
+            grid-area: 2 / 2 / auto / span 2;
+        }
+
+        .o_global_col_type {
+            grid-area: 3 / 2;
+            font-size: $o-font-size-base-smaller;
+        }
+
+        .o_global_col_date {
+            grid-area: 3 / 3;
+            margin-left: map-get($spacers, 2) * -1;
+            color: $text-muted;
+            font-size: $o-font-size-base-smaller;
+        }
+
+        .o_global_col_type:not(.o_global_blank) + .o_global_col_date::before {
+            content: "\00a0\00b7\00a0";
+        }
+
+        .o_global_col_amount {
+            grid-area: 1 / 4;
+        }
+
+        .o_global_col_status {
+            grid-area: 2 / 4 / span 2;
+            align-self: start;
+            max-width: 40vw;
+            text-align: end;
+        }
+
+        .o_global_match_reason {
+            grid-area: 4 / 2 / auto / -1;
+        }
+    }
+
+    // -- Start screen: work as one list, earlier searches in a strip
+
+    .o_global_work {
+        min-height: 56px;
+        padding: map-get($spacers, 2) $o-global-gap;
+        border-width: 0;
+        border-radius: 0;
+    }
+
+    .o_command + .o_command .o_global_work {
+        border-top: $border-width solid $o-gray-200;
+    }
+
+    .o_command_category:has(.o_global_statement) {
+        gap: map-get($spacers, 2);
+        padding: 0 $o-global-gap !important;
+
+        > span {
+            padding-inline: 0 !important;
+        }
+    }
+
+    .o_command_category:has(.o_global_previous_search) {
+        @include o-global-swipe;
+        grid-template-columns: none;
+        grid-auto-columns: max-content;
+        grid-auto-flow: column;
+        gap: 0 map-get($spacers, 2);
+        padding: 0 $o-global-gap !important;
+
+        > span {
+            position: sticky;
+            left: 0;
+            grid-area: 1 / 1;
+            width: 0;
+            overflow: visible;
+            padding-inline: 0 !important;
+            white-space: nowrap;
+        }
+
+        > .o_command {
+            grid-row: 2;
+        }
+    }
+
+    .o_global_previous_search {
+        gap: 0;
+        max-width: 75vw;
+        min-height: 40px;
+        padding: 0 map-get($spacers, 1) 0 $o-global-gap;
+        border-radius: $border-radius-pill;
+
+        > .fa-history {
+            display: none;
+        }
+
+        // A short search still has room to tap beside its buttons.
+        > .text-truncate {
+            min-width: 5em;
+            line-height: 40px;
+        }
+
+        .btn {
+            width: 34px;
+            height: 40px;
+        }
+    }
+
+    // -- Filters: one line to swipe
+
+    .o_global_types {
+        @include o-global-swipe;
+    }
+
+    .o_global_chip {
+        flex-shrink: 0;
+        min-height: 36px;
+        padding-inline: $o-global-gap;
+    }
+
+    .o_global_more_filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    // -- Cards
+
+    .o_global_card {
+        margin-block: 0 map-get($spacers, 2);
+    }
+
+    .o_global_card_head {
+        flex-wrap: wrap;
+
+        // Next to the picture, however long the name is.
+        > .flex-grow-1 {
+            flex-basis: 0;
+        }
+
+        > .btn, > .o_global_number {
+            flex-basis: 100%;
+            text-align: start !important;
+        }
+
+        > .btn {
+            min-height: 44px;
+            text-align: center !important;
+        }
+
+        a {
+            padding-block: map-get($spacers, 1);
+        }
+    }
+
+    .o_global_card .btn-light {
+        padding-inline: 0 map-get($spacers, 2) !important;
+        text-align: start;
+    }
+
+    .o_global_actions .btn {
+        flex: 1 1 auto;
+        min-height: 44px;
+
+        &.btn-primary {
+            flex-basis: 100%;
+        }
+    }
+
+    .o_global_stat {
+        flex-basis: 45%;
+        min-height: 48px;
+        max-width: none;
+    }
+
+    .o_global_table tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        column-gap: map-get($spacers, 1);
+        padding-block: map-get($spacers, 2);
+        border-bottom: $border-width solid $o-gray-200;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        > td {
+            padding: 0;
+            border: 0;
+        }
+    }
+
+    .o_global_documents td {
+        &:nth-child(1) { grid-area: 1 / 1 / auto / span 2; }
+        &:nth-child(2) { grid-area: 2 / 1; }
+        &:nth-child(3) { grid-area: 2 / 2; color: $text-muted; }
+        &:nth-child(4) { grid-area: 1 / 3; }
+        &:nth-child(5) { grid-area: 2 / 3; }
+    }
+
+    .o_global_lines td {
+        &:nth-child(1) { grid-area: 1 / 1 / auto / -1; }
+        &:nth-child(2) { grid-area: 2 / 1; color: $text-muted; }
+        &:nth-child(3) { grid-area: 2 / 2; text-align: start !important; }
+        &:nth-child(4) { grid-area: 2 / 3; }
+
+        &:nth-child(3):not(:empty)::before {
+            content: "\00d7\00a0";
+        }
+    }
+}
+
+// A finger selects nothing before it taps.
+@media (hover: none) {
+    .o_command_palette .o_command_palette_listbox .o_command.focused:not(:active) {
+        &, .o_global_record_row, .o_global_tile {
+            background: transparent;
+        }
+
+        .o_global_card {
+            border-color: $border-color;
+        }
+    }
+}
+
+.o_global_menu_text {
+    min-width: 0;
+    column-gap: map-get($spacers, 2);
+}
+
+// Set apart from the filters and results below it.
+.o_global_help {
+    min-height: 44px;
+}
+
+.o_global_ask {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+
+    img {
+        width: 16px;
+        height: 16px;
+    }
+
+    .o_control_panel & {
+        margin-right: map-get($spacers, 1);
+    }
+}
+
+// Left, like the other fields of the window.
+.o_global_ask_form .o_field_CopyClipboardChar > div > span:first-child {
+    text-align: left;
+}
