@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_credit_request_list" model="ir.ui.view">
+        <field name="name">prisma.credit.request.list</field>
+        <field name="model">prisma.credit.request</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'pending'" decoration-muted="state in ('rejected', 'cancelled')" create="0">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="request_type"/>
+                <field name="document_name"/>
+                <field name="amount" sum="Total"/>
+                <field name="excess" optional="show"/>
+                <field name="requested_by_id" widget="many2one_avatar_user"/>
+                <field name="approver_ids" widget="many2many_avatar_user" optional="show"/>
+                <field name="create_date" string="Requested On" optional="show"/>
+                <field name="decided_by_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'pending'" decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_credit_request_form" model="ir.ui.view">
+        <field name="name">prisma.credit.request.form</field>
+        <field name="model">prisma.credit.request</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="not can_decide"/>
+                    <button name="action_reject" type="object" string="Refuse" invisible="not can_decide"/>
+                    <button name="action_recheck" type="object" string="Check Again" invisible="state != 'pending' or request_type != 'release'"/>
+                    <button name="action_cancel" type="object" string="Cancel Request" invisible="state != 'pending'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_document" type="object" class="oe_stat_button" icon="description" string="Document" invisible="not res_id"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="account_id" readonly="1"/>
+                            <field name="partner_id"/>
+                            <field name="request_type" readonly="1"/>
+                            <field name="document_name" invisible="not document_name"/>
+                            <field name="checkpoint" invisible="not checkpoint" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="amount" invisible="request_type != 'release'"/>
+                            <field name="credit_limit"/>
+                            <field name="exposure"/>
+                            <field name="excess" invisible="request_type != 'release'"/>
+                            <field name="new_limit" invisible="request_type != 'limit'" readonly="1"/>
+                            <field name="extension_amount" invisible="request_type != 'extension'" readonly="1"/>
+                            <field name="extension_end" invisible="request_type != 'extension'" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="check_message" invisible="not check_message"/>
+                        <field name="note" readonly="1"/>
+                    </group>
+                    <group>
+                        <group string="Approval">
+                            <field name="requested_by_id"/>
+                            <field name="create_date" string="Requested On"/>
+                            <field name="approver_ids" widget="many2many_avatar_user"/>
+                        </group>
+                        <group string="Decision">
+                            <field name="decided_by_id"/>
+                            <field name="decided_on"/>
+                            <field name="auto_decided" invisible="not auto_decided"/>
+                            <field name="decision_note" readonly="not can_decide" placeholder="Add a note before you approve or refuse"/>
+                        </group>
+                    </group>
+                    <field name="can_decide" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="res_id" invisible="1"/>
+                    <field name="res_model" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_credit_request_search" model="ir.ui.view">
+        <field name="name">prisma.credit.request.search</field>
+        <field name="model">prisma.credit.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="document_name"/>
+                <field name="requested_by_id"/>
+                <filter name="to_me" string="Waiting for Me" domain="[('state', '=', 'pending'), ('approver_ids', 'in', uid)]"/>
+                <filter name="pending" string="Waiting" domain="[('state', '=', 'pending')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="rejected" string="Refused" domain="[('state', '=', 'rejected')]"/>
+                <separator/>
+                <filter name="mine" string="My Requests" domain="[('requested_by_id', '=', uid)]"/>
+                <separator/>
+                <filter name="release" string="Document Releases" domain="[('request_type', '=', 'release')]"/>
+                <filter name="limit" string="Limit Changes" domain="[('request_type', 'in', ('limit', 'extension'))]"/>
+                <filter name="requested_on" string="Requested On" date="create_date"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Request" context="{'group_by': 'request_type'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_decider" string="Decided By" context="{'group_by': 'decided_by_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_credit_request_pivot" model="ir.ui.view">
+        <field name="name">prisma.credit.request.pivot</field>
+        <field name="model">prisma.credit.request</field>
+        <field name="arch" type="xml">
+            <pivot string="Approvals" sample="1">
+                <field name="decided_by_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_credit_request" model="ir.actions.act_window">
+        <field name="name">Credit Approvals</field>
+        <field name="res_model">prisma.credit.request</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing waiting for approval</p>
+            <p>Requests appear here when an order, invoice or delivery is held, or when someone asks for a new limit.</p>
+        </field>
+    </record>
+</odoo>

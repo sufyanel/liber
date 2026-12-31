@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- runs on every install and upgrade: built-in policies carry the company name -->
+    <function model="ir.actions.server" name="run" eval="[ref('action_credit_library')]" context="{'credit_op': 'rename_policies'}"/>
+</odoo>

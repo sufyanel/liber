@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_credit" model="ir.ui.view">
+        <field name="name">res.partner.form.prisma.credit.online</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="%(action_partner_open_file)d" type="action" class="oe_stat_button" icon="credit_score" groups="prisma_credit_control_online.group_credit_user" invisible="parent_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value"><field name="x_prisma_credit_available" widget="monetary" options="{'currency_field': 'x_prisma_credit_currency_id'}"/></span>
+                        <span class="o_stat_text">Credit Available</span>
+                    </div>
+                    <field name="x_prisma_credit_currency_id" invisible="1"/>
+                </button>
+            </div>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger mb-0" role="alert" invisible="not x_prisma_credit_on_hold" groups="prisma_credit_control_online.group_credit_user">
+                    This customer is on credit hold.
+                    <field name="x_prisma_credit_on_hold" invisible="1"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_form_credit" model="ir.ui.view">
+        <field name="name">sale.order.form.prisma.credit.online</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[field[@name='partner_credit_warning']]" position="after">
+                <div class="alert alert-warning mb-0" role="alert" invisible="x_prisma_credit_banner_level != 'warn'">
+                    <field name="x_prisma_credit_banner"/>
+                </div>
+                <div class="alert alert-danger mb-0 d-flex align-items-start" role="alert" invisible="x_prisma_credit_banner_level not in ('hold', 'block') or x_prisma_credit_state == 'approved'">
+                    <div class="flex-grow-1"><field name="x_prisma_credit_banner"/></div>
+                    <button name="%(action_sale_request)d" type="action" string="Request Credit Approval" class="btn btn-sm btn-secondary ms-2" invisible="x_prisma_credit_state == 'pending'"/>
+                </div>
+                <div class="alert alert-info mb-0" role="status" invisible="x_prisma_credit_state != 'pending'">
+                    This order is waiting for credit approval.
+                </div>
+                <field name="x_prisma_credit_banner_level" invisible="1"/>
+            </xpath>
+            <div name="button_box" position="inside">
+                <button name="%(action_sale_open_file)d" type="action" class="oe_stat_button" icon="credit_score" string="Credit File" groups="prisma_credit_control_online.group_credit_user" invisible="not partner_id"/>
+            </div>
+            <xpath expr="//group[@name='sale_info']" position="inside">
+                <field name="x_prisma_credit_state" readonly="1" invisible="not x_prisma_credit_state"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_quotation_tree_credit" model="ir.ui.view">
+        <field name="name">sale.order.quotation.list.prisma.credit.online</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="before">
+                <field name="x_prisma_credit_state" optional="show" widget="badge" decoration-info="x_prisma_credit_state == 'pending'" decoration-success="x_prisma_credit_state == 'approved'" decoration-danger="x_prisma_credit_state == 'rejected'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_credit" model="ir.ui.view">
+        <field name="name">sale.order.search.prisma.credit.online</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='my_sale_orders_filter']" position="after">
+                <filter name="prisma_credit_pending" string="Waiting for Credit Approval" domain="[('x_prisma_credit_state', '=', 'pending')]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_form_credit" model="ir.ui.view">
+        <field name="name">account.move.form.prisma.credit.online</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" invisible="x_prisma_credit_banner_level != 'warn'">
+                    <field name="x_prisma_credit_banner"/>
+                </div>
+                <div class="alert alert-danger mb-0 d-flex align-items-start" role="alert" invisible="x_prisma_credit_banner_level not in ('hold', 'block')">
+                    <div class="flex-grow-1"><field name="x_prisma_credit_banner"/></div>
+                    <button name="%(action_move_request)d" type="action" string="Request Credit Approval" class="btn btn-sm btn-secondary ms-2" groups="prisma_credit_control_online.group_credit_user"/>
+                </div>
+                <field name="x_prisma_credit_banner_level" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
