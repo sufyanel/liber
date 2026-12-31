@@ -8,6 +8,8 @@ access_doctor_finding_user,doctor finding user,prisma.doctor.finding,stock.group
 access_doctor_finding_manager,doctor finding manager,prisma.doctor.finding,stock.group_stock_manager,crud,
 access_doctor_suggestion_user,doctor suggestion user,prisma.doctor.suggestion,stock.group_stock_user,r,
 access_doctor_suggestion_manager,doctor suggestion manager,prisma.doctor.suggestion,stock.group_stock_manager,crud,
+access_doctor_ledger_user,doctor ledger user,prisma.doctor.ledger,stock.group_stock_user,r,
+access_doctor_ledger_manager,doctor ledger manager,prisma.doctor.ledger,stock.group_stock_manager,crud,
 access_doctor_channel_user,doctor channel user,prisma.doctor.channel,stock.group_stock_user,r,
 access_doctor_channel_manager,doctor channel manager,prisma.doctor.channel,stock.group_stock_manager,crud,
 access_doctor_route_explainer,doctor route explainer,prisma.doctor.route.explainer,stock.group_stock_user,crud,

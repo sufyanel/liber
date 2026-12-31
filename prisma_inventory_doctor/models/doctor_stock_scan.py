@@ -50,6 +50,7 @@ class PrismaDoctorEngine(models.AbstractModel):
         open_by_key = {key(f.check_id.id, f.product_id.id, f.location_id.id, f.lot_id.id): f
                        for f in previous if f.state == 'open'}
         to_create = []
+        reasons = self._stock_reasons()
         for res in results:
             check = checks[res['code']]
             k = key(check.id, res.get('product_id'), res.get('location_id'), res.get('lot_id'))
@@ -60,6 +61,10 @@ class PrismaDoctorEngine(models.AbstractModel):
                 'check_id': check.id,
                 'severity': check.severity,
                 'message': res['message'],
+                'facts': res.get('facts') or False,
+                'cause': res.get('cause') or reasons.get(res['code'], (False,) * 3)[0],
+                'impact': res.get('impact') or reasons.get(res['code'], (False,) * 3)[1],
+                'action_text': res.get('action') or reasons.get(res['code'], (False,) * 3)[2],
                 'product_id': res.get('product_id'),
                 'location_id': res.get('location_id'),
                 'lot_id': res.get('lot_id'),
@@ -69,13 +74,66 @@ class PrismaDoctorEngine(models.AbstractModel):
             }
             existing = open_by_key.pop(k, None)
             if existing:
-                existing.write({'message': vals['message'], 'severity': vals['severity'], 'fix_id': vals['fix_id'],
-                                'quant_id': vals['quant_id']})
+                existing.write({k: vals[k] for k in ('message', 'facts', 'cause', 'impact', 'action_text',
+                                                     'severity', 'fix_id', 'quant_id')})
             else:
                 to_create.append(vals)
         for gone in open_by_key.values():
             gone.write({'state': 'solved', 'solved_on': now})
         Finding.create(to_create)
+
+    def _stock_reasons(self):
+        t = self.env._
+        return {
+            'reservation_mismatch': (
+                t("Odoo keeps the reserved quantity twice: on the stock record and on the open transfer lines. They "
+                  "should always match; here they do not, usually after stock was changed outside a transfer or "
+                  "a transfer was edited while reserved."),
+                t("Transfers of this product here can stop with \"It is not possible to unreserve more products "
+                  "than you have in stock\"."),
+                t("Use Reservation repair (the Fix): it sets the stock record to what the transfers really reserve."),
+            ),
+            'reservation_on_closed': (
+                t("A done or cancelled transfer should hold nothing, but open lines were left on it."),
+                t("The stock they hold looks reserved, so other transfers cannot use it."),
+                t("Use Reservation repair (the Fix) to release it."),
+            ),
+            'negative_quant': (
+                t("Odoo lets stock go below zero when more is sent out of a location than it knows is there."),
+                t("Reports and the forecast count fewer goods than you have; reservations from here are refused."),
+                t("Count the location and apply the inventory adjustment, then look at the transfers listed."),
+            ),
+            'quant_in_view': (
+                t("View locations only group other locations and must never hold stock."),
+                t("Transfers from this location fail, and this stock is never reserved."),
+                t("Move the quantity into a real sub location with an inventory adjustment."),
+            ),
+            'tracked_without_lot': (
+                t("The product is tracked, but this stock has no lot or serial number, usually because tracking "
+                  "was turned on after the stock was there."),
+                t("Operations that ask for lots cannot reserve this stock."),
+                t("Set the numbers with an inventory adjustment."),
+            ),
+            'serial_multiple': (
+                t("A serial number is one unit in one place."),
+                t("Moving it can fail or pick the wrong unit."),
+                t("Count the units and correct the stock."),
+            ),
+            'quant_company': (
+                t("Stock must belong to the company of its location."),
+                t("Transfers between the two companies fail with a company error."),
+                t("Correct the stock with an inventory adjustment in the right company."),
+            ),
+        }
+
+    def _last_moves_out(self, product, location, lot=None, limit=3):
+        """The last done moves out of a location, to show how stock went negative."""
+        domain = [('product_id', '=', product.id), ('location_id', '=', location.id), ('state', '=', 'done')]
+        if lot:
+            domain.append(('lot_id', '=', lot.id))
+        lines = self.env['stock.move.line'].sudo().search(domain, order='date desc, id desc', limit=limit)
+        return ', '.join('%s %s (%s)' % (l.reference or l.picking_id.name or '', qty_text(l.quantity_product_uom),
+                                        fields.Date.to_string(l.date.date())) for l in lines)
 
     def _location_filter(self, companies, alias='l'):
         return SQL("%s.usage NOT IN %s AND (%s.company_id IS NULL OR %s.company_id IN %s)",
@@ -129,22 +187,31 @@ class PrismaDoctorEngine(models.AbstractModel):
             location = Location.browse(location_id)
             uom = product.uom_id
             if uom.compare(quant_reserved, line_reserved) != 0:
-                message = _("%(product)s in %(location)s: stock records say %(quant)s %(uom)s are reserved, but open "
-                            "transfer lines reserve %(lines)s. This mismatch causes the error \"It is not possible "
-                            "to unreserve more products than you have in stock\". Reservation repair sets the stock "
-                            "record to what the transfers really reserve. Odoo also corrects this the next time its "
-                            "scheduler runs or someone opens Physical Inventory.",
+                message = _("%(product)s in %(location)s: the stock record reserves %(quant)s %(uom)s, the open "
+                            "transfer lines reserve %(lines)s.",
                             product=product.display_name, location=location.display_name,
                             quant=qty_text(quant_reserved), lines=qty_text(line_reserved), uom=uom.name)
+                cause = False
             else:
-                message = _("%(product)s in %(location)s: %(reserved)s %(uom)s are reserved but only %(on_hand)s are on "
-                            "hand. Stock left without going through a transfer, so some transfers count on goods "
-                            "that are not there. Reservation repair releases what cannot be covered and reserves "
-                            "the affected transfers again.",
+                message = _("%(product)s in %(location)s: %(reserved)s %(uom)s reserved, only %(on_hand)s on hand.",
                             product=product.display_name, location=location.display_name,
                             reserved=qty_text(quant_reserved), on_hand=qty_text(on_hand), uom=uom.name)
+                cause = _("Stock left this location without going through a transfer (for example an inventory "
+                          "adjustment), so some transfers count on goods that are not there.")
+            holders = self.env['stock.move.line'].sudo().search([
+                ('product_id', '=', product_id), ('location_id', '=', location_id), ('lot_id', '=', lot_id),
+                ('state', 'not in', ('done', 'cancel')), ('quantity', '>', 0)], limit=8)
+            facts = _("On hand %(on_hand)s, reserved on the stock record %(quant)s, reserved by open lines "
+                      "%(lines)s.", on_hand=qty_text(on_hand), quant=qty_text(quant_reserved),
+                      lines=qty_text(line_reserved))
+            if holders:
+                facts += '\n' + _("Open lines: %(list)s.", list=', '.join(
+                    '%s (%s)' % (h.reference or h.picking_id.name or '', qty_text(h.quantity_product_uom))
+                    for h in holders))
             res.append({
                 'message': message,
+                **({'cause': cause} if cause else {}),
+                'facts': facts,
                 'product_id': product_id, 'location_id': location_id, 'lot_id': lot_id, 'quant_id': quant_id,
                 'company_id': company_id or location.company_id.id, 'fix': 'repair_reservation',
             })
@@ -180,6 +247,9 @@ class PrismaDoctorEngine(models.AbstractModel):
                          product=q.product_id.display_name, qty=qty_text(q.quantity),
                          uom=q.product_id.uom_id.name, location=q.location_id.display_name,
                          lot=(_(" (lot %s)", q.lot_id.name) if q.lot_id else '')),
+            'facts': (_("Last moves out of %(location)s: %(moves)s.", location=q.location_id.display_name,
+                        moves=self._last_moves_out(q.product_id, q.location_id, q.lot_id))
+                      if self._last_moves_out(q.product_id, q.location_id, q.lot_id) else False),
             'product_id': q.product_id.id, 'location_id': q.location_id.id, 'lot_id': q.lot_id.id,
             'quant_id': q.id, 'company_id': q.company_id.id, 'fix': 'open_stock',
         } for q in quants]

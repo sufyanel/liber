@@ -15,7 +15,21 @@ class PrismaDoctorFinding(models.Model):
     scope = fields.Selection(related='check_id.scope', store=True)
     severity = fields.Selection(SEVERITY, required=True)
     severity_rank = fields.Integer(compute='_compute_severity_rank', store=True)
-    message = fields.Text(required=True)
+    message = fields.Text(required=True, string='Summary')
+    facts = fields.Text('What we see', help="The numbers and records the finding is based on.")
+    cause = fields.Text('Why', help="The Odoo rule or setting that leads to this.")
+    impact = fields.Text('If you validate now', help="What Odoo does if you press Validate as things are.")
+    action_text = fields.Text('What to do')
+    verdict = fields.Selection([
+        ('free_now', 'Free now, not reserved yet'),
+        ('held_by_later', 'Held by a transfer behind this one'),
+        ('held_by_earlier', 'Held by transfers ahead of this one'),
+        ('elsewhere', 'Free in another location'),
+        ('incoming', 'On the way'),
+        ('incoming_late', 'On the way, but late'),
+        ('short', 'Not enough anywhere'),
+    ], help="The conclusion of the availability check.")
+    ledger_ids = fields.One2many('prisma.doctor.ledger', 'finding_id', string='Availability')
     state = fields.Selection([
         ('open', 'Open'),
         ('solved', 'Solved'),
@@ -122,3 +136,36 @@ class PrismaDoctorSuggestion(models.Model):
     def action_take_from_here(self):
         self.ensure_one()
         return self.env['prisma.doctor.engine']._open_take_from_location(self.finding_id, self.location_id)
+
+
+class PrismaDoctorLedger(models.Model):
+    """One line of the availability picture of a product: stock, who holds it, what arrives."""
+    _name = 'prisma.doctor.ledger'
+    _description = 'Inventory Doctor availability line'
+    _order = 'sequence, id'
+
+    finding_id = fields.Many2one('prisma.doctor.finding', required=True, ondelete='cascade', index=True)
+    sequence = fields.Integer()
+    kind = fields.Selection([
+        ('on_hand', 'On hand'),
+        ('this', 'This transfer'),
+        ('ahead', 'Held, ahead of this transfer'),
+        ('behind', 'Held, behind this transfer'),
+        ('free', 'Free'),
+        ('incoming', 'Arriving'),
+        ('elsewhere', 'Free elsewhere'),
+    ], required=True)
+    label = fields.Char('Where or what')
+    picking_id = fields.Many2one('stock.picking', 'Transfer', ondelete='set null')
+    reference = fields.Char()
+    date = fields.Datetime()
+    priority = fields.Boolean('Urgent')
+    quantity = fields.Float(digits='Product Unit')
+    note = fields.Char()
+
+    def action_open(self):
+        self.ensure_one()
+        if not self.picking_id:
+            return False
+        return {'type': 'ir.actions.act_window', 'res_model': 'stock.picking', 'res_id': self.picking_id.id,
+                'view_mode': 'form'}

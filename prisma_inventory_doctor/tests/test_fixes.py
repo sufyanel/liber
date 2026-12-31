@@ -122,7 +122,7 @@ class TestFixes(DoctorCase):
         self.codes(picking)
         finding = self.finding(picking, 'not_enough_stock')
         self.assertEqual(finding.fix_id.code, 'take_from_location')
-        self.assertIn(other_wh.lot_stock_id.display_name, finding.message)
+        self.assertIn(other_wh.lot_stock_id.display_name, finding.facts)
         action = finding.with_user(self.stock_manager).action_apply_fix()
         self.assertEqual(action['res_model'], 'prisma.doctor.fix.location')
         self.assertEqual(action['context']['default_location_id'], other_wh.lot_stock_id.id)

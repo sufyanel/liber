@@ -7,6 +7,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.modules import get_module_path
 from odoo.tools import float_is_zero
+from odoo.tools.safe_eval import safe_eval
 
 _logger = logging.getLogger(__name__)
 
@@ -50,6 +51,135 @@ KNOWN_ERRORS = [
     ('incompatible companies', 'company_mismatch'),
     ('belong to the same company', 'company_mismatch'),
 ]
+
+
+def _reasons(env):
+    """Why each transfer check matters: the Odoo rule, what Validate does, and what to do.
+
+    Kept in one place so every finding carries its reasoning, even the short ones.
+    """
+    t = env._
+    return {
+        'draft': (
+            t("A draft transfer is not confirmed, so Odoo has not reserved anything for it and it does not count "
+              "in the forecast."),
+            t("Validate confirms it first, tries to reserve, then moves what is reserved or entered."),
+            t("Confirm it (Mark as To Do) if it is real, or cancel it if it was left behind."),
+        ),
+        'empty_transfer': (
+            t("A transfer moves stock only through its product lines; with none, there is nothing to move."),
+            t("Odoo stops with \"You can't validate an empty transfer\"."),
+            t("Add the products, or cancel the transfer."),
+        ),
+        'no_quantity': (
+            t("Odoo validates the quantities on the lines: what was reserved, or what someone entered. All lines "
+              "are at zero."),
+            t("Odoo stops and asks to set some quantities first."),
+            t("Reserve with Check Availability, or enter the quantities that really moved."),
+        ),
+        'lot_missing': (
+            t("The product is tracked by lots or serial numbers and the operation type asks for them, so every "
+              "moved unit must carry its number."),
+            t("Odoo stops and asks for a lot or serial number for this product."),
+            t("Open the line details and enter or scan the numbers."),
+        ),
+        'serial_quantity': (
+            t("A serial number identifies one single unit."),
+            t("Odoo refuses a serial number with a quantity above one."),
+            t("Split the line: one line per serial number, each with quantity 1."),
+        ),
+        'serial_duplicate': (
+            t("A serial number can exist only once in stock at a time."),
+            t("Odoo refuses to receive or move the same serial number twice."),
+            t("Correct the number on the line, or remove the old unit from stock first."),
+        ),
+        'lot_wrong_product': (
+            t("A lot belongs to one product only."),
+            t("Odoo refuses a lot that belongs to another product."),
+            t("Choose a lot of this product on the line."),
+        ),
+        'lot_create_not_allowed': (
+            t("The operation type only allows existing lots; new lot names cannot be created from it."),
+            t("Odoo refuses the new lot name."),
+            t("Choose an existing lot, or tick Create New under Lots and Serial Numbers on the operation type."),
+        ),
+        'uom_rounding': (
+            t("Odoo 20 rounds every quantity to the decimal accuracy \"Product Unit\" (Settings, Technical, Decimal "
+              "Accuracy). This quantity has more decimals, usually because the accuracy was lowered after it was "
+              "entered or it was imported."),
+            t("Odoo refuses a quantity that does not respect the rounding precision."),
+            t("Round the quantity (the Fix does it), or raise the decimal accuracy of Product Unit."),
+        ),
+        'view_location': (
+            t("View locations only group other locations; they never hold stock."),
+            t("Odoo refuses to move stock into or out of a view location."),
+            t("Pick one of its sub locations on the line."),
+        ),
+        'company_mismatch': (
+            t("Records of one company cannot use records of another on the same transfer."),
+            t("Odoo stops with an incompatible companies message."),
+            t("Use a product, location and operation type of the transfer's company, or share the record."),
+        ),
+        'lot_valuation': (
+            t("The product is valued per lot, so its cost is kept by lot and every received unit needs one."),
+            t("Odoo asks for a lot before it can value the receipt."),
+            t("Enter the lot on each line."),
+        ),
+        'access': (
+            t("Validating writes transfers, moves and move lines; the user's role must allow each of them."),
+            t("Odoo stops with an access error."),
+            t("Ask an administrator to add the right to the role of the user, not to the single user."),
+        ),
+        'waiting_other': (
+            t("This line takes its stock from an earlier step (for example Pick before Ship). Odoo only makes it "
+              "available when that step is done."),
+            t("Nothing is reserved here yet, so only quantities entered by hand would move."),
+            t("Process the earlier step first. If this one must leave now, cancel the link by entering the "
+              "quantity by hand."),
+        ),
+        'package_location': (
+            t("A package is in one location at a time; the line takes it from somewhere else."),
+            t("Odoo moves the package from where the line says, which leaves stock out of line with reality."),
+            t("Correct the source of the line, or move the package first."),
+        ),
+        'archived': (
+            t("Archived products and locations are hidden but stay on open transfers."),
+            t("Odoo can validate, but the records stay hidden in reports and searches."),
+            t("Restore the record (the Fix does it), or remove it from the transfer."),
+        ),
+        'negative_result': (
+            t("Odoo allows stock to go below zero when more leaves a location than it knows is there."),
+            t("The transfer is validated and the location shows negative stock."),
+            t("Count the location, or correct the quantity or the source location."),
+        ),
+        'over_demand': (
+            t("Odoo accepts more than the demand without asking."),
+            t("The extra quantity moves too, and the order shows more delivered or received than asked."),
+            t("Make sure the extra really moved; otherwise lower the quantity."),
+        ),
+        'partial_pick': (
+            t("When some lines are marked picked, Odoo validates only those."),
+            t("Unpicked lines follow the backorder setting of the operation type."),
+            t("Mark the remaining lines picked (the Fix does it) if they moved too."),
+        ),
+        'not_storable': (
+            t("Products without Track Inventory are never reserved and their stock is not counted."),
+            t("They always validate, whatever the stock."),
+            t("Tick Track Inventory on the product if you want stock counts and reservations."),
+        ),
+        'automations': (
+            t("Automation rules run their actions when the transfer is saved or changes state."),
+            t("If an action fails or raises an error, validation stops with that error."),
+            t("If validation fails, check these rules first; an administrator can open them in Settings, "
+              "Technical, Automation Rules."),
+        ),
+        'rehearsal': (
+            t("Inventory Doctor ran the real validation in a test that is always undone, to catch what the "
+              "checks above cannot see."),
+            t("The same message appears when you press Validate."),
+            t("Read the message; if it comes from another app, its maker can explain it."),
+        ),
+    }
 
 
 class PrismaDoctorEngine(models.AbstractModel):
@@ -108,7 +238,7 @@ class PrismaDoctorEngine(models.AbstractModel):
             results = self._run_transfer_checks(picking, checks)
             if rehearse and 'rehearsal' in checks and not any(
                     (r.get('severity') or checks[r['code']].severity) == 'blocker' for r in results):
-                results += self._rehearsal_findings(picking, checks)
+                results = self._explain(results + self._rehearsal_findings(picking, checks))
             self._store_findings(picking, results, checks)
         return True
 
@@ -127,6 +257,12 @@ class PrismaDoctorEngine(models.AbstractModel):
                 'check_id': check.id,
                 'severity': res.get('severity') or check.severity,
                 'message': res['message'],
+                'facts': res.get('facts') or False,
+                'cause': res.get('cause') or False,
+                'impact': res.get('impact') or False,
+                'action_text': res.get('action') or False,
+                'verdict': res.get('verdict') or False,
+                'ledger_ids': [(5, 0, 0)] + [(0, 0, dict(line, sequence=i)) for i, line in enumerate(res.get('ledger', []))],
                 'picking_id': picking.id,
                 'move_id': res.get('move_id'),
                 'move_line_id': res.get('move_line_id'),
@@ -146,6 +282,7 @@ class PrismaDoctorEngine(models.AbstractModel):
             if existing:
                 # Same problem as last time: refresh it, keep the date it was first seen.
                 existing.suggestion_ids.unlink()
+                existing.ledger_ids.unlink()
                 existing.write({k: v for k, v in vals.items() if k not in ('check_id', 'picking_id', 'company_id')})
                 kept |= existing
             else:
@@ -192,6 +329,21 @@ class PrismaDoctorEngine(models.AbstractModel):
             for res in found:
                 res['code'] = code
             results += found
+        return self._explain(results)
+
+    @api.model
+    def _explain(self, results):
+        """Add the reasoning to every finding and drop findings another one already explains."""
+        codes = {r['code'] for r in results}
+        if codes & {'not_enough_stock', 'waiting_other'}:
+            # The availability findings say why the lines are at zero, with the numbers.
+            results = [r for r in results if r['code'] != 'no_quantity']
+        reasons = _reasons(self.env)
+        for res in results:
+            cause, impact, action = reasons.get(res['code'], (False, False, False))
+            res.setdefault('cause', cause)
+            res.setdefault('impact', impact)
+            res.setdefault('action', action)
         return results
 
     def _prec(self):
@@ -201,9 +353,13 @@ class PrismaDoctorEngine(models.AbstractModel):
         return picking.move_ids.filtered(lambda m: m.state not in ('done', 'cancel'))
 
     def _check_draft(self, picking):
-        if picking.state == 'draft':
-            return [{'message': _("This transfer is still a draft. Validate will first confirm it, "
-                                  "which also tries to reserve the products.")}]
+        """A draft is normal while it is prepared; it is worth a note once its date has passed."""
+        if picking.state == 'draft' and picking.scheduled_date and picking.scheduled_date < fields.Datetime.now():
+            return [{'message': _("Still a draft, although it was scheduled for %(date)s.",
+                                  date=self._date_text(picking.scheduled_date)),
+                     'facts': _("Created %(created)s, scheduled %(date)s, never confirmed.",
+                                created=self._date_text(picking.create_date),
+                                date=self._date_text(picking.scheduled_date))}]
         return []
 
     def _check_empty_transfer(self, picking):
@@ -250,11 +406,17 @@ class PrismaDoctorEngine(models.AbstractModel):
 
     def _check_lot_missing(self, picking):
         res = []
+        ptype = picking.picking_type_id
+        setting = _("%(type)s: Use Existing ones %(existing)s, Create New %(new)s.", type=ptype.display_name,
+                    existing=_('on') if ptype.use_existing_lots else _('off'),
+                    new=_('on') if ptype.use_create_lots else _('off'))
         for ml in self._lines_to_check_for_lots(picking).filtered(lambda l: not l.lot_id and not l.lot_name):
             kind = _('serial number') if ml.product_id.tracking == 'serial' else _('lot number')
             res.append({
-                'message': _("%(product)s is tracked, so each line needs a %(kind)s before validation. "
-                             "Open the line details and enter or scan it.",
+                'facts': _("%(product)s is tracked by %(kind)s. Quantity on the line: %(qty)s. %(setting)s",
+                           product=ml.product_id.display_name, kind=kind, qty=qty_text(ml.quantity),
+                           setting=setting),
+                'message': _("%(product)s: %(kind)s missing on a line.",
                              product=ml.product_id.display_name, kind=kind),
                 'move_line_id': ml.id, 'move_id': ml.move_id.id, 'product_id': ml.product_id.id,
                 'fix': 'open_lines',
@@ -365,11 +527,12 @@ class PrismaDoctorEngine(models.AbstractModel):
             rounded = ml.uom_id.round(ml.quantity, rounding_method='HALF-UP')
             if not float_is_zero(rounded - ml.quantity, precision_digits=prec):
                 res.append({
-                    'message': _("%(product)s has a quantity of %(qty)s %(uom)s, which does not fit the rounding "
-                                 "of the unit %(uom)s. Odoo refuses quantities with more decimals than the unit allows. "
-                                 "Rounded it would be %(rounded)s.",
+                    'message': _("%(product)s: %(qty)s %(uom)s has more decimals than Odoo allows; rounded it "
+                                 "would be %(rounded)s.",
                                  product=ml.product_id.display_name, qty=qty_text(ml.quantity), uom=ml.uom_id.name,
                                  rounded=rounded),
+                    'facts': _("Decimal accuracy of Product Unit: %(digits)s decimals. Quantity on the line: %(qty)s.",
+                               digits=prec, qty=qty_text(ml.quantity)),
                     'move_line_id': ml.id, 'product_id': ml.product_id.id, 'fix': 'round_quantities',
                 })
         return res
@@ -411,75 +574,267 @@ class PrismaDoctorEngine(models.AbstractModel):
             pickings = previous.picking_id
             others = previous.filtered(lambda m: not m.picking_id)
             names = pickings.mapped('name') + [m.reference or m.display_name for m in others]
+            states = dict(self.env['stock.picking']._fields['state']._description_selection(self.env))
+            facts = [_("%(name)s is %(state)s, scheduled %(date)s.", name=p.name, state=states.get(p.state, p.state),
+                       date=self._date_text(p.scheduled_date)) for p in pickings[:6]]
+            blocked = pickings.filtered(lambda p: p.doctor_status == 'blocked')
+            if blocked:
+                facts.append(_("Inventory Doctor found blockers on %(names)s: open it to see why.",
+                               names=', '.join(blocked.mapped('name'))))
             res.append({
-                'message': _("%(product)s waits for an earlier step: %(steps)s. It becomes available once that "
-                             "step is done. Process the earlier step first, or change the reservation if this "
-                             "transfer must leave now.",
+                'facts': '\n'.join(facts),
+                'message': _("%(product)s waits for the earlier step %(steps)s.",
                              product=move.product_id.display_name, steps=', '.join(names)),
                 'move_id': move.id, 'product_id': move.product_id.id,
                 'related_picking_ids': pickings.ids, 'fix': 'open_previous',
             })
         return res
 
+    # ------------------------------------------------------------------
+    # Availability: why a line is not reserved, from Odoo's own numbers
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _queue_key(move):
+        """Odoo's scheduler reserves moves in this order: reservation date, urgent first, date, id."""
+        return (move.reservation_date or fields.Date.to_date('1970-01-01'), 0 if move.priority == '1' else 1,
+                move.date or fields.Datetime.now(), move.id)
+
+    def _date_text(self, value):
+        if not value:
+            return ''
+        return fields.Date.to_string(fields.Date.context_today(self, value)) if isinstance(value, type(
+            fields.Datetime.now())) else fields.Date.to_string(value)
+
+    def _incoming_moves(self, product, source):
+        """Open moves bringing the product into the warehouse of the source (receipts, production, transit)."""
+        scope = source.warehouse_id.view_location_id or source
+        inside = self.env['stock.location'].sudo().search([('id', 'child_of', scope.id)]).ids
+        return self.env['stock.move'].sudo().search([
+            ('product_id', '=', product.id),
+            ('state', 'in', ('waiting', 'confirmed', 'partially_available', 'assigned')),
+            ('location_dest_id', 'in', inside),
+            ('location_id', 'not in', inside),
+        ], order='date, id', limit=20)
+
+    def _availability(self, move):
+        """Every number needed to explain the reservation of one move."""
+        product, source = move.product_id, move.location_id
+        uom = product.uom_id
+        Quant = self.env['stock.quant'].sudo()
+        quants = Quant.search([('product_id', '=', product.id), ('location_id', 'child_of', source.id),
+                               ('location_id.usage', 'in', ('internal', 'transit'))])
+        on_hand = sum(quants.mapped('quantity'))
+        free = max(Quant._get_available_quantity(product, source), 0.0)
+        reserved_here = sum(move.move_line_ids.mapped('quantity_product_uom'))
+        missing = move.product_qty - reserved_here
+        lines = self.env['stock.move.line'].sudo().search([
+            ('product_id', '=', product.id), ('location_id', 'child_of', source.id),
+            ('state', 'not in', ('done', 'cancel')), ('quantity_product_uom', '>', 0),
+            ('move_id', '!=', move.id), ('move_id', '!=', False)])
+        mine = self._queue_key(move)
+        holders = []
+        for other in lines.move_id:
+            qty = sum(lines.filtered(lambda l, other=other: l.move_id == other).mapped('quantity_product_uom'))
+            holders.append({'move': other, 'qty': qty, 'ahead': self._queue_key(other) < mine})
+        holders.sort(key=lambda h: self._queue_key(h['move']))
+        incoming = [{'move': m, 'qty': m.product_qty} for m in self._incoming_moves(product, source)]
+        try:
+            forecast_qty, forecast_date = move.forecast_availability, move.forecast_expected_date
+        except Exception:  # the forecast is a convenience; never let it stop the check
+            forecast_qty, forecast_date = 0.0, False
+        return {
+            'uom': uom, 'on_hand': on_hand, 'free': free, 'reserved_here': reserved_here, 'missing': missing,
+            'holders': holders, 'ahead': sum(h['qty'] for h in holders if h['ahead']),
+            'behind': sum(h['qty'] for h in holders if not h['ahead']), 'incoming': incoming,
+            'forecast_qty': forecast_qty, 'forecast_date': forecast_date,
+        }
+
     def _check_not_enough_stock(self, picking):
         res = []
         if picking.state == 'draft':
             return res
-        Quant = self.env['stock.quant'].sudo()
+        nothing_reserved = all(float_is_zero(m.quantity, precision_digits=self._prec())
+                               for m in self._open_moves(picking))
         for move in self._open_moves(picking):
-            if move._should_bypass_reservation() or move.move_orig_ids.filtered(lambda m: m.state not in ('done', 'cancel')):
+            if move._should_bypass_reservation() or move.move_orig_ids.filtered(
+                    lambda m: m.state not in ('done', 'cancel')):
                 continue
-            missing = move.product_qty - sum(move.move_line_ids.mapped('quantity_product_uom'))
-            uom = move.product_id.uom_id
-            if uom.compare(missing, 0) <= 0:
+            data = self._availability(move)
+            uom = data['uom']
+            if uom.compare(data['missing'], 0) <= 0:
                 continue
-            product = move.product_id
-            source = move.location_id
-            free_here = Quant._get_available_quantity(product, source)
-            holders = self.env['stock.move.line'].sudo().search([
-                ('product_id', '=', product.id),
-                ('location_id', 'child_of', source.id),
-                ('state', 'not in', ('done', 'cancel')),
-                ('quantity_product_uom', '>', 0),
-                ('picking_id', '!=', picking.id),
-            ])
-            holder_pickings = holders.picking_id
-            suggestions = self._stock_suggestions(product, source, picking.company_id)
-            method = picking.picking_type_id.reservation_method
-            if uom.compare(free_here, 0) > 0:
-                if method == 'manual':
-                    why = _("Reservation is manual on %(type)s, so nothing is reserved until someone clicks "
-                            "Check Availability.", type=picking.picking_type_id.display_name)
-                elif method == 'by_date' and move.reservation_date and move.reservation_date > fields.Date.context_today(self):
-                    why = _("Reservation is set to happen on %(date)s for this operation type, so it has not "
-                            "been reserved yet.", date=move.reservation_date)
-                else:
-                    why = _("Stock arrived after this transfer was confirmed, and nobody reserved it again.")
-                message = _("%(product)s: %(missing)s %(uom)s still to reserve and %(free)s %(uom)s are free in "
-                            "%(source)s. %(why)s Click Check Availability to reserve it.",
-                            product=product.display_name, missing=qty_text(missing), uom=uom.name,
-                            free=qty_text(free_here), source=source.display_name, why=why)
-                fix = 'check_availability'
-            else:
-                parts = [_("%(product)s: %(missing)s %(uom)s cannot be reserved because there is no free stock in "
-                           "%(source)s.", product=product.display_name, missing=qty_text(missing),
-                           uom=uom.name, source=source.display_name)]
-                if holder_pickings:
-                    parts.append(_("Stock there is held by %(names)s.",
-                                   names=', '.join(holder_pickings[:8].mapped('name'))))
-                if suggestions:
-                    places = ', '.join('%s (%s)' % (s['location_name'], qty_text(s['free_qty'])) for s in suggestions[:3])
-                    parts.append(_("Free stock is in: %(places)s.", places=places))
-                else:
-                    parts.append(_("No free stock was found anywhere. Receive or produce it first."))
-                message = ' '.join(parts)
-                takeable = [s for s in suggestions if s['kind'] in ('warehouse', 'company')]
-                fix = 'take_from_location' if takeable else 'take_reservation' if holder_pickings else False
-            res.append({
-                'message': message, 'move_id': move.id, 'product_id': product.id, 'location_id': source.id,
-                'related_picking_ids': holder_pickings.ids, 'suggestions': suggestions, 'fix': fix,
-            })
+            res.append(self._availability_finding(picking, move, data, nothing_reserved))
         return res
+
+    def _availability_finding(self, picking, move, data, nothing_reserved):
+        product, source, uom = move.product_id, move.location_id, data['uom']
+        q = lambda value: '%s %s' % (qty_text(value), uom.name)  # noqa: E731
+        missing, free = data['missing'], data['free']
+        still = max(missing - free, 0.0)
+        suggestions = self._stock_suggestions(product, source, picking.company_id)
+        elsewhere = sum(s['free_qty'] for s in suggestions if s['kind'] in ('warehouse', 'company'))
+        ahead = [h for h in data['holders'] if h['ahead']]
+        behind = [h for h in data['holders'] if not h['ahead']]
+
+        # What we see
+        facts = [_("Needed on this transfer: %(need)s. Reserved for it: %(reserved)s. Still to reserve: %(missing)s.",
+                   need=q(move.product_qty), reserved=q(data['reserved_here']), missing=q(missing)),
+                 _("In %(source)s: %(on_hand)s on hand, %(held)s reserved for other transfers, %(free)s free.",
+                   source=source.display_name, on_hand=q(data['on_hand']),
+                   held=q(data['ahead'] + data['behind']), free=q(free))]
+        if ahead:
+            facts.append(_("Ahead of this transfer in Odoo's order: %(list)s.", list=', '.join(
+                '%s (%s)' % (h['move'].reference or h['move'].picking_id.name, q(h['qty'])) for h in ahead[:6])))
+        if behind:
+            facts.append(_("Behind this transfer in Odoo's order: %(list)s.", list=', '.join(
+                '%s (%s)' % (h['move'].reference or h['move'].picking_id.name, q(h['qty'])) for h in behind[:6])))
+        if data['incoming']:
+            facts.append(_("On the way: %(list)s.", list=', '.join(
+                '%s %s on %s' % (i['move'].reference or i['move'].picking_id.name or '', q(i['qty']),
+                                 self._date_text(i['move'].date)) for i in data['incoming'][:6])))
+        else:
+            facts.append(_("Nothing is on the way to this warehouse."))
+        if uom.compare(elsewhere, 0) > 0:
+            facts.append(_("Free in other locations: %(list)s.", list=', '.join(
+                '%s (%s)' % (s['location_name'], q(s['free_qty'])) for s in suggestions
+                if s['kind'] in ('warehouse', 'company'))[:400]))
+        if data['forecast_date']:
+            facts.append(_("Odoo's forecast for this line: available on %(date)s.",
+                           date=self._date_text(data['forecast_date'])))
+
+        # Verdict, cause and what to do
+        method = picking.picking_type_id.reservation_method
+        fix = False
+        if uom.compare(free, 0) > 0:
+            verdict = 'free_now'
+            if method == 'manual':
+                cause = _("Reservation is manual on %(type)s: Odoo reserves only when someone presses Check "
+                          "Availability.", type=picking.picking_type_id.display_name)
+            elif method == 'by_date' and move.reservation_date and move.reservation_date > fields.Date.context_today(self):
+                cause = _("%(type)s reserves a set number of days before the scheduled date, so this line is "
+                          "reserved on %(date)s.", type=picking.picking_type_id.display_name,
+                          date=self._date_text(move.reservation_date))
+            else:
+                cause = _("The stock became free after this transfer was confirmed (a receipt, a count, or "
+                          "another transfer released it). Odoo does not go back to reserve it until the next "
+                          "scheduler run or until someone presses Check Availability.")
+            message = _("%(product)s: %(free)s free in %(source)s, not reserved for this transfer yet.",
+                        product=product.display_name, free=q(min(free, missing)), source=source.display_name)
+            action = _("Press Check Availability on the transfer to reserve it now.")
+            fix = 'check_availability'
+        elif behind and uom.compare(data['behind'], still) >= 0:
+            verdict = 'held_by_later'
+            message = _("%(product)s: the stock is reserved by transfers that come after this one.",
+                        product=product.display_name)
+            cause = _("Odoo reserves on a first come basis: whoever was checked first keeps the stock, even if "
+                      "it is scheduled later or less urgent. It never moves a reservation from one transfer to "
+                      "another on its own.")
+            action = _("Take the reservation from the later transfer (the Fix does this and puts that transfer "
+                       "back to waiting), or mark this transfer urgent and reserve again.")
+            fix = 'take_reservation'
+        elif uom.compare(elsewhere, 0) > 0 and uom.compare(elsewhere, still) >= 0:
+            verdict = 'elsewhere'
+            message = _("%(product)s: none free in %(source)s, but enough is free in another location.",
+                        product=product.display_name, source=source.display_name)
+            cause = _("Odoo reserves only inside the source location of the transfer (%(source)s) and its sub "
+                      "locations. Stock in other locations is not used.", source=source.display_name)
+            action = _("Move the stock into %(source)s with an internal transfer, or take it from the location "
+                       "listed below (Take from here).", source=source.display_name)
+            fix = 'take_from_location'
+        elif data['incoming'] and data['forecast_date']:
+            first = data['incoming'][0]['move']
+            doc = first.reference or first.picking_id.name or ''
+            overdue = data['forecast_date'] < fields.Datetime.now()
+            late = overdue or bool(move.date and data['forecast_date'] > move.date)
+            verdict = 'incoming_late' if late else 'incoming'
+            fix = 'open_previous' if first.picking_id else False
+            if overdue:
+                message = _("%(product)s: waits for %(doc)s, which was due on %(date)s and has not arrived.",
+                            product=product.display_name, doc=doc, date=self._date_text(data['forecast_date']))
+                cause = _("There is no free stock now. Odoo counts %(doc)s to cover this line, but that receipt is "
+                          "itself overdue, so the date Odoo shows is already past.", doc=doc)
+                action = _("Chase %(doc)s with the vendor or the team receiving it, then give the customer a new "
+                           "date.", doc=doc)
+            else:
+                message = (_("%(product)s: on the way, expected %(date)s, after this transfer's date %(due)s.",
+                             product=product.display_name, date=self._date_text(data['forecast_date']),
+                             due=self._date_text(move.date)) if late else
+                           _("%(product)s: on the way, expected %(date)s.", product=product.display_name,
+                             date=self._date_text(data['forecast_date'])))
+                cause = _("There is no free stock now. Odoo's forecast counts what is arriving (%(doc)s and others) "
+                          "against the transfers before this one, and covers this line on %(date)s.",
+                          doc=doc, date=self._date_text(data['forecast_date']))
+                action = (_("Move this transfer's date, tell the customer, or speed up %(doc)s.", doc=doc) if late
+                          else _("Wait for %(doc)s; Odoo reserves automatically when it is received.", doc=doc))
+        elif ahead:
+            verdict = 'held_by_earlier'
+            message = _("%(product)s: all stock is reserved by transfers ahead of this one.",
+                        product=product.display_name)
+            cause = _("Those transfers are earlier or more urgent in Odoo's order, so keeping the stock for them "
+                      "is correct. Nothing is on the way to cover this transfer as well.")
+            action = _("Order or produce %(missing)s. If this transfer must go first, mark it urgent and take "
+                       "the reservation from one of them.", missing=q(still))
+            fix = 'take_reservation'
+        else:
+            verdict = 'short'
+            message = _("%(product)s: %(missing)s missing, none free anywhere and nothing on the way.",
+                        product=product.display_name, missing=q(still))
+            rule = self.env['stock.warehouse.orderpoint'].sudo().search(
+                [('product_id', '=', product.id), ('location_id', 'parent_of', source.id)], limit=1)
+            cause = (_("The reordering rule on %(location)s (min %(min)s, max %(max)s) has not created an order "
+                       "yet, or its order is not confirmed.", location=rule.location_id.display_name,
+                       min=qty_text(rule.product_min_qty), max=qty_text(rule.product_max_qty)) if rule else
+                     _("There is no reordering rule for this product here and no purchase or manufacturing order "
+                       "is open for it, so nothing brings stock in."))
+            action = _("Order or produce it (Inventory, Operations, Replenishment), or count the stock if you "
+                       "know it is there.")
+
+        # If you validate now
+        if nothing_reserved and not move.picked:
+            impact = _("Odoo stops: nothing is reserved or entered on this transfer, so it says it cannot "
+                       "validate a zero quantity transfer.")
+        else:
+            policy = picking.picking_type_id.create_backorder
+            impact = {
+                'never': _("Only what is reserved or entered moves; the rest of this line is cancelled, because "
+                           "this operation type never creates backorders."),
+                'always': _("Only what is reserved or entered moves; the rest goes to a new backorder."),
+            }.get(policy, _("Only what is reserved or entered moves; Odoo asks whether the rest becomes a "
+                            "backorder."))
+
+        # Availability table
+        ledger = [{'kind': 'this', 'label': _('Needed by this transfer'), 'picking_id': picking.id,
+                   'reference': move.reference, 'date': move.date, 'priority': move.priority == '1',
+                   'quantity': missing},
+                  {'kind': 'on_hand', 'label': source.display_name, 'quantity': data['on_hand']}]
+        for h in data['holders'][:12]:
+            ledger.append({'kind': 'ahead' if h['ahead'] else 'behind', 'label': h['move'].location_id.display_name,
+                           'picking_id': h['move'].picking_id.id, 'reference': h['move'].reference,
+                           'date': h['move'].date, 'priority': h['move'].priority == '1', 'quantity': h['qty']})
+        ledger.append({'kind': 'free', 'label': source.display_name, 'quantity': free})
+        for i in data['incoming'][:8]:
+            ledger.append({'kind': 'incoming', 'label': i['move'].location_dest_id.display_name,
+                           'picking_id': i['move'].picking_id.id, 'reference': i['move'].reference,
+                           'date': i['move'].date, 'quantity': i['qty']})
+        for s in suggestions:
+            if s['kind'] in ('warehouse', 'company'):
+                ledger.append({'kind': 'elsewhere', 'label': s['location_name'], 'quantity': s['free_qty']})
+        # Related transfers are the ones the fix acts on: later holders to take from, earlier holders when this
+        # transfer must jump the line, or the receipts to wait for.
+        if verdict == 'held_by_later':
+            related = [h['move'].picking_id.id for h in behind if h['move'].picking_id]
+        elif verdict == 'held_by_earlier':
+            related = [h['move'].picking_id.id for h in ahead if h['move'].picking_id]
+        elif verdict in ('incoming', 'incoming_late'):
+            related = [i['move'].picking_id.id for i in data['incoming'] if i['move'].picking_id]
+        else:
+            related = [h['move'].picking_id.id for h in data['holders'] if h['move'].picking_id]
+        return {
+            'message': message, 'facts': '\n'.join(facts), 'cause': cause, 'impact': impact, 'action': action,
+            'verdict': verdict, 'ledger': ledger, 'move_id': move.id, 'product_id': product.id,
+            'location_id': source.id, 'related_picking_ids': list(dict.fromkeys(related)),
+            'suggestions': suggestions, 'fix': fix,
+        }
 
     def _stock_suggestions(self, product, source, company, limit=12):
         Quant = self.env['stock.quant'].sudo()
@@ -526,6 +881,9 @@ class PrismaDoctorEngine(models.AbstractModel):
                                  qty=qty_text(ml.quantity_product_uom), product=ml.product_id.display_name,
                                  location=ml.location_id.display_name,
                                  left=qty_text(on_hand - ml.quantity_product_uom)),
+                    'facts': _("On hand in %(location)s: %(on_hand)s. Leaving with this line: %(qty)s.",
+                               location=ml.location_id.display_name, on_hand=qty_text(on_hand),
+                               qty=qty_text(ml.quantity_product_uom)),
                     'move_line_id': ml.id, 'product_id': ml.product_id.id, 'location_id': ml.location_id.id,
                 })
         return res
@@ -613,6 +971,7 @@ class PrismaDoctorEngine(models.AbstractModel):
         return []
 
     def _check_automations(self, picking):
+        """Name only the automation rules whose filters match this transfer, its moves or its lines."""
         if 'base.automation' not in self.env:
             return []
         automations = self.env['base.automation'].sudo().search([
@@ -620,10 +979,27 @@ class PrismaDoctorEngine(models.AbstractModel):
             ('active', '=', True),
             ('trigger', 'not in', ('on_time', 'on_create')),
         ])
-        if not automations:
+        records = {'stock.picking': picking, 'stock.move': picking.move_ids, 'stock.move.line': picking.move_line_ids}
+        applying = []
+        for rule in automations:
+            target = records[rule.model_name]
+            if not target:
+                continue
+            domain = rule.filter_domain or '[]'
+            try:
+                domain = safe_eval(domain, {'uid': self.env.uid, 'user': self.env.user}) if isinstance(domain, str) \
+                    else domain
+                matches = target.sudo().filtered_domain(domain) if domain else target
+            except Exception:  # a filter we cannot read: name the rule, to be safe
+                matches = target
+            if matches:
+                applying.append(rule)
+        if not applying:
             return []
-        return [{'message': _("These automation rules run when this transfer changes and can stop validation "
-                              "if they fail: %(names)s.", names=', '.join(automations.mapped('name')))}]
+        trigger = dict(self.env['base.automation']._fields['trigger']._description_selection(self.env))
+        return [{'message': _("%(count)s automation rule(s) apply to this transfer.", count=len(applying)),
+                 'facts': '\n'.join('%s: %s' % (rule.name, trigger.get(rule.trigger, rule.trigger))
+                                    for rule in applying[:10])}]
 
     def _check_partial_pick(self, picking):
         moves = self._open_moves(picking)
@@ -688,13 +1064,17 @@ class PrismaDoctorEngine(models.AbstractModel):
         lowered = error.lower()
         for fragment, code in KNOWN_ERRORS:
             if fragment in lowered and code in checks:
+                titles = {c.code: c.name for c in self.env['prisma.doctor.check'].sudo().search([('code', '=', code)])}
                 return [{'code': code, 'severity': 'blocker',
-                         'message': _("A test validation was stopped. Odoo says: %(error)s %(origin)s",
-                                      error=error.strip(), origin=outcome['origin']).strip(),
+                         'message': _("Validation stops here: %(title)s.", title=titles.get(code, code)),
+                         'facts': _("We ran the validation as a test and rolled it back. Odoo answered: "
+                                    "\"%(error)s\" %(origin)s", error=error.strip(), origin=outcome['origin']).strip(),
                          'fix': 'open_lines'}]
         return [{'code': 'rehearsal', 'severity': 'blocker',
-                 'message': _("A test validation was stopped. The message was: %(error)s %(origin)s",
-                              error=error.strip(), origin=outcome['origin']).strip()}]
+                 'message': _("Validation stops with this message: \"%(error)s\"",
+                              error=error.strip().splitlines()[0][:200] if error.strip() else ''),
+                 'facts': _("We ran the validation as a test and rolled it back. The answer was: \"%(error)s\" "
+                            "%(origin)s", error=error.strip(), origin=outcome['origin']).strip()}]
 
     @api.model
     def _rehearse(self, picking):

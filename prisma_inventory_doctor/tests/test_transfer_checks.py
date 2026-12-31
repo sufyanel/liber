@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from odoo.exceptions import UserError
+from odoo import fields
 from odoo.tests import tagged
 
 from .common import DoctorCase
@@ -27,11 +28,16 @@ class TestTransferChecks(DoctorCase):
         self.set_stock(self.product, self.stock, 5)
         picking = self.picking(self.type_out, [(self.product, 3)])
         codes = self.codes(picking)
-        self.assertIn('no_quantity', codes)
+        self.assertNotIn('no_quantity', codes, "The availability finding already explains the zero lines.")
         self.assertIn('not_enough_stock', codes)
         not_reserved = self.finding(picking, 'not_enough_stock')
-        self.assertIn('manual', not_reserved.message)
+        self.assertEqual(not_reserved.verdict, 'free_now')
+        self.assertIn('manual', not_reserved.cause)
+        self.assertIn('5 Units on hand', not_reserved.facts)
+        self.assertIn('zero quantity', not_reserved.impact)
+        self.assertIn('Check Availability', not_reserved.action_text)
         self.assertEqual(not_reserved.fix_id.code, 'check_availability')
+        self.assertEqual(set(not_reserved.ledger_ids.mapped('kind')), {'this', 'on_hand', 'free'})
 
     def test_nothing_in_stock_points_elsewhere(self):
         other_wh = self.env['stock.warehouse'].create({'name': 'Doctor second', 'code': 'DOC2'})
@@ -39,9 +45,11 @@ class TestTransferChecks(DoctorCase):
         picking = self.picking(self.type_out, [(self.product, 3)])
         self.codes(picking)
         not_reserved = self.finding(picking, 'not_enough_stock')
-        self.assertTrue(not_reserved)
-        self.assertEqual(self.finding(picking, 'no_quantity').fix_id.code, 'open_lines',
-                         "Check availability must not be offered when nothing is free.")
+        self.assertEqual(not_reserved.verdict, 'elsewhere')
+        self.assertNotEqual(not_reserved.fix_id.code, 'check_availability',
+                            "Check availability must not be offered when nothing is free.")
+        self.assertIn(other_wh.lot_stock_id.display_name, not_reserved.facts)
+        self.assertIn('only inside the source location', not_reserved.cause)
         suggestion = not_reserved.suggestion_ids
         self.assertEqual(suggestion.location_id, other_wh.lot_stock_id)
         self.assertEqual(suggestion.kind, 'company')
@@ -54,7 +62,10 @@ class TestTransferChecks(DoctorCase):
         self.assertEqual(first.state, 'assigned')
         self.codes(second)
         finding = self.finding(second, 'not_enough_stock')
+        self.assertEqual(finding.verdict, 'held_by_earlier')
         self.assertIn(first, finding.related_picking_ids)
+        self.assertIn('Ahead of this transfer', finding.facts)
+        self.assertEqual(finding.ledger_ids.filtered(lambda l: l.kind == 'ahead').picking_id, first)
         self.assertEqual(finding.fix_id.code, 'take_reservation')
 
     def test_lot_missing_on_receipt(self):
@@ -213,7 +224,7 @@ class TestTransferChecks(DoctorCase):
         self.set_stock(self.product, self.stock, 5)
         picking = self.picking(self.type_out, [(self.product, 3)])
         self.codes(picking)
-        finding = self.finding(picking, 'no_quantity')
+        finding = self.finding(picking, 'not_enough_stock')
         picking.action_assign()
         self.codes(picking)
         self.assertEqual(finding.state, 'solved')
@@ -263,3 +274,106 @@ class TestTransferChecks(DoctorCase):
             'trigger': 'on_write'})
         picking = self.picking(self.type_out, [], confirm=False)
         self.assertIn('automations', self.codes(picking))
+
+
+    # -- conclusions of the availability check -----------------------------
+    def test_verdict_held_by_later_transfer(self):
+        """A later, less urgent delivery reserved first: the stock should go to the earlier one."""
+        self.set_stock(self.product, self.stock, 4)
+        later = self.picking(self.type_out, [(self.product, 4)])
+        later.move_ids.date = fields.Datetime.add(fields.Datetime.now(), days=10)
+        self.assertEqual(later.state, 'assigned')
+        urgent = self.picking(self.type_out, [(self.product, 4)])
+        urgent.move_ids.write({'date': fields.Datetime.now(), 'priority': '1'})
+        self.codes(urgent)
+        finding = self.finding(urgent, 'not_enough_stock')
+        self.assertEqual(finding.verdict, 'held_by_later')
+        self.assertEqual(finding.related_picking_ids, later)
+        self.assertIn('Behind this transfer', finding.facts)
+        self.assertIn('first come', finding.cause)
+        self.assertEqual(finding.fix_id.code, 'take_reservation')
+        self.engine._apply_fix(finding)
+        self.assertEqual(urgent.move_ids.quantity, 4)
+        self.assertEqual(later.move_ids.quantity, 0)
+
+    def test_verdict_incoming_and_late(self):
+        receipt = self.picking(self.type_in, [(self.product, 10)])
+        receipt.scheduled_date = receipt.move_ids.date = fields.Datetime.add(fields.Datetime.now(), days=3)
+        picking = self.picking(self.type_out, [(self.product, 2)])
+        picking.move_ids.date = fields.Datetime.add(fields.Datetime.now(), days=7)
+        self.codes(picking)
+        finding = self.finding(picking, 'not_enough_stock')
+        self.assertEqual(finding.verdict, 'incoming')
+        self.assertIn(receipt.name, finding.facts)
+        self.assertEqual(finding.related_picking_ids, receipt)
+        self.assertIn('incoming', finding.ledger_ids.mapped('kind'))
+        picking.move_ids.date = fields.Datetime.add(fields.Datetime.now(), days=1)
+        self.codes(picking)
+        finding = self.finding(picking, 'not_enough_stock')
+        self.assertEqual(finding.verdict, 'incoming_late')
+        self.assertIn('after this transfer', finding.message)
+
+    def test_verdict_short(self):
+        picking = self.picking(self.type_out, [(self.product, 6)])
+        self.codes(picking)
+        finding = self.finding(picking, 'not_enough_stock')
+        self.assertEqual(finding.verdict, 'short')
+        self.assertIn('6 Units missing', finding.message)
+        self.assertIn('Nothing is on the way', finding.facts)
+        self.assertIn('no reordering rule', finding.cause)
+        self.env['stock.warehouse.orderpoint'].create({
+            'product_id': self.product.id, 'location_id': self.stock.id, 'warehouse_id': self.warehouse.id,
+            'product_min_qty': 2, 'product_max_qty': 10, 'trigger': 'manual'})
+        self.codes(picking)
+        self.assertIn('reordering rule on', self.finding(picking, 'not_enough_stock').cause)
+
+    def test_partly_reserved_explains_the_backorder(self):
+        self.set_stock(self.product, self.stock, 2)
+        picking = self.picking(self.type_out, [(self.product, 5)])
+        self.codes(picking)
+        finding = self.finding(picking, 'not_enough_stock')
+        self.assertIn('Reserved for it: 2 Units', finding.facts)
+        self.assertIn('backorder', finding.impact)
+
+    def test_no_quantity_alone_when_nothing_explains_it(self):
+        receipt = self.picking(self.type_in, [(self.product, 3)])
+        receipt.move_ids.quantity = 0
+        codes = self.codes(receipt)
+        self.assertIn('no_quantity', codes)
+        self.assertTrue(self.finding(receipt, 'no_quantity').cause)
+
+    def test_every_finding_has_its_reasoning(self):
+        picking = self.picking(self.type_in, [(self.lot_product, 5)])
+        picking.move_ids.picked = True
+        self.codes(picking)
+        for finding in picking.doctor_finding_ids:
+            self.assertTrue(finding.cause and finding.impact and finding.action_text, finding.check_id.code)
+
+    def test_draft_noted_only_when_overdue(self):
+        picking = self.picking(self.type_out, [(self.product, 1)], confirm=False)
+        picking.scheduled_date = fields.Datetime.add(fields.Datetime.now(), days=2)
+        self.assertNotIn('draft', self.codes(picking))
+        picking.scheduled_date = fields.Datetime.subtract(fields.Datetime.now(), days=2)
+        self.assertIn('draft', self.codes(picking))
+
+    def test_automation_named_only_when_its_filter_matches(self):
+        if 'base.automation' not in self.env:
+            self.skipTest('Automation rules are not installed')
+        self.env['base.automation'].create({
+            'name': 'Doctor receipts only', 'model_id': self.env['ir.model']._get_id('stock.picking'),
+            'trigger': 'on_write', 'filter_domain': "[('picking_type_code', '=', 'incoming')]"})
+        delivery = self.picking(self.type_out, [(self.product, 1)])
+        self.assertNotIn('automations', self.codes(delivery))
+        receipt = self.picking(self.type_in, [(self.product, 1)])
+        self.assertIn('automations', self.codes(receipt))
+        self.assertIn('Doctor receipts only', self.finding(receipt, 'automations').facts)
+
+    def test_verdict_overdue_receipt(self):
+        receipt = self.picking(self.type_in, [(self.product, 10)])
+        receipt.scheduled_date = receipt.move_ids.date = fields.Datetime.subtract(fields.Datetime.now(), days=2)
+        picking = self.picking(self.type_out, [(self.product, 2)])
+        self.codes(picking)
+        finding = self.finding(picking, 'not_enough_stock')
+        self.assertEqual(finding.verdict, 'incoming_late')
+        self.assertIn('has not arrived', finding.message)
+        self.assertIn('Chase %s' % receipt.name, finding.action_text)

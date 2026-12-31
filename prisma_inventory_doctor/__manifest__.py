@@ -1,6 +1,6 @@
 {
     'name': 'Inventory Doctor',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.1.0',
     'summary': 'Find out why a transfer will not validate and fix it in one click',
     'description': """
 Inventory Doctor explains stuck receipts, deliveries and internal transfers in
