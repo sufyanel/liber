@@ -88,3 +88,23 @@ class TestTools(DoctorCase):
         html = self.env['ir.actions.report']._render_qweb_html(
             'prisma_inventory_doctor.report_doctor', picking.ids)[0]
         self.assertIn(b'Transfer has no products', html)
+
+    def test_route_explainer_buy_names_the_vendor(self):
+        buy = self.env.ref('purchase_stock.route_warehouse0_buy', raise_if_not_found=False)
+        if not buy:
+            self.skipTest('Purchase is not installed')
+        vendor = self.env['res.partner'].create({'name': 'Doctor Vendor'})
+        self.product.write({'seller_ids': [(0, 0, {'partner_id': vendor.id, 'price': 4.0})]})
+        self.warehouse.write({'reception_steps': 'one_step', 'buy_to_resupply': True})
+        if buy.product_selectable:
+            self.product.route_ids = [(6, 0, buy.ids)]
+        wizard = self.env['prisma.doctor.route.explainer'].create({
+            'product_id': self.product.id, 'warehouse_id': self.warehouse.id, 'need': 'replenish'})
+        wizard.action_explain()
+        buy_step = wizard.step_ids.filtered(lambda s: 'request for quotation' in (s.explanation or ''))
+        self.assertTrue(buy_step, wizard.step_ids.mapped('explanation'))
+        self.assertIn('Doctor Vendor', buy_step.explanation)
+        self.product.seller_ids.unlink()
+        wizard.action_explain()
+        self.assertTrue(wizard.summary)
+        self.assertEqual(wizard._vendor(self.product), self.env['res.partner'])

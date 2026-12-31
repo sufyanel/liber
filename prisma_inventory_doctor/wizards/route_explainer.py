@@ -134,6 +134,15 @@ class PrismaDoctorRouteExplainer(models.TransientModel):
             dest = new_dest
         return steps
 
+    def _vendor(self, product):
+        """The vendor Odoo would buy from. Odoo 20 answers with a dictionary of vendor details."""
+        seller = product._select_seller(quantity=self.quantity) if hasattr(product, '_select_seller') else False
+        if not seller:
+            return self.env['res.partner']
+        if isinstance(seller, dict):
+            return seller.get('partner_id') or self.env['res.partner']
+        return seller.partner_id
+
     def _step_vals(self, sequence, rule, src, dest, kind):
         product = self.product_id
         actions = dict(rule._fields['action']._description_selection(self.env))
@@ -153,9 +162,9 @@ class PrismaDoctorRouteExplainer(models.TransientModel):
             else:
                 text += ' ' + _("It uses stock if there is enough, otherwise asks the step before it.")
         elif rule.action == 'buy':
-            seller = product._select_seller(quantity=self.quantity) if hasattr(product, '_select_seller') else False
+            vendor = self._vendor(product)
             text = _("Creates a request for quotation%(vendor)s.",
-                     vendor=(_(" to %s", seller.partner_id.name) if seller else _(" (no vendor is set on the product)")))
+                     vendor=(_(" to %s", vendor.name) if vendor else _(" (no vendor is set on the product)")))
         elif rule.action == 'manufacture':
             text = _("Creates a manufacturing order.")
         else:
