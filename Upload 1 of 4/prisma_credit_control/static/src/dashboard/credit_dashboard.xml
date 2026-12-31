@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="prisma_credit_control.CreditChart">
+        <div class="o_pcd_canvas"><canvas t-ref="this.chart.ref"/></div>
+    </t>
+
+    <t t-name="prisma_credit_control.CreditDashboard">
+        <div class="o_action o_pcd">
+            <ControlPanel>
+                <t t-set-slot="control-panel-buttons">
+                    <button class="btn btn-primary o_pcd_refresh" t-att-disabled="this.state.busy" t-on-click="this.refresh">
+                        <span t-if="this.state.busy" class="spinner-border spinner-border-sm me-1"/>Refresh figures
+                    </button>
+                    <button class="btn btn-secondary" t-on-click="this.openPending">Approvals</button>
+                </t>
+                <t t-set-slot="control-panel-actions">
+                    <div t-if="this.state.data" class="d-flex flex-wrap gap-1">
+                        <Dropdown items="this.salespersonItems">
+                            <button class="btn btn-secondary o_pcd_sales_btn"><span class="oi me-1" data-icon="person"/><t t-out="this.salespersonLabel"/></button>
+                        </Dropdown>
+                        <Dropdown items="this.policyItems">
+                            <button class="btn btn-secondary o_pcd_policy_btn"><span class="oi me-1" data-icon="description"/><t t-out="this.policyLabel"/></button>
+                        </Dropdown>
+                    </div>
+                </t>
+            </ControlPanel>
+
+            <div class="o_content o_pcd_content">
+                <div t-if="!this.state.data" class="o_pcd_empty"><span class="spinner-border spinner-border-sm me-2"/>Loading</div>
+                <t t-else="">
+                    <t t-set="d" t-value="this.state.data"/>
+                    <t t-set="tot" t-value="this.totals"/>
+                    <div class="d-flex justify-content-between align-items-baseline mb-2 text-muted small">
+                        <span><t t-out="d.company.name"/>, <t t-out="tot.customers"/> credit files</span>
+                        <span t-if="d.refreshedAt">Figures from <t t-out="this.when(d.refreshedAt)"/></span>
+                    </div>
+
+                    <div t-if="!d.rows.length" class="alert alert-info">
+                        No credit files yet. They are created for customers with sales or invoices when you click Refresh figures.
+                    </div>
+
+                    <!-- key figures -->
+                    <div class="o_pcd_stats">
+                        <t t-foreach="this.kpis" t-as="k" t-key="k.key">
+                            <button type="button" t-attf-class="o_pcd_stat {{ this.state.focus === k.key ? 'o_pcd_active' : '' }}"
+                                    t-att-data-kpi="k.key" t-on-click="() => this.onKpi(k.key)">
+                                <span t-attf-class="o_pcd_stat_value {{ k.tone ? 'text-' + k.tone : '' }}" t-out="k.value"/>
+                                <span class="o_pcd_stat_label" t-out="k.label"/>
+                                <span class="o_pcd_stat_note" t-out="k.note"/>
+                            </button>
+                        </t>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-xxl-4 col-xl-6">
+                            <section class="o_pcd_box h-100">
+                                <header><h5>Ageing of open invoices</h5><small class="text-muted">Click a bar to list those customers</small></header>
+                                <AgeingChart buckets="this.ageing" money="this.moneyShort" onSelect="this.selectAgeing" selected="this.state.ageingFocus"/>
+                            </section>
+                        </div>
+                        <div class="col-12 col-xxl-4 col-xl-6">
+                            <section class="o_pcd_box h-100">
+                                <header><h5>Customers by status</h5></header>
+                                <table class="table table-sm table-hover o_pcd_table mb-0">
+                                    <tbody>
+                                        <tr t-foreach="this.statusList" t-as="s" t-key="s.key" class="o_pcd_click"
+                                            t-att-data-status="s.key" t-on-click="() => this.setFocus(s.key === 'none' ? 'nolimit' : (s.key === 'ok' ? 'all' : s.key))">
+                                            <td class="w-50"><span t-attf-class="o_pcd_dot bg-{{ s.tone === 'muted' ? 'secondary-subtle' : s.tone }}"/><t t-out="s.label"/></td>
+                                            <td class="w-25"><div class="o_pcd_bar"><span t-attf-class="bg-{{ s.tone === 'muted' ? 'secondary-subtle' : s.tone }}" t-attf-style="width: {{ s.pct }}%"/></div></td>
+                                            <td class="text-end fw-bold" t-out="s.count"/>
+                                            <td class="text-end text-muted" t-out="this.money(s.exposure)"/>
+                                        </tr>
+                                        <tr t-if="!this.statusList.length"><td class="text-muted text-center py-3">No credit files.</td></tr>
+                                    </tbody>
+                                </table>
+                            </section>
+                        </div>
+                        <div class="col-12 col-xxl-4">
+                            <section class="o_pcd_box h-100">
+                                <header><h5>Credit checks, last 30 days</h5><small class="text-muted">Click a bar to see those checks</small></header>
+                                <ChecksChart days="d.days" onSelect="this.selectChecks"/>
+                            </section>
+                        </div>
+
+                        <div class="col-12 col-xl-6">
+                            <section class="o_pcd_box h-100">
+                                <header><h5>Largest exposure</h5><small class="text-muted">Red bars are over their limit</small></header>
+                                <div t-if="this.topExposure.length" class="o_pcd_canvas_tall">
+                                    <ExposureChart accounts="this.topExposure" money="this.moneyShort" onSelect="this.selectAccount"/>
+                                </div>
+                                <p t-else="" class="text-muted text-center py-4 mb-0">No customer owes anything.</p>
+                            </section>
+                        </div>
+                        <div class="col-12 col-xl-6">
+                            <section class="o_pcd_box h-100">
+                                <header>
+                                    <h5>Waiting for approval</h5>
+                                    <a href="#" class="small" t-if="tot.requests.length" t-on-click.prevent="this.openPending">Open all</a>
+                                </header>
+                                <table class="table table-sm table-hover o_pcd_table mb-0">
+                                    <thead><tr><th>Request</th><th>Customer</th><th>Document</th><th class="text-end">Amount</th><th class="text-end">Over by</th><th>Since</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="tot.requests.slice(0, 10)" t-as="r" t-key="r.id" class="o_pcd_click" t-on-click="() => this.openRequest(r)">
+                                            <td t-out="r.name"/>
+                                            <td class="text-truncate o_pcd_name" t-out="r.partner ? r.partner[1] : ''"/>
+                                            <td t-out="r.document or ''"/>
+                                            <td class="text-end" t-out="this.money(r.amount)"/>
+                                            <td class="text-end text-danger" t-out="r.excess ? this.money(r.excess) : ''"/>
+                                            <td t-out="this.day(r.date)"/>
+                                        </tr>
+                                        <tr t-if="!tot.requests.length"><td colspan="6" class="text-muted text-center py-3">Nothing is waiting for approval.</td></tr>
+                                    </tbody>
+                                </table>
+                            </section>
+                        </div>
+
+                        <div class="col-12 col-xl-6">
+                            <section class="o_pcd_box h-100">
+                                <header>
+                                    <h5>Needs attention</h5>
+                                    <a href="#" class="small" t-on-click.prevent="() => this.setFocus('attention')">See all</a>
+                                </header>
+                                <table class="table table-sm table-hover o_pcd_table mb-0">
+                                    <thead><tr><th>Customer</th><th class="text-end">Limit</th><th class="text-end">Exposure</th><th class="text-end">Overdue</th><th class="text-end">Days late</th><th>Status</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="this.attention" t-as="a" t-key="a.id" class="o_pcd_click" t-on-click="() => this.openAccount(a)">
+                                            <td class="text-truncate o_pcd_name" t-out="a.name"/>
+                                            <td class="text-end" t-out="a.limit ? this.money(a.limit) : ''"/>
+                                            <td class="text-end" t-out="this.money(a.exposure)"/>
+                                            <td class="text-end text-danger" t-out="a.overdue ? this.money(a.overdue) : ''"/>
+                                            <td class="text-end" t-out="a.oldest or ''"/>
+                                            <td><span t-attf-class="o_pcd_status o_pcd_status_{{ a.status }}" t-out="this.STATUS[a.status].label"/></td>
+                                        </tr>
+                                        <tr t-if="!this.attention.length"><td colspan="6" class="text-muted text-center py-3">No customer needs attention.</td></tr>
+                                    </tbody>
+                                </table>
+                            </section>
+                        </div>
+                        <div class="col-12 col-xl-6">
+                            <section class="o_pcd_box h-100">
+                                <header>
+                                    <h5>Latest checks</h5>
+                                    <a href="#" class="small" t-on-click.prevent="() => this.openEvents(['warned', 'held', 'blocked', 'released', 'passed'])">Open all</a>
+                                </header>
+                                <table class="table table-sm table-hover o_pcd_table mb-0">
+                                    <thead><tr><th>When</th><th>Customer</th><th>Document</th><th class="text-end">Amount</th><th>Result</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="this.recentEvents" t-as="e" t-key="e.id" class="o_pcd_click" t-on-click="() => this.openEvent(e)">
+                                            <td class="text-nowrap" t-out="this.when(e.date)"/>
+                                            <td class="text-truncate o_pcd_name" t-out="e.partner ? e.partner[1] : ''"/>
+                                            <td t-out="e.document or ''"/>
+                                            <td class="text-end" t-out="this.money(e.amount)"/>
+                                            <td><span class="o_pcd_dot" t-attf-style="background: {{ this.OUTCOMES[e.outcome] ? this.OUTCOMES[e.outcome].color : '#ccc' }}"/><t t-out="this.OUTCOMES[e.outcome] ? this.OUTCOMES[e.outcome].label : e.outcome"/></td>
+                                        </tr>
+                                        <tr t-if="!this.recentEvents.length"><td colspan="5" class="text-muted text-center py-3">No check in the last 30 days.</td></tr>
+                                    </tbody>
+                                </table>
+                            </section>
+                        </div>
+
+                        <div class="col-12">
+                            <section class="o_pcd_box o_pcd_files">
+                                <header class="flex-wrap">
+                                    <h5>Credit files</h5>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <input type="search" class="form-control form-control-sm o_pcd_search" placeholder="Search customer" t-att-value="this.state.search" t-on-input="this.onSearch"/>
+                                        <button class="btn btn-secondary btn-sm" t-on-click="this.openAccounts">Open as list</button>
+                                        <button class="btn btn-secondary btn-sm" t-on-click="this.exportCsv"><span class="oi me-1" data-icon="download"/>Export</button>
+                                    </div>
+                                </header>
+                                <div t-if="this.activeFilters.length" class="d-flex flex-wrap gap-1 mb-2">
+                                    <t t-foreach="this.activeFilters" t-as="flt" t-key="flt.key">
+                                        <span class="badge text-bg-light border o_pcd_chip">
+                                            <t t-out="flt.label"/>
+                                            <span class="oi ms-1 o_pcd_click" data-icon="close" role="button" title="Remove" t-on-click="() => this.clearFilter(flt.key)"/>
+                                        </span>
+                                    </t>
+                                    <a href="#" class="small ms-1" t-on-click.prevent="this.clearAll">Clear all</a>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover o_pcd_table mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th t-foreach="this.COLUMNS" t-as="c" t-key="c.key"
+                                                    t-attf-class="o_pcd_click text-nowrap {{ c.align === 'start' ? '' : 'text-end' }}" t-on-click="() => this.sortBy(c.key)">
+                                                    <t t-out="c.label"/>
+                                                    <span t-if="this.state.sortKey === c.key" class="oi" t-att-data-icon="this.state.sortAsc ? 'arrow_drop_up' : 'arrow_drop_down'"/>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="this.pageRows" t-as="r" t-key="r.id" class="o_pcd_click" t-on-click="() => this.openAccount(r)">
+                                                <t t-foreach="this.COLUMNS" t-as="c" t-key="c.key">
+                                                    <td t-if="c.key === 'name'" class="o_pcd_name text-truncate" t-out="r.name"/>
+                                                    <td t-elif="c.key === 'status'"><span t-attf-class="o_pcd_status o_pcd_status_{{ r.status }}" t-out="this.STATUS[r.status] ? this.STATUS[r.status].label : r.status"/></td>
+                                                    <td t-elif="c.align === 'start'" class="text-truncate o_pcd_name" t-out="this.cell(r, c.key)"/>
+                                                    <td t-else="" t-attf-class="text-end text-nowrap {{ this.cellClass(r, c.key) }}" t-out="this.cell(r, c.key)"/>
+                                                </t>
+                                            </tr>
+                                            <tr t-if="!this.pageRows.length"><td t-att-colspan="this.COLUMNS.length" class="text-center text-muted py-4">No credit file matches these filters.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="d-flex justify-content-end align-items-center gap-2 mt-2 small">
+                                    <span class="text-muted"><t t-out="this.pageInfo.start"/> to <t t-out="this.pageInfo.end"/> of <t t-out="this.pageInfo.total"/></span>
+                                    <div class="btn-group">
+                                        <button class="btn btn-secondary btn-sm" t-att-disabled="!this.pageInfo.hasPrev" t-on-click="this.prevPage"><span class="oi" data-icon="chevron_left"/></button>
+                                        <button class="btn btn-secondary btn-sm" t-att-disabled="!this.pageInfo.hasNext" t-on-click="this.nextPage"><span class="oi" data-icon="chevron_right"/></button>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="col-12">
+                            <p class="text-muted small mb-0">
+                                Exposure = open invoices + confirmed orders not invoiced − unallocated payments, as set in each policy.
+                                <a href="#" t-on-click.prevent="this.openPolicies">Credit policies</a><t t-if="this.isAdmin">,
+                                <a href="#" t-on-click.prevent="this.openSettings">settings</a></t>.
+                            </p>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

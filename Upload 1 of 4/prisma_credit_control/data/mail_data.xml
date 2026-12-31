@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="activity_credit_approval" model="mail.activity.type">
+            <field name="name">Credit Approval</field>
+            <field name="summary">Credit approval</field>
+            <field name="icon">credit_score</field>
+            <field name="res_model">prisma.credit.request</field>
+            <field name="delay_count">1</field>
+        </record>
+        <record id="activity_credit_review" model="mail.activity.type">
+            <field name="name">Credit Review</field>
+            <field name="summary">Credit review due</field>
+            <field name="icon">fact_check</field>
+            <field name="res_model">prisma.credit.account</field>
+        </record>
+
+        <record id="mail_template_order_on_hold" model="mail.template">
+            <field name="name">Credit Control: Order Waiting for Approval</field>
+            <field name="model_id" ref="sale.model_sale_order"/>
+            <field name="subject">{{ object.company_id.name }}: order {{ object.name }} is being reviewed</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="description">Sent to the customer when an order waits for credit approval</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p>Thank you for your order <strong t-out="object.name or ''">S00010</strong>
+    of <strong t-out="format_amount(object.amount_total, object.currency_id) or ''">$ 100.00</strong>.</p>
+    <p>Before we confirm it we need to review your account. This usually happens quickly.
+    You can speed it up by settling any open invoices.</p>
+    <p>If you have questions please reply to this email.</p>
+    <p>Kind regards,<br/><t t-out="object.user_id.name or object.company_id.name or ''">Sales team</t></p>
+</div>
+            </field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+    </data>
+</odoo>

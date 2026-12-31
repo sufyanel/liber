@@ -1,0 +1,117 @@
+// Credit dashboard: plain Odoo look
+
+.o_pcd {
+    .o_pcd_content {
+        padding: 16px;
+        background-color: $o-webclient-background-color;
+        position: relative;
+    }
+    .o_pcd_empty {
+        padding: 80px 0;
+        text-align: center;
+        color: var(--bs-secondary-color);
+    }
+    .o_pcd_reloading {
+        position: absolute;
+        top: 8px;
+        right: 16px;
+        color: var(--bs-secondary-color);
+    }
+    .o_pcd_click { cursor: pointer; }
+
+    // key figures, like Odoo stat buttons
+    .o_pcd_stats {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        border: 1px solid var(--bs-border-color);
+        background-color: var(--bs-body-bg);
+        margin-bottom: 16px;
+        @media (max-width: 1399.98px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 767.98px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .o_pcd_stat {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
+        padding: 10px 14px;
+        text-align: left;
+        border: 0;
+        border-right: 1px solid var(--bs-border-color);
+        border-bottom: 1px solid var(--bs-border-color);
+        background: transparent;
+        min-width: 0;
+        &:hover { background-color: var(--bs-tertiary-bg); }
+        &.o_pcd_active { box-shadow: inset 0 -3px 0 $o-action; background-color: var(--bs-tertiary-bg); }
+        .o_pcd_stat_value { font-size: 1.3rem; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+        .o_pcd_stat_label { font-weight: 500; }
+        .o_pcd_stat_note {
+            font-size: 0.8rem;
+            color: var(--bs-secondary-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+    }
+
+    .o_pcd_box {
+        background-color: var(--bs-body-bg);
+        border: 1px solid var(--bs-border-color);
+        padding: 12px 14px;
+        > header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            h5 { margin: 0; font-weight: 600; }
+        }
+    }
+    .o_pcd_canvas { position: relative; height: 240px; }
+    .o_pcd_table {
+        th { font-weight: 600; color: var(--bs-secondary-color); white-space: nowrap; }
+        td { vertical-align: middle; }
+        .o_pcd_name { max-width: 260px; }
+    }
+    .o_pcd_main .o_pcd_name { max-width: 320px; min-width: 200px; }
+    .o_pcd_search { width: 220px; }
+    .o_pcd_dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+    .o_pcd_bar {
+        height: 6px;
+        background-color: var(--bs-tertiary-bg);
+        > span { display: block; height: 100%; }
+    }
+    .o_pcd_matrix {
+        td, th { padding: 6px; }
+        td { line-height: 1.2; }
+        .o_pcd_cell_AX, .o_pcd_cell_AY, .o_pcd_cell_BX { background-color: rgba(1, 126, 132, 0.06); }
+        .o_pcd_cell_AZ, .o_pcd_cell_CZ { background-color: rgba(212, 76, 89, 0.06); }
+        td.table-active { outline: 2px solid $o-action; outline-offset: -2px; }
+    }
+    .o_pcd_status {
+        font-size: 0.8rem;
+        white-space: nowrap;
+        &.o_pcd_status_out, &.o_pcd_status_critical { color: var(--bs-danger); font-weight: 600; }
+        &.o_pcd_status_reorder, &.o_pcd_status_soon { color: var(--bs-warning-text-emphasis, #997404); font-weight: 600; }
+        &.o_pcd_status_ok { color: var(--bs-success); }
+        &.o_pcd_status_overstock { color: var(--bs-info-text-emphasis, #055160); }
+        &.o_pcd_status_dead, &.o_pcd_status_nodemand { color: var(--bs-secondary-color); }
+    }
+}
+
+.o_pcd {
+    .o_pcd_canvas_tall .o_pcd_canvas { height: 320px; }
+    .o_pcd_status {
+        &.o_pcd_status_hold, &.o_pcd_status_over { color: var(--bs-danger); font-weight: 600; }
+        &.o_pcd_status_overdue, &.o_pcd_status_warning { color: var(--bs-warning-text-emphasis, #997404); font-weight: 600; }
+        &.o_pcd_status_ok { color: var(--bs-success); }
+        &.o_pcd_status_none { color: var(--bs-secondary-color); }
+    }
+}
