@@ -37,12 +37,16 @@ class PrismaDoctorFinding(models.Model):
     ], default='open', required=True, index=True)
     picking_id = fields.Many2one('stock.picking', string='Transfer', ondelete='cascade', index=True)
     picking_type_id = fields.Many2one(related='picking_id.picking_type_id', store=True)
-    move_id = fields.Many2one('stock.move', ondelete='cascade')
-    move_line_id = fields.Many2one('stock.move.line', ondelete='cascade')
+    move_id = fields.Many2one('stock.move', ondelete='set null')
+    move_line_id = fields.Many2one('stock.move.line', ondelete='set null')
     product_id = fields.Many2one('product.product', ondelete='cascade', index=True)
     location_id = fields.Many2one('stock.location', ondelete='cascade')
     lot_id = fields.Many2one('stock.lot', ondelete='cascade')
-    quant_id = fields.Many2one('stock.quant', ondelete='cascade')
+    quant_id = fields.Many2one('stock.quant', ondelete='set null')
+    res_model = fields.Char('Record model', readonly=True, index=True)
+    res_id = fields.Integer('Record ID', readonly=True)
+    record_name = fields.Char('Record', readonly=True,
+                              help="The order, rule, operation type or other record the finding is about.")
     related_picking_ids = fields.Many2many('stock.picking', 'prisma_doctor_finding_picking_rel',
                                            'finding_id', 'picking_id', string='Related transfers')
     suggestion_ids = fields.One2many('prisma.doctor.suggestion', 'finding_id', string='Where the stock is')
@@ -70,6 +74,16 @@ class PrismaDoctorFinding(models.Model):
     def _compute_fix_allowed(self):
         for finding in self:
             finding.fix_allowed = bool(finding.state == 'open' and finding.fix_id and finding.fix_id._user_allowed())
+
+    def action_open_record(self):
+        self.ensure_one()
+        if not self.res_model or not self.res_id or self.res_model not in self.env:
+            return False
+        record = self.env[self.res_model].browse(self.res_id).exists()
+        if not record:
+            raise UserError(_("This record no longer exists. Run the scan again to refresh the findings."))
+        return {'type': 'ir.actions.act_window', 'res_model': self.res_model, 'res_id': record.id,
+                'view_mode': 'form', 'views': [(False, 'form')], 'target': 'current'}
 
     def action_apply_fix(self):
         self.ensure_one()
@@ -148,9 +162,9 @@ class PrismaDoctorLedger(models.Model):
     sequence = fields.Integer()
     kind = fields.Selection([
         ('on_hand', 'On hand'),
-        ('this', 'This transfer'),
-        ('ahead', 'Held, ahead of this transfer'),
-        ('behind', 'Held, behind this transfer'),
+        ('this', 'Needed here'),
+        ('ahead', 'Held, ahead of this one'),
+        ('behind', 'Held, behind this one'),
         ('free', 'Free'),
         ('incoming', 'Arriving'),
         ('elsewhere', 'Free elsewhere'),

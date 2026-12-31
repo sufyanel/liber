@@ -18,6 +18,8 @@ class ResConfigSettings(models.TransientModel):
         'Apps allowed during the test', config_parameter=PARAM + 'rehearsal_allowed')
     doctor_rehearsal_watch = fields.Char(
         'Apps that change validation', compute='_compute_doctor_rehearsal_watch')
+    doctor_count_pending_days = fields.Integer(
+        'Counts not applied after (days)', config_parameter=PARAM + 'count_pending_days', default=7)
     doctor_late_days = fields.Integer(
         'Late after (days)', config_parameter=PARAM + 'late_days', default=1)
     doctor_critical_days = fields.Integer(

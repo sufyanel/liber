@@ -6,3 +6,4 @@ from . import doctor_stock_scan
 from . import doctor_channel
 from . import stock_picking
 from . import res_config_settings
+from . import doctor_checkup

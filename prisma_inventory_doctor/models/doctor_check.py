@@ -21,7 +21,15 @@ class PrismaDoctorCheck(models.Model):
     scope = fields.Selection([
         ('transfer', 'Transfers'),
         ('stock', 'Stock on hand'),
+        ('product', 'Products and replenishment'),
+        ('lot', 'Lots and expiry'),
+        ('location', 'Locations and counts'),
+        ('order', 'Orders: purchase, sales, manufacturing, repair'),
+        ('setup', 'Warehouse and valuation setup'),
     ], required=True, default='transfer', readonly=True)
+    requires = fields.Char(readonly=True, help="Technical names of the apps this check needs, separated by commas.")
+    applicable = fields.Boolean(default=True, readonly=True,
+                                help="False when an app this check needs is not installed.")
     severity = fields.Selection(SEVERITY, required=True, default='warning',
                                 help="How the finding is shown. You can raise or lower it.")
     active = fields.Boolean(default=True, help="Untick to stop running this check.")
@@ -30,6 +38,16 @@ class PrismaDoctorCheck(models.Model):
     finding_ids = fields.One2many('prisma.doctor.finding', 'check_id')
     open_count = fields.Integer(compute='_compute_open_count', string='Open findings')
     color = fields.Integer(compute='_compute_open_count')
+
+    @api.model
+    def _refresh_applicable(self):
+        installed = set(self.env['ir.module.module'].sudo().search(
+            [('state', 'in', ('installed', 'to install', 'to upgrade'))]).mapped('name'))
+        for check in self.sudo().with_context(active_test=False).search([]):
+            needed = [m.strip() for m in (check.requires or '').split(',') if m.strip()]
+            value = all(m in installed for m in needed)
+            if check.applicable != value:
+                check.applicable = value
 
     _code_unique = models.Constraint('unique(code)', 'Each check code can exist only once.')
 
@@ -75,6 +93,16 @@ class PrismaDoctorFix(models.Model):
                                         help="Ask the user to confirm before the fix changes anything.")
     changes_data = fields.Boolean(readonly=True,
                                   help="Ticked when the fix writes to transfers or stock. Fixes that only open a screen are not ticked.")
+
+    @api.model
+    def _refresh_applicable(self):
+        installed = set(self.env['ir.module.module'].sudo().search(
+            [('state', 'in', ('installed', 'to install', 'to upgrade'))]).mapped('name'))
+        for check in self.sudo().with_context(active_test=False).search([]):
+            needed = [m.strip() for m in (check.requires or '').split(',') if m.strip()]
+            value = all(m in installed for m in needed)
+            if check.applicable != value:
+                check.applicable = value
 
     _code_unique = models.Constraint('unique(code)', 'Each fix code can exist only once.')
 

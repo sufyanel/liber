@@ -4,6 +4,8 @@
               groups="stock.group_stock_user"/>
     <menuitem id="menu_doctor_dashboard" name="Dashboard" parent="menu_doctor_root" sequence="1"
               action="action_doctor_dashboard"/>
+    <menuitem id="menu_doctor_product_health" name="Product checkup" parent="menu_doctor_root" sequence="2"
+              action="action_doctor_product_health"/>
     <menuitem id="menu_doctor_stuck" name="Stuck transfers" parent="menu_doctor_root" sequence="2"
               action="action_doctor_stuck_pickings"/>
     <menuitem id="menu_doctor_findings" name="All findings" parent="menu_doctor_root" sequence="3"

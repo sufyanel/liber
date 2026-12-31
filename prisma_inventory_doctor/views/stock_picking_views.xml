@@ -47,6 +47,9 @@
                             </div>
                         </group>
                     </group>
+                    <div class="alert alert-light mb-2" role="status" invisible="not doctor_summary">
+                        <span class="text-muted me-2">Verdict</span><field name="doctor_summary" readonly="1"/>
+                    </div>
                     <field name="doctor_finding_ids" nolabel="1" readonly="1"
                            context="{'list_view_ref': 'prisma_inventory_doctor.view_doctor_finding_list_picking'}"/>
                     <separator string="Transfer story"/>
@@ -65,6 +68,7 @@
                 <field name="doctor_status" optional="show" widget="badge" string="Doctor"
                        decoration-success="doctor_status == 'ok'" decoration-info="doctor_status == 'info'"
                        decoration-warning="doctor_status == 'warning'" decoration-danger="doctor_status == 'blocked'"/>
+                <field name="doctor_summary" optional="show" class="text-wrap"/>
                 <field name="doctor_age_bucket" optional="hide" widget="badge"
                        decoration-warning="doctor_age_bucket == 'late'" decoration-danger="doctor_age_bucket == 'critical'"/>
             </xpath>

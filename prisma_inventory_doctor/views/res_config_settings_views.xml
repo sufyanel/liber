@@ -27,6 +27,7 @@
                     <setting id="doctor_age" help="When a transfer past its scheduled date or deadline counts as late or very late">
                         <div class="content-group">
                             <div class="row"><label for="doctor_late_days" class="col-6 o_light_label"/><field name="doctor_late_days" class="col-3"/></div>
+                            <div class="row"><label for="doctor_count_pending_days" class="col-6 o_light_label"/><field name="doctor_count_pending_days" class="col-3"/></div>
                             <div class="row"><label for="doctor_critical_days" class="col-6 o_light_label"/><field name="doctor_critical_days" class="col-3"/></div>
                         </div>
                     </setting>

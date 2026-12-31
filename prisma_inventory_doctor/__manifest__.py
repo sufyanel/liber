@@ -1,6 +1,6 @@
 {
     'name': 'Inventory Doctor',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'summary': 'Find out why a transfer will not validate and fix it in one click',
     'description': """
 Inventory Doctor explains stuck receipts, deliveries and internal transfers in
@@ -20,10 +20,12 @@ everything that is stuck.
     'data': [
         'security/ir.access.csv',
         'data/doctor_check_data.xml',
+        'data/doctor_check_area_data.xml',
         'data/doctor_fix_data.xml',
         'data/doctor_cron.xml',
         'views/doctor_check_views.xml',
         'views/doctor_finding_views.xml',
+        'views/doctor_product_health_views.xml',
         'views/doctor_channel_views.xml',
         'views/stock_picking_views.xml',
         'views/res_config_settings_views.xml',

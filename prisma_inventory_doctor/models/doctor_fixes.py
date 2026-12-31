@@ -28,6 +28,9 @@ class PrismaDoctorEngine(models.AbstractModel):
         if fix.code == 'take_from_location' and not kwargs.get('location'):
             location = finding.suggestion_ids.filtered(lambda s: s.kind in ('warehouse', 'company'))[:1].location_id
             return self._open_take_from_location(finding, location)
+        picking = finding.picking_id
+        scope = finding.scope
+        company = finding.company_id
         Log = self.env['prisma.doctor.fix.log'].sudo()
         try:
             with self.env.cr.savepoint():
@@ -37,18 +40,21 @@ class PrismaDoctorEngine(models.AbstractModel):
             raise
         if fix.changes_data:
             Log.create(dict(log_vals, result='done'))
-            if finding.picking_id:
-                self.diagnose_pickings(finding.picking_id, rehearse=False)
-            elif finding.state == 'open':
+            if picking:
+                self.diagnose_pickings(picking, rehearse=False)
+            elif scope in ('product', 'lot', 'location', 'order', 'setup'):
+                self.scan_areas(company, areas=(scope,))
+            if finding.exists() and finding.state == 'open' and not picking and scope == 'stock':
                 finding.write({'state': 'solved', 'solved_on': fields.Datetime.now(), 'solved_by_id': self.env.uid})
-        return action or self._reload_action(finding)
+        return action or self._reload_action(finding, picking)
 
-    def _reload_action(self, finding):
-        if finding.picking_id:
+    def _reload_action(self, finding, picking=None):
+        picking = picking or (finding.exists() and finding.picking_id)
+        if picking:
             return {
                 'type': 'ir.actions.act_window',
                 'res_model': 'stock.picking',
-                'res_id': finding.picking_id.id,
+                'res_id': picking.id,
                 'view_mode': 'form',
                 'target': 'current',
             }
@@ -68,9 +74,18 @@ class PrismaDoctorEngine(models.AbstractModel):
                     'view_mode': 'form'}
         return finding.action_open_related()
 
+    def _fix_open_record(self, finding):
+        return finding.action_open_record() or self._reload_action(finding)
+
     # Fixes that change data -------------------------------------------
     def _fix_check_availability(self, finding):
         picking = finding.picking_id
+        if not picking and finding.res_model in ('mrp.production', 'repair.order') and finding.res_id:
+            record = self.env[finding.res_model].browse(finding.res_id).exists()
+            if not record:
+                raise UserError(_("This order no longer exists."))
+            record.action_assign()
+            return
         if picking.state == 'draft':
             picking.action_confirm()
         picking.action_assign()

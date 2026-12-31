@@ -14,6 +14,8 @@ class StockPicking(models.Model):
         ('blocked', 'Blocked'),
     ], string='Doctor status', copy=False, index=True, readonly=True)
     doctor_checked_on = fields.Datetime('Last diagnosis', copy=False, readonly=True)
+    doctor_summary = fields.Char('Doctor verdict', copy=False, readonly=True,
+                                 help="How the transfer stands: the worst problem found, or why it is fine.")
     doctor_blocker_count = fields.Integer('Blockers', copy=False, readonly=True)
     doctor_age_bucket = fields.Selection([
         ('on_time', 'On time'),
@@ -115,7 +117,10 @@ class StockPicking(models.Model):
             engine.with_company(company).diagnose_pickings(company_pickings, rehearse=False)
             if not modules.module.current_test:
                 self.env.cr.commit()  # keep progress if a later company fails
-        engine.scan_stock(self.env['res.company'].search([]))
+        companies = self.env['res.company'].search([])
+        engine.scan_stock(companies)
+        engine.scan_areas(companies)
+        self.env['prisma.doctor.product.health'].sudo()._checkup(companies)
         engine._send_alerts()
         return True
 

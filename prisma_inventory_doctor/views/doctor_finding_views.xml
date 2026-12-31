@@ -38,7 +38,9 @@
                 <field name="severity" widget="badge" width="140px" decoration-danger="severity == 'blocker'"
                        decoration-warning="severity == 'warning'" decoration-info="severity == 'info'"/>
                 <field name="name" string="Problem" width="190px" class="text-wrap"/>
+                <field name="scope" optional="hide" string="Area"/>
                 <field name="picking_id" optional="show"/>
+                <field name="record_name" optional="show" string="Record"/>
                 <field name="picking_type_id" optional="hide"/>
                 <field name="product_id" optional="show"/>
                 <field name="location_id" optional="hide"/>
@@ -80,6 +82,8 @@
                                 invisible="not picking_id" string="Transfer"/>
                         <button name="action_open_related" type="object" class="oe_stat_button" icon="link"
                                 invisible="not related_picking_ids" string="Related transfers"/>
+                        <button name="action_open_record" type="object" class="oe_stat_button" icon="open_in_new"
+                                invisible="not res_model" string="Open record"/>
                     </div>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
@@ -97,7 +101,10 @@
                     <group col="1" class="o_doctor_reasoning">
                         <field name="facts" readonly="1" invisible="not facts"/>
                         <field name="cause" readonly="1" invisible="not cause"/>
-                        <field name="impact" readonly="1" invisible="not impact"/>
+                        <field name="scope" invisible="1"/>
+                        <field name="res_model" invisible="1"/>
+                        <field name="impact" readonly="1" invisible="not impact or scope != 'transfer'"/>
+                        <field name="impact" readonly="1" string="What happens" invisible="not impact or scope == 'transfer'"/>
                         <field name="action_text" readonly="1" invisible="not action_text"/>
                     </group>
                     <div invisible="not ledger_ids">
@@ -120,6 +127,7 @@
                     <group>
                         <group>
                             <field name="picking_id" readonly="1" invisible="not picking_id"/>
+                            <field name="record_name" readonly="1" invisible="not record_name"/>
                             <field name="product_id" readonly="1" invisible="not product_id"/>
                             <field name="location_id" readonly="1" invisible="not location_id"/>
                             <field name="lot_id" readonly="1" invisible="not lot_id"/>
@@ -172,8 +180,14 @@
                 <separator/>
                 <filter name="scope_transfer" string="Transfers" domain="[('scope', '=', 'transfer')]"/>
                 <filter name="scope_stock" string="Stock on hand" domain="[('scope', '=', 'stock')]"/>
+                <filter name="scope_product" string="Products and replenishment" domain="[('scope', '=', 'product')]"/>
+                <filter name="scope_lot" string="Lots and expiry" domain="[('scope', '=', 'lot')]"/>
+                <filter name="scope_location" string="Locations and counts" domain="[('scope', '=', 'location')]"/>
+                <filter name="scope_order" string="Orders" domain="[('scope', '=', 'order')]"/>
+                <filter name="scope_setup" string="Setup" domain="[('scope', '=', 'setup')]"/>
                 <separator/>
                 <filter name="found_on" string="Found on" date="found_on"/>
+                <filter name="group_scope" string="Area" context="{'group_by': 'scope'}"/>
                 <filter name="group_check" string="Problem" context="{'group_by': 'check_id'}"/>
                 <filter name="group_type" string="Operation type" context="{'group_by': 'picking_type_id'}"/>
                 <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
@@ -211,7 +225,7 @@
         <field name="context">{'search_default_open': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No problems found</p>
-            <p>Click Diagnose on a transfer, or let the scheduled scan run, to fill this list.</p>
+            <p>Click Diagnose on a transfer, or Scan everything now, to fill this list.</p>
         </field>
     </record>
 

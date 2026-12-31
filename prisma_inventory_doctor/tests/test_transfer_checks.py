@@ -64,7 +64,7 @@ class TestTransferChecks(DoctorCase):
         finding = self.finding(second, 'not_enough_stock')
         self.assertEqual(finding.verdict, 'held_by_earlier')
         self.assertIn(first, finding.related_picking_ids)
-        self.assertIn('Ahead of this transfer', finding.facts)
+        self.assertIn('Ahead of this one', finding.facts)
         self.assertEqual(finding.ledger_ids.filtered(lambda l: l.kind == 'ahead').picking_id, first)
         self.assertEqual(finding.fix_id.code, 'take_reservation')
 
@@ -289,7 +289,7 @@ class TestTransferChecks(DoctorCase):
         finding = self.finding(urgent, 'not_enough_stock')
         self.assertEqual(finding.verdict, 'held_by_later')
         self.assertEqual(finding.related_picking_ids, later)
-        self.assertIn('Behind this transfer', finding.facts)
+        self.assertIn('Behind this one', finding.facts)
         self.assertIn('first come', finding.cause)
         self.assertEqual(finding.fix_id.code, 'take_reservation')
         self.engine._apply_fix(finding)
@@ -311,7 +311,7 @@ class TestTransferChecks(DoctorCase):
         self.codes(picking)
         finding = self.finding(picking, 'not_enough_stock')
         self.assertEqual(finding.verdict, 'incoming_late')
-        self.assertIn('after this transfer', finding.message)
+        self.assertIn('after the date it is needed', finding.message)
 
     def test_verdict_short(self):
         picking = self.picking(self.type_out, [(self.product, 6)])

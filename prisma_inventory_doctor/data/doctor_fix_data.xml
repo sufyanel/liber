@@ -19,6 +19,15 @@
             <field name="changes_data" eval="False"/>
             <field name="description">Opens the transfer this one waits for.</field>
         </record>
+        <record id="fix_open_record" model="prisma.doctor.fix">
+            <field name="code">open_record</field>
+            <field name="sequence">25</field>
+            <field name="name">Open it</field>
+            <field name="group_id" ref="stock.group_stock_user"/>
+            <field name="needs_confirmation" eval="False"/>
+            <field name="changes_data" eval="False"/>
+            <field name="description">Opens the order, rule, operation type or product the finding is about.</field>
+        </record>
         <record id="fix_open_stock" model="prisma.doctor.fix">
             <field name="code">open_stock</field>
             <field name="sequence">30</field>
