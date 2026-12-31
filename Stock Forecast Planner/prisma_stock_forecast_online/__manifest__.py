@@ -1,0 +1,48 @@
+{
+    "name": "Stock Forecast Online",
+    "version": "20.0.1.0.0",
+    "category": "Inventory/Inventory",
+    "summary": "A clearer Forecasted report and Replenishment screen for Odoo Online: stockout dates, days of stock, demand and order value",
+    "description": """
+Stock Forecast Planner for Odoo Online, built only from data: the new Forecasted
+screen with projected stock chart, stockout date, days of stock, demand history,
+timeline and stock per warehouse, plus a Replenishment overview with status,
+demand, vendor and order value.
+""",
+    "author": "Prisma Consulting",
+    "website": "https://www.prismaconsults.com",
+    "support": "ceo@prismaconsults.com",
+    "maintainer": "Prisma Consulting",
+    "license": "OPL-1",
+    "price": 9.0,
+    "currency": "EUR",
+    "depends": ["stock", "base_automation"],
+    "data": [
+        "data/forecast_models.xml",
+        "data/forecast_logic.xml",
+        "views/stock_orderpoint_views.xml",
+        "views/res_config_settings_views.xml",
+        "data/forecast_init.xml",
+    ],
+    "assets": {
+        "web.assets_backend": [
+            "prisma_stock_forecast_online/static/src/core/edition.js",
+            "prisma_stock_forecast_online/static/src/core/charts.js",
+            "prisma_stock_forecast_online/static/src/core/charts.xml",
+            "prisma_stock_forecast_online/static/src/core/days_cover_field.js",
+            "prisma_stock_forecast_online/static/src/core/days_cover_field.xml",
+            "prisma_stock_forecast_online/static/src/core/forecast.scss",
+            "prisma_stock_forecast_online/static/src/core/forecast_data.js",
+            "prisma_stock_forecast_online/static/src/forecast/classic_buttons.js",
+            "prisma_stock_forecast_online/static/src/forecast/classic_buttons.xml",
+            "prisma_stock_forecast_online/static/src/forecast/forecast_action.js",
+            "prisma_stock_forecast_online/static/src/forecast/forecast_action.xml",
+            "prisma_stock_forecast_online/static/src/replenish/orderpoint_list.js",
+            "prisma_stock_forecast_online/static/src/replenish/replenish_dashboard.js",
+            "prisma_stock_forecast_online/static/src/replenish/replenish_dashboard.xml",
+        ],
+    },
+    "images": ["static/description/cover_screenshot.gif"],
+    "installable": True,
+    "application": False,
+}

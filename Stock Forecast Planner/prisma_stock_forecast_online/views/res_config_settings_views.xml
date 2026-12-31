@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.prisma.stock.forecast</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block name="warehouse_setting_container" position="after">
+                <block title="Forecast and replenishment" name="prisma_forecast_container">
+                    <setting id="prisma_forecast_new_screen" company_dependent="1" help="Open the new Forecasted screen from products, reordering rules and documents. Odoo's own screen stays one click away with Classic View.">
+                        <field name="x_prisma_forecast_new_screen"/>
+                    </setting>
+                    <setting id="prisma_forecast_range" company_dependent="1" string="Default range" help="How far ahead the projected stock chart looks when it opens.">
+                        <field name="x_prisma_forecast_range" widget="radio" options="{'horizontal': true}"/>
+                    </setting>
+                    <setting id="prisma_forecast_history" company_dependent="1" string="Demand history" help="Number of past days used to work out the average daily demand.">
+                        <field name="x_prisma_forecast_history_days"/> days
+                    </setting>
+                    <setting id="prisma_forecast_thresholds" company_dependent="1" string="Status thresholds" help="A product runs out soon when its stock lasts less than the lead time plus these days. It is overstocked when the stock lasts longer than the overstock days.">
+                        <div class="row mt-2">
+                            <label for="x_prisma_forecast_soon_days" class="col-6 o_light_label"/>
+                            <field name="x_prisma_forecast_soon_days" class="col-3"/>
+                        </div>
+                        <div class="row">
+                            <label for="x_prisma_forecast_overstock_days" class="col-6 o_light_label"/>
+                            <field name="x_prisma_forecast_overstock_days" class="col-3"/>
+                        </div>
+                    </setting>
+                    <setting id="prisma_forecast_draft" company_dependent="1" help="Count quotations and requests for quotation in the projection. The Forecasted screen also has a switch for this.">
+                        <field name="x_prisma_forecast_include_draft"/>
+                    </setting>
+                    <setting id="prisma_forecast_value" company_dependent="1" help="Show stock and order values next to quantities.">
+                        <field name="x_prisma_forecast_show_value"/>
+                    </setting>
+                    <setting id="prisma_forecast_refresh" company_dependent="1" help="Recalculate the Replenishment figures each time the screen opens. They are also refreshed every hour.">
+                        <field name="x_prisma_forecast_refresh_on_open"/>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>

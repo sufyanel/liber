@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="prisma_stock_forecast.ReplenishDashboard">
+        <div class="o_prisma_rd">
+            <div class="o_prisma_rd_top">
+                <button class="btn btn-link btn-sm o_prisma_rd_toggle" t-on-click="this.toggleOpen">
+                    <span class="oi" t-att-data-icon="this.state.open ? 'expand_more' : 'arrow_right'"/>
+                    Overview
+                </button>
+                <div class="o_prisma_rd_bar" t-if="this.state.total">
+                    <t t-foreach="this.segments" t-as="s" t-key="s.key">
+                        <span t-attf-class="o_prisma_rd_seg o_prisma_fc_bg_{{ s.tone }}" t-attf-style="width: {{ s.pct }}%"
+                              t-att-title="s.label + ': ' + s.count"/>
+                    </t>
+                </div>
+                <span class="o_prisma_rd_total"><t t-out="this.state.total"/> rules</span>
+                <button class="btn btn-light btn-sm o_prisma_rd_refresh" t-att-disabled="this.state.busy" t-on-click="this.refresh" title="Recalculate demand, days of stock and status">
+                    <span t-attf-class="oi {{ this.state.busy ? 'o_prisma_spin' : '' }}" data-icon="refresh"/> Refresh
+                </button>
+            </div>
+            <div t-if="this.state.open" class="o_prisma_rd_tiles">
+                <t t-foreach="this.TILES" t-as="tile" t-key="tile.key">
+                    <button t-attf-class="o_prisma_rd_tile o_prisma_fc_tone_{{ tile.tone }} {{ this.isActive(tile) ? 'o_prisma_rd_active' : '' }}"
+                            t-att-data-tile="tile.key" t-att-title="tile.help" t-on-click="() => this.toggle(tile)">
+                        <span class="o_prisma_rd_icon oi" t-att-data-icon="tile.icon"/>
+                        <span class="o_prisma_rd_text">
+                            <strong t-out="this.count(tile)"/>
+                            <span t-out="tile.label"/>
+                        </span>
+                    </button>
+                </t>
+                <div class="o_prisma_rd_tile o_prisma_rd_value">
+                    <span class="o_prisma_rd_icon oi" data-icon="payments"/>
+                    <span class="o_prisma_rd_text">
+                        <strong t-out="this.valueText"/>
+                        <span>Value to order</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="prisma_stock_forecast.OrderpointListView" t-inherit="stock.StockOrderpoint.listView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-component='this.props.Renderer']" position="before">
+            <PrismaReplenishDashboard onRefresh="this.prismaRefresh"/>
+        </xpath>
+    </t>
+
+</templates>
