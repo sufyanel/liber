@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_credit_request" model="ir.sequence">
+            <field name="name">Credit Request</field>
+            <field name="code">prisma.credit.request</field>
+            <field name="prefix">CR/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="policy_standard" model="prisma.credit.policy">
+            <field name="name">Standard terms</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="note">Warns salespeople when a customer is close to or over the limit or has overdue invoices. Nothing is stopped until you change the actions.</field>
+        </record>
+        <record id="base.main_company" model="res.company">
+            <field name="prisma_credit_policy_id" ref="policy_standard"/>
+        </record>
+    </data>
+</odoo>

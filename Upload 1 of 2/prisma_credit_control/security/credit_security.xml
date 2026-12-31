@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="privilege_credit_control" model="res.groups.privilege">
+        <field name="name">Credit Control</field>
+        <field name="sequence">40</field>
+        <field name="category_id" ref="base.module_category_accounting"/>
+    </record>
+
+    <record id="group_credit_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_credit_control"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Sees credit figures and holds, and asks for approval.</field>
+    </record>
+
+    <record id="group_credit_approver" model="res.groups">
+        <field name="name">Approver</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_credit_control"/>
+        <field name="implied_ids" eval="[(4, ref('group_credit_user'))]"/>
+        <field name="comment">Approves or refuses credit requests within the approval levels.</field>
+    </record>
+
+    <record id="group_credit_manager" model="res.groups">
+        <field name="name">Manager</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="privilege_credit_control"/>
+        <field name="implied_ids" eval="[(4, ref('group_credit_approver'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Sets policies, limits, holds and settings and sees every report.</field>
+    </record>
+
+    <!-- Sales and invoicing staff can see credit figures and ask for approval -->
+    <record id="sales_team.group_sale_salesman" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="account.group_account_invoice" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="account.group_account_manager" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_credit_manager'))]"/>
+    </record>
+</odoo>

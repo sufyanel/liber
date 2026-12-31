@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="policy_new_customers" model="prisma.credit.policy">
+        <field name="name">New customers</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="no_limit_action">hold</field>
+        <field name="over_limit_action">hold</field>
+        <field name="overdue_action">hold</field>
+        <field name="default_limit">1000</field>
+        <field name="review_months">3</field>
+        <field name="note">First orders are held until a manager agrees a limit.</field>
+    </record>
+
+    <record id="level_sales_manager" model="prisma.credit.approval.level">
+        <field name="name">Sales manager</field>
+        <field name="max_amount">5000</field>
+        <field name="user_ids" eval="[(4, ref('base.user_admin'))]"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+
+    <record id="account_deco_addict" model="prisma.credit.account">
+        <field name="partner_id" ref="base.res_partner_2"/>
+        <field name="credit_limit">20000</field>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="account_gemini" model="prisma.credit.account">
+        <field name="partner_id" ref="base.res_partner_3"/>
+        <field name="credit_limit">5000</field>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="account_azure" model="prisma.credit.account">
+        <field name="partner_id" ref="base.res_partner_12"/>
+        <field name="credit_limit">2000</field>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="account_ready_mat" model="prisma.credit.account">
+        <field name="partner_id" ref="base.res_partner_4"/>
+        <field name="policy_id" ref="policy_new_customers"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+</odoo>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_credit_level_list" model="ir.ui.view">
+        <field name="name">prisma.credit.approval.level.list</field>
+        <field name="model">prisma.credit.approval.level</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="max_amount"/>
+                <field name="request_types"/>
+                <field name="user_ids" widget="many2many_avatar_user"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_credit_level" model="ir.actions.act_window">
+        <field name="name">Approval Levels</field>
+        <field name="res_model">prisma.credit.approval.level</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add an approval level</p>
+            <p>Decide who may approve how much. A request goes to the first level whose amount covers it. Without levels, credit managers approve everything.</p>
+        </field>
+    </record>
+</odoo>
