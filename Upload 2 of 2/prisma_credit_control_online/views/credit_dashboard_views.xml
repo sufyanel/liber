@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_credit_account_over" model="ir.actions.act_window">
+        <field name="name">Over Limit</field>
+        <field name="res_model">x_prisma_credit_account</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('x_status', '=', 'over')]</field>
+    </record>
+    <record id="action_credit_account_near" model="ir.actions.act_window">
+        <field name="name">Close to Limit</field>
+        <field name="res_model">x_prisma_credit_account</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('x_status', '=', 'warning')]</field>
+    </record>
+    <record id="action_credit_account_overdue" model="ir.actions.act_window">
+        <field name="name">Overdue</field>
+        <field name="res_model">x_prisma_credit_account</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('x_overdue_amount', '>', 0)]</field>
+    </record>
+    <record id="action_credit_account_hold" model="ir.actions.act_window">
+        <field name="name">On Hold</field>
+        <field name="res_model">x_prisma_credit_account</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('x_on_hold', '=', True)]</field>
+    </record>
+    <record id="action_credit_account_review" model="ir.actions.act_window">
+        <field name="name">Reviews Due</field>
+        <field name="res_model">x_prisma_credit_account</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('x_next_review_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]</field>
+    </record>
+
+    <record id="view_credit_dashboard_form" model="ir.ui.view">
+        <field name="name">x_prisma_credit_dashboard.form</field>
+        <field name="model">x_prisma_credit_dashboard</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" edit="0" string="Credit Dashboard">
+                <header>
+                    <button name="%(action_dashboard_refresh)d" type="action" string="Refresh Figures" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="d-flex align-items-center mb-3">
+                        <h2 class="mb-0">Credit Dashboard</h2>
+                        <span class="ms-3 text-muted"><field name="x_company_id" readonly="1" options="{'no_open': True}" groups="base.group_multi_company"/></span>
+                        <span class="ms-auto text-muted">Credit used <field name="x_usage_percent" widget="progressbar" class="d-inline-block" style="width: 160px;"/></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_account)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Exposure</div>
+                                <div class="fs-3 fw-bold "><field name="x_total_exposure"/></div>
+                                <div class="text-muted small">Total owed and ordered</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_account)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Limits in use</div>
+                                <div class="fs-3 fw-bold "><field name="x_total_limit"/></div>
+                                <div class="text-muted small">Sum of customer limits</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_account_overdue)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Overdue</div>
+                                <div class="fs-3 fw-bold text-danger"><field name="x_total_overdue"/></div>
+                                <div class="text-muted small">Past due date</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_account)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Customers</div>
+                                <div class="fs-3 fw-bold "><field name="x_customer_count"/></div>
+                                <div class="text-muted small">With a credit file</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_account_over)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Over limit</div>
+                                <div class="fs-3 fw-bold text-danger"><field name="x_over_count"/></div>
+                                <div class="text-muted small">Customers</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_account_near)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Close to limit</div>
+                                <div class="fs-3 fw-bold text-warning"><field name="x_near_count"/></div>
+                                <div class="text-muted small">Customers</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_account_overdue)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Paying late</div>
+                                <div class="fs-3 fw-bold text-warning"><field name="x_overdue_count"/></div>
+                                <div class="text-muted small">Customers</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_account_hold)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">On hold</div>
+                                <div class="fs-3 fw-bold text-danger"><field name="x_hold_count"/></div>
+                                <div class="text-muted small">Customers</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_request)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Waiting for approval</div>
+                                <div class="fs-3 fw-bold text-primary"><field name="x_pending_count"/></div>
+                                <div class="text-muted small">Requests</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_request)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Orders held</div>
+                                <div class="fs-3 fw-bold text-primary"><field name="x_held_order_count"/></div>
+                                <div class="text-muted small">Sales orders</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_event)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Warned</div>
+                                <div class="fs-3 fw-bold "><field name="x_warned_count"/></div>
+                                <div class="text-muted small">Last 30 days</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_event)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Released</div>
+                                <div class="fs-3 fw-bold text-success"><field name="x_released_count"/></div>
+                                <div class="text-muted small">Last 30 days</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_account_review)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Reviews due</div>
+                                <div class="fs-3 fw-bold "><field name="x_review_count"/></div>
+                                <div class="text-muted small">Credit files</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="%(action_credit_extension)d" type="action" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Temporary increases</div>
+                                <div class="fs-3 fw-bold "><field name="x_extension_count"/></div>
+                                <div class="text-muted small">Active now</div>
+                            </button>
+                        </div>
+                    </div>
+                    <h4 class="mt-2">Ageing of open invoices</h4>
+                    <div class="row mb-3">
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">Not due</div><field name="x_aged_current" class="fw-bold"/></div></div>
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">1 to 30 days</div><field name="x_aged_1_30" class="fw-bold"/></div></div>
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">31 to 60 days</div><field name="x_aged_31_60" class="fw-bold text-warning"/></div></div>
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">61 to 90 days</div><field name="x_aged_61_90" class="fw-bold text-danger"/></div></div>
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">Over 90 days</div><field name="x_aged_90" class="fw-bold text-danger"/></div></div>
+                    </div>
+                    <notebook>
+                        <page string="Needs attention" name="attention">
+                            <field name="x_attention_ids" readonly="1">
+                                <list>
+                                    <field name="x_partner_id"/>
+                                    <field name="x_effective_limit"/>
+                                    <field name="x_exposure"/>
+                                    <field name="x_overdue_amount"/>
+                                    <field name="x_oldest_overdue_days"/>
+                                    <field name="x_status" widget="badge" decoration-warning="x_status in ('warning', 'overdue')" decoration-danger="x_status in ('over', 'hold')"/>
+                                    <field name="x_currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Waiting for approval" name="pending">
+                            <field name="x_pending_ids" readonly="1">
+                                <list>
+                                    <field name="x_name"/>
+                                    <field name="x_partner_id"/>
+                                    <field name="x_request_type"/>
+                                    <field name="x_document_name"/>
+                                    <field name="x_amount"/>
+                                    <field name="x_requested_by_id" widget="many2one_avatar_user"/>
+                                    <field name="x_currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Largest exposure" name="top">
+                            <field name="x_top_ids" readonly="1">
+                                <list>
+                                    <field name="x_partner_id"/>
+                                    <field name="x_effective_limit"/>
+                                    <field name="x_exposure"/>
+                                    <field name="x_available"/>
+                                    <field name="x_usage_percent" widget="progressbar"/>
+                                    <field name="x_status" widget="badge"/>
+                                    <field name="x_currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <field name="x_currency_id" invisible="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

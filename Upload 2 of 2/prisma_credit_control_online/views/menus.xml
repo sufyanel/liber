@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_credit_root" name="Credit Control" sequence="45"
+              web_icon="prisma_credit_control_online,static/description/icon.png"
+              groups="group_credit_user"/>
+    <menuitem id="menu_credit_dashboard" name="Dashboard" parent="menu_credit_root"
+              action="action_credit_dashboard" sequence="1"/>
+    <menuitem id="menu_credit_customers" name="Customers" parent="menu_credit_root" sequence="10"/>
+    <menuitem id="menu_credit_accounts" name="Credit Files" parent="menu_credit_customers"
+              action="action_credit_account" sequence="1"/>
+    <menuitem id="menu_credit_requests" name="Approvals" parent="menu_credit_customers"
+              action="action_credit_request" sequence="2"/>
+    <menuitem id="menu_credit_extensions" name="Temporary Increases" parent="menu_credit_customers"
+              action="action_credit_extension" sequence="3"/>
+    <menuitem id="menu_credit_reporting" name="Reporting" parent="menu_credit_root" sequence="20"/>
+    <menuitem id="menu_credit_analysis" name="Exposure Analysis" parent="menu_credit_reporting"
+              action="action_credit_account_analysis" sequence="1"/>
+    <menuitem id="menu_credit_events" name="Check Log" parent="menu_credit_reporting"
+              action="action_credit_event" sequence="2"/>
+    <menuitem id="menu_credit_config" name="Configuration" parent="menu_credit_root" sequence="90"
+              groups="group_credit_manager"/>
+    <menuitem id="menu_credit_settings" name="Settings" parent="menu_credit_config"
+              action="action_credit_settings" sequence="1"/>
+    <menuitem id="menu_credit_policies" name="Policies" parent="menu_credit_config"
+              action="action_credit_policy" sequence="2"/>
+    <menuitem id="menu_credit_levels" name="Approval Levels" parent="menu_credit_config"
+              action="action_credit_level" sequence="3"/>
+</odoo>

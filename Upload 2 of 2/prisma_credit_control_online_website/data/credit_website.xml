@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="field_sale_order__x_prisma_credit_web_level" model="ir.model.fields">
+        <field name="name">x_prisma_credit_web_level</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="field_description">Shop Credit Level</field>
+        <field name="ttype">char</field>
+        <field name="state">manual</field>
+        <field name="store" eval="False"/>
+        <field name="depends">partner_id,amount_total</field>
+        <field name="compute">lib = self.env.ref('prisma_credit_control_online.action_credit_library').sudo()
+for rec in self:
+    rec['x_prisma_credit_web_level'] = lib.with_context(credit_op='website_level', credit_order_id=rec.id if isinstance(rec.id, int) else False, active_model=False, active_ids=[], active_id=False).run() or 'allow'
+</field>
+    </record>
+    <data noupdate="1">
+        <function model="payment.provider" name="write">
+            <value model="payment.provider" search="[('custom_mode', 'in', ['pay_on_invoice', 'cash_on_delivery'])]"/>
+            <value eval="{'x_prisma_credit_pay_later': True}"/>
+        </function>
+    </data>
+</odoo>

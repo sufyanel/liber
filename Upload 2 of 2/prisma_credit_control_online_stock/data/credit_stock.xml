@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="field_stock_picking__x_prisma_credit_banner" model="ir.model.fields">
+        <field name="name">x_prisma_credit_banner</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="field_description">Credit Banner</field>
+        <field name="ttype">text</field>
+        <field name="state">manual</field>
+        <field name="store" eval="False"/>
+        <field name="depends">partner_id,state,picking_type_code</field>
+        <field name="compute">lib = self.env.ref('prisma_credit_control_online.action_credit_library').sudo()
+for rec in self:
+    rec['x_prisma_credit_banner'] = False
+    company = rec.company_id
+    if rec.state in ('done', 'cancel') or rec.picking_type_code != 'outgoing' or not rec.partner_id or not company:
+        continue
+    if not company.sudo().x_prisma_credit_enabled or not company.sudo().x_prisma_credit_show_banner:
+        continue
+    order = rec.sale_id
+    partner = (order.partner_invoice_id or order.partner_id) if order else rec.partner_id
+    res = lib.with_context(credit_op='evaluate', credit_partner_id=partner.id,
+                           credit_company_id=company.id, credit_amount=0.0,
+                           credit_checkpoint='delivery', credit_with_release=True,
+                           credit_model='stock.picking', credit_id=rec.id if isinstance(rec.id, int) else False,
+                           active_model=False, active_ids=[], active_id=False).run()
+    if res and res.get('level') != 'allow':
+        rec['x_prisma_credit_banner'] = res['message'] if 'x_prisma_credit_banner' == 'x_prisma_credit_banner' else res['level']
+</field>
+    </record>
+    <record id="field_stock_picking__x_prisma_credit_banner_level" model="ir.model.fields">
+        <field name="name">x_prisma_credit_banner_level</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="field_description">Credit Banner Level</field>
+        <field name="ttype">selection</field>
+        <field name="state">manual</field>
+        <field name="store" eval="False"/>
+        <field name="depends">partner_id,state,picking_type_code</field>
+        <field name="compute">lib = self.env.ref('prisma_credit_control_online.action_credit_library').sudo()
+for rec in self:
+    rec['x_prisma_credit_banner_level'] = False
+    company = rec.company_id
+    if rec.state in ('done', 'cancel') or rec.picking_type_code != 'outgoing' or not rec.partner_id or not company:
+        continue
+    if not company.sudo().x_prisma_credit_enabled or not company.sudo().x_prisma_credit_show_banner:
+        continue
+    order = rec.sale_id
+    partner = (order.partner_invoice_id or order.partner_id) if order else rec.partner_id
+    res = lib.with_context(credit_op='evaluate', credit_partner_id=partner.id,
+                           credit_company_id=company.id, credit_amount=0.0,
+                           credit_checkpoint='delivery', credit_with_release=True,
+                           credit_model='stock.picking', credit_id=rec.id if isinstance(rec.id, int) else False,
+                           active_model=False, active_ids=[], active_id=False).run()
+    if res and res.get('level') != 'allow':
+        rec['x_prisma_credit_banner_level'] = res['message'] if 'x_prisma_credit_banner_level' == 'x_prisma_credit_banner' else res['level']
+</field>
+    </record>
+    <record id="field_stock_picking__x_prisma_credit_banner_level__warn" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_stock_picking__x_prisma_credit_banner_level"/>
+        <field name="value">warn</field>
+        <field name="name">Warning</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="field_stock_picking__x_prisma_credit_banner_level__hold" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_stock_picking__x_prisma_credit_banner_level"/>
+        <field name="value">hold</field>
+        <field name="name">Hold</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="field_stock_picking__x_prisma_credit_banner_level__block" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_stock_picking__x_prisma_credit_banner_level"/>
+        <field name="value">block</field>
+        <field name="name">Block</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="action_picking_request" model="ir.actions.server">
+        <field name="name">Request Credit Approval</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='request_doc').run()</field>
+        <field name="group_ids" eval="[(4, ref('prisma_credit_control_online.group_credit_user'))]"/>
+    </record>
+    <record id="auto_picking_done" model="base.automation">
+        <field name="name">Credit Control: check delivery validation</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('stock.field_stock_picking__state')])]"/>
+        <field name="filter_pre_domain">[('state', 'not in', ['done', 'cancel']), ('picking_type_code', '=', 'outgoing')]</field>
+        <field name="filter_domain">[('state', '=', 'done'), ('picking_type_code', '=', 'outgoing')]</field>
+    </record>
+    <record id="auto_picking_done_action" model="ir.actions.server">
+        <field name="name">Credit Control: check delivery validation</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='check').run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_picking_done"/>
+    </record>
+</odoo>

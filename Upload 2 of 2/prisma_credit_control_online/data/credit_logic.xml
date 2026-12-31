@@ -1,0 +1,1093 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_credit_library" model="ir.actions.server">
+        <field name="name">Credit Control: shared logic</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code"># Credit Control Online: shared logic.
+# Every screen, button and automation rule calls this action with
+# credit_op in the context. The result is returned in `action`.
+ctx = env.context
+op = ctx.get('credit_op')
+Account = env['x_prisma_credit_account'].sudo()
+Policy = env['x_prisma_credit_policy'].sudo()
+Request = env['x_prisma_credit_request'].sudo()
+Event = env['x_prisma_credit_event'].sudo()
+Extension = env['x_prisma_credit_extension'].sudo()
+Level = env['x_prisma_credit_level'].sudo()
+today = datetime.datetime.now(timezone(env.user.tz or 'UTC')).date()
+RANK = {'allow': 0, 'warn': 1, 'hold': 2, 'block': 3}
+MANAGER = 'prisma_credit_control_online.group_credit_manager'
+
+
+def money(company, amount):
+    cur = company.currency_id
+    txt = '{:,.{}f}'.format(amount or 0.0, cur.decimal_places)
+    if cur.position == 'before':
+        return cur.symbol + ' ' + txt
+    return txt + ' ' + cur.symbol
+
+
+def policy_for(partner, company, override):
+    if override:
+        return override
+    if partner.category_id:
+        tagged = Policy.search([
+            ('x_company_id', '=', company.id), ('x_active', '=', True),
+            ('x_tag_ids', 'in', partner.category_id.ids)], limit=1)
+        if tagged:
+            return tagged
+    return company.sudo().x_prisma_credit_policy_id
+
+
+def get_account(partner, company, create):
+    commercial = partner.commercial_partner_id
+    if not commercial or not company:
+        return Account
+    acc = Account.with_context(active_test=False).search([
+        ('x_partner_id', '=', commercial.id), ('x_company_id', '=', company.id)], limit=1)
+    if not acc and create:
+        acc = Account.with_context(credit_internal=True).create({
+            'x_partner_id': commercial.id,
+            'x_company_id': company.id,
+            'x_name': commercial.name,
+            'x_active': True,
+            'x_status': 'none',
+            'x_credit_limit': commercial.sudo().with_company(company).credit_limit or 0.0,
+        })
+        refresh(acc)
+    return acc
+
+
+def new_row():
+    return {'receivable': 0.0, 'unallocated': 0.0, 'uninvoiced': 0.0, 'draft': 0.0,
+            'other': 0.0, 'cur': 0.0, 'a30': 0.0, 'a60': 0.0, 'a90': 0.0, 'a91': 0.0,
+            'late': []}
+
+
+def collect(company, partners):
+    rows = {}
+    lines = env['account.move.line'].sudo().search_read([
+        ('company_id', '=', company.id), ('parent_state', '=', 'posted'),
+        ('account_id.account_type', '=', 'asset_receivable'), ('reconciled', '=', False),
+        ('move_id.payment_state', 'not in', ['in_payment', 'paid']),
+        ('partner_id.commercial_partner_id', 'in', partners.ids),
+    ], ['partner_id', 'amount_residual', 'date_maturity', 'date'])
+    commercial = {}
+    for p in env['res.partner'].sudo().browse(list(set([l['partner_id'][0] for l in lines]))):
+        commercial[p.id] = p.commercial_partner_id.id
+    for line in lines:
+        pid = commercial[line['partner_id'][0]]
+        if pid not in rows:
+            rows[pid] = new_row()
+        row = rows[pid]
+        residual = line['amount_residual']
+        if residual &lt; 0:
+            row['unallocated'] += residual
+            continue
+        row['receivable'] += residual
+        due = line['date_maturity'] or line['date']
+        late = (today - due).days if due else 0
+        if late &lt;= 0:
+            row['cur'] += residual
+        elif late &lt;= 30:
+            row['a30'] += residual
+        elif late &lt;= 60:
+            row['a60'] += residual
+        elif late &lt;= 90:
+            row['a90'] += residual
+        else:
+            row['a91'] += residual
+        if late &gt; 0:
+            row['late'].append((late, residual))
+    orders = env['sale.order'].sudo().search([
+        ('company_id', '=', company.id), ('state', '=', 'sale'),
+        ('invoicing_closed', '=', False),
+        ('partner_invoice_id.commercial_partner_id', 'in', partners.ids)])
+    for order in orders:
+        amount = order.amount_to_invoice
+        if not amount:
+            continue
+        if order.currency_id != company.currency_id and order.currency_rate:
+            amount = amount / order.currency_rate
+        pid = order.partner_invoice_id.commercial_partner_id.id
+        if pid not in rows:
+            rows[pid] = new_row()
+        rows[pid]['uninvoiced'] += amount
+    drafts = env['account.move'].sudo().search_read([
+        ('company_id', '=', company.id), ('state', '=', 'draft'),
+        ('move_type', 'in', ['out_invoice', 'out_refund']),
+        ('partner_id.commercial_partner_id', 'in', partners.ids),
+    ], ['commercial_partner_id', 'amount_total_signed'])
+    for move in drafts:
+        pid = move['commercial_partner_id'][0]
+        if pid not in rows:
+            rows[pid] = new_row()
+        rows[pid]['draft'] += move['amount_total_signed']
+    if 'pos.payment' in env:
+        payments = env['pos.payment'].sudo().search([
+            ('company_id', '=', company.id), ('payment_method_id.type', '=', 'pay_later'),
+            ('session_id.state', '!=', 'closed'), ('pos_order_id.account_move', '=', False),
+            ('pos_order_id.partner_id.commercial_partner_id', 'in', partners.ids)])
+        for payment in payments:
+            pid = payment.pos_order_id.partner_id.commercial_partner_id.id
+            amount = payment.amount
+            order = payment.pos_order_id
+            if order.currency_id != company.currency_id and order.currency_rate:
+                amount = amount / order.currency_rate
+            if pid not in rows:
+                rows[pid] = new_row()
+            rows[pid]['other'] += amount
+    return rows
+
+
+def evaluate(acc, amount, figures):
+    policy = acc.x_effective_policy_id
+    company = acc.x_company_id
+    limit = figures['limit']
+    projected = figures['exposure'] + (amount or 0.0)
+    reasons = []
+    if acc.x_exempt or not policy:
+        return {'level': 'allow', 'reasons': [], 'limit': limit, 'projected': projected,
+                'exposure': figures['exposure']}
+    name = acc.x_partner_id.name
+    if acc.x_on_hold:
+        reasons.append((policy.x_hold_action, 'hold', '%s is on credit hold. Reason: %s' % (
+            name, acc.x_hold_reason or 'not given')))
+    if not limit:
+        if policy.x_no_limit_action != 'allow':
+            reasons.append((policy.x_no_limit_action, 'nolimit',
+                            '%s has no credit limit yet.' % name))
+    else:
+        allowed = limit * (1 + (policy.x_tolerance_percent or 0.0) / 100.0)
+        if company.currency_id.compare_amounts(projected, allowed) &gt; 0:
+            reasons.append((policy.x_over_limit_action, 'over',
+                            'Credit limit %s would be exceeded by %s (exposure %s including '
+                            'this document).' % (money(company, limit),
+                                                 money(company, projected - limit),
+                                                 money(company, projected))))
+        elif policy.x_warning_percent and projected &gt;= limit * policy.x_warning_percent / 100.0:
+            reasons.append(('warn', 'near', '%s is using %s%% of the credit limit %s.' % (
+                name, int(round(projected / limit * 100.0)), money(company, limit))))
+    overdue = figures['overdue']
+    if policy.x_overdue_check and overdue &gt; 0 and overdue &gt; (policy.x_overdue_min_amount or 0.0):
+        reasons.append((policy.x_overdue_action, 'overdue',
+                        '%s is overdue; the oldest invoice is %s days late.' % (
+                            money(company, overdue), figures['oldest'])))
+    reasons = [r for r in reasons if r[0] != 'allow']
+    level = 'allow'
+    for r in reasons:
+        if RANK[r[0]] &gt; RANK[level]:
+            level = r[0]
+    return {'level': level, 'reasons': reasons, 'limit': limit, 'projected': projected,
+            'exposure': figures['exposure']}
+
+
+def figures_of(acc):
+    return {'limit': acc.x_effective_limit, 'exposure': acc.x_exposure,
+            'overdue': acc.x_overdue_amount, 'oldest': acc.x_oldest_overdue_days}
+
+
+def refresh(accounts):
+    for company in accounts.mapped('x_company_id'):
+        accs = accounts.browse([a.id for a in accounts if a.x_company_id == company])
+        rows = collect(company, accs.mapped('x_partner_id'))
+        for acc in accs:
+            policy = policy_for(acc.x_partner_id, company, acc.x_policy_id)
+            row = rows.get(acc.x_partner_id.id) or new_row()
+            grace = policy.x_overdue_days if policy else 0
+            late_items = [item for item in row['late'] if item[0] &gt; grace]
+            overdue = sum([item[1] for item in late_items])
+            oldest = max([item[0] for item in late_items] or [0])
+            exposure = 0.0
+            exposure += row['receivable']
+            if not policy or policy.x_include_unallocated:
+                exposure += row['unallocated']
+            if not policy or policy.x_include_uninvoiced:
+                exposure += row['uninvoiced'] + row['other']
+            if policy and policy.x_include_draft:
+                exposure += row['draft']
+            extension = sum(Extension.search([
+                ('x_account_id', '=', acc.id), ('x_state', '=', 'approved'),
+                ('x_date_start', '&lt;=', today), ('x_date_end', '&gt;=', today)]).mapped('x_amount'))
+            limit = (acc.x_credit_limit or (policy.x_default_limit if policy else 0.0)) + extension
+            vals = {
+                'x_effective_policy_id': policy.id if policy else False,
+                'x_name': acc.x_partner_id.name,
+                'x_receivable': row['receivable'], 'x_unallocated': row['unallocated'],
+                'x_uninvoiced': row['uninvoiced'], 'x_draft_invoiced': row['draft'],
+                'x_other_exposure': row['other'], 'x_exposure': exposure,
+                'x_extension_amount': extension, 'x_effective_limit': limit,
+                'x_available': (limit - exposure) if limit else 0.0,
+                'x_usage_percent': (exposure / limit * 100.0) if limit else 0.0,
+                'x_overdue_amount': overdue, 'x_oldest_overdue_days': oldest,
+                'x_aged_current': row['cur'], 'x_aged_1_30': row['a30'],
+                'x_aged_31_60': row['a60'], 'x_aged_61_90': row['a90'], 'x_aged_90': row['a91'],
+                'x_refreshed_on': datetime.datetime.now(),
+            }
+            acc.with_context(credit_internal=True, tracking_disable=True).write(vals)
+            result = evaluate(acc, 0.0, figures_of(acc))
+            codes = [r[1] for r in result['reasons']]
+            if acc.x_on_hold:
+                status = 'hold'
+            elif 'over' in codes:
+                status = 'over'
+            elif 'overdue' in codes:
+                status = 'overdue'
+            elif 'near' in codes:
+                status = 'warning'
+            elif not limit:
+                status = 'none'
+            else:
+                status = 'ok'
+            more = {'x_status': status,
+                    'x_status_note': '\n'.join([r[2] for r in result['reasons']]) or False}
+            if not acc.x_next_review_date and policy and policy.x_review_months:
+                base = acc.x_last_review_date or today
+                more['x_next_review_date'] = base + dateutil.relativedelta.relativedelta(
+                    months=policy.x_review_months)
+            acc.with_context(credit_internal=True, tracking_disable=True).write(more)
+
+
+def message(acc, result, docname):
+    lines = []
+    if docname:
+        lines.append('Credit check for %s:' % docname)
+    lines += [r[2] for r in result['reasons']]
+    if result['limit']:
+        lines.append('Limit %s, available before this document %s.' % (
+            money(acc.x_company_id, result['limit']),
+            money(acc.x_company_id, result['limit'] - result['exposure'])))
+    return '\n'.join(lines)
+
+
+def doc_info(model, rid):
+    """Partner, company, amount and release sources for a document."""
+    doc = env[model].sudo().browse(rid).exists()
+    if not doc:
+        return {}
+    if model == 'sale.order':
+        partner = doc.partner_invoice_id or doc.partner_id
+        unpaid = max(doc.amount_total - doc.amount_paid, 0.0)
+        if doc.currency_id != doc.company_id.currency_id and doc.currency_rate:
+            unpaid = unpaid / doc.currency_rate
+        return {'doc': doc, 'partner': partner, 'company': doc.company_id, 'amount': unpaid,
+                'checkpoint': 'sale', 'sources': [('sale.order', doc.id)],
+                'paid': doc.amount_total and doc.currency_id.compare_amounts(
+                    doc.amount_paid, doc.amount_total) &gt;= 0}
+    if model == 'account.move':
+        total = abs(doc.amount_total_signed)
+        from_orders = 0.0
+        orders = env['sale.order']
+        for line in doc.invoice_line_ids:
+            if line.sale_line_ids:
+                from_orders += line.price_total
+                orders |= line.sale_line_ids.mapped('order_id')
+        if doc.invoice_currency_rate and doc.currency_id != doc.company_id.currency_id:
+            from_orders = from_orders / doc.invoice_currency_rate
+        sources = [('account.move', doc.id)] + [('sale.order', o.id) for o in orders]
+        return {'doc': doc, 'partner': doc.partner_id, 'company': doc.company_id,
+                'amount': max(total - from_orders, 0.0), 'checkpoint': 'invoice',
+                'sources': sources, 'paid': False}
+    if model == 'stock.picking':
+        order = doc.sale_id
+        partner = (order.partner_invoice_id or order.partner_id) if order else doc.partner_id
+        sources = [('stock.picking', doc.id)] + ([('sale.order', order.id)] if order else [])
+        return {'doc': doc, 'partner': partner, 'company': doc.company_id, 'amount': 0.0,
+                'checkpoint': 'delivery', 'sources': sources, 'paid': False}
+    return {}
+
+
+def own_share_removed(acc, info, policy):
+    """The rule runs right after the document changed state, so the books already
+    hold it. Take its own share out so it is not counted twice."""
+    figures = figures_of(acc)
+    doc = info['doc']
+    if info['model'] == 'sale.order' and doc.state == 'sale' and policy.x_include_uninvoiced:
+        own = doc.amount_to_invoice
+        if doc.currency_id != doc.company_id.currency_id and doc.currency_rate:
+            own = own / doc.currency_rate
+        figures['exposure'] -= own
+    elif info['model'] == 'account.move' and doc.state == 'posted':
+        grace = policy.x_overdue_days or 0
+        for line in doc.line_ids:
+            if line.account_id.account_type != 'asset_receivable' or line.reconciled:
+                continue
+            figures['exposure'] -= line.amount_residual
+            due = line.date_maturity or line.date
+            if due and (today - due).days &gt; grace and line.amount_residual &gt; 0:
+                figures['overdue'] -= line.amount_residual
+        if figures['overdue'] &lt;= 0:
+            figures['overdue'] = 0.0
+    return figures
+
+
+def find_release(info):
+    for src_model, src_id in info['sources']:
+        approved = Request.search([
+            ('x_request_type', '=', 'release'), ('x_state', '=', 'approved'),
+            ('x_res_model', '=', src_model), ('x_res_id', '=', src_id)],
+            order='x_decided_on desc', limit=1)
+        if not approved:
+            continue
+        if src_model == info['model'] and src_id == info['doc'].id and \
+                info['company'].currency_id.compare_amounts(info['amount'], approved.x_amount) &gt; 0:
+            continue
+        return approved
+    return Request
+
+
+def log_event(acc, info, result, outcome, request):
+    Event.create({
+        'x_name': '%s %s' % (outcome, info.get('name') or ''),
+        'x_account_id': acc.id,
+        'x_company_id': acc.x_company_id.id,
+        'x_checkpoint': info.get('checkpoint') or 'manual',
+        'x_res_model': info.get('model'),
+        'x_res_id': info['doc'].id if info.get('doc') else 0,
+        'x_document_name': info.get('name'),
+        'x_amount': info.get('amount') or 0.0,
+        'x_exposure': result['exposure'],
+        'x_credit_limit': result['limit'],
+        'x_outcome': outcome,
+        'x_message': '\n'.join([r[2] for r in result['reasons']]),
+        'x_user_id': env.user.id,
+        'x_request_id': request.id if request else False,
+    })
+
+
+def check(model, rid):
+    info = doc_info(model, rid)
+    if not info:
+        return None
+    info['model'] = model
+    info['name'] = info['doc'].display_name
+    company = info['company']
+    if not company.sudo().x_prisma_credit_enabled or ctx.get('credit_skip'):
+        return None
+    if not info['partner']:
+        return None
+    acc = get_account(info['partner'], company, True)
+    if not acc or not acc.x_active:
+        return None
+    policy = policy_for(acc.x_partner_id, company, acc.x_policy_id)
+    if not policy or not policy['x_check_' + info['checkpoint']]:
+        return None
+    if info['checkpoint'] == 'sale' and policy.x_skip_paid and info['paid']:
+        return None
+    refresh(acc)
+    figures = own_share_removed(acc, info, policy)
+    result = evaluate(acc, info['amount'], figures)
+    if result['level'] == 'allow':
+        return result
+    release = find_release(info)
+    if release and result['level'] in ('hold', 'block'):
+        log_event(acc, info, result, 'released', release)
+        return result
+    text = message(acc, result, info['name'])
+    if result['level'] == 'warn':
+        log_event(acc, info, result, 'warned', False)
+        if company.sudo().x_prisma_credit_note_on_warning:
+            info['doc'].message_post(body=text, subtype_xmlid='mail.mt_note')
+        return result
+    online_payment = model == 'sale.order' and info['doc'].transaction_ids.filtered(
+        lambda t: t.state in ('done', 'authorized', 'pending'))
+    if online_payment:
+        # Never break a customer's payment: let the order through and flag it.
+        log_event(acc, info, result, 'warned', False)
+        info['doc'].message_post(body=text, subtype_xmlid='mail.mt_note')
+        controller = company.sudo().x_prisma_credit_controller_id or env.user
+        info['doc'].activity_schedule(
+            'mail.mail_activity_data_todo', user_id=controller.id,
+            summary='Order placed online outside credit terms', note=text)
+        return result
+    manager = env.user.has_group(MANAGER)
+    if result['level'] == 'block' and not manager:
+        raise UserError(text + '\n\nThis customer is blocked. Only a credit manager can '
+                               'release it.')
+    raise UserError(text + '\n\nUse the Request Credit Approval button on the document to '
+                           'ask for a release.')
+
+
+def approvers_for(company, size, request_type):
+    kinds = ['all', 'release' if request_type == 'release' else 'limit']
+    levels = Level.search([('x_company_id', '=', company.id), ('x_active', '=', True),
+                           ('x_request_types', 'in', kinds)])
+    levels = levels.sorted(lambda l: (l.x_max_amount or 1e18, l.x_sequence))
+    for level in levels:
+        if not level.x_max_amount or size &lt;= level.x_max_amount:
+            return level.x_user_ids
+    group = env.ref(MANAGER)
+    users = group.sudo().all_user_ids
+    return users.browse([u.id for u in users if company in u.company_ids and not u.share])
+
+
+def setup_request(request):
+    company = request.x_company_id
+    vals = {}
+    if not request.x_name or request.x_name == '/':
+        vals['x_name'] = env['ir.sequence'].sudo().next_by_code('x_prisma_credit_request') or '/'
+    if not request.x_requested_by_id:
+        vals['x_requested_by_id'] = request.create_uid.id
+    if not request.x_state:
+        vals['x_state'] = 'pending'
+    if request.x_request_type == 'limit':
+        size = max(request.x_new_limit - request.x_account_id.x_credit_limit, 0.0)
+    elif request.x_request_type == 'extension':
+        size = request.x_extension_amount
+    else:
+        size = request.x_excess or request.x_amount
+    if not request.x_approver_ids:
+        vals['x_approver_ids'] = [(6, 0, approvers_for(company, size,
+                                                       request.x_request_type).ids)]
+    if not request.x_credit_limit:
+        vals['x_credit_limit'] = request.x_account_id.x_effective_limit
+        vals['x_exposure'] = request.x_account_id.x_exposure
+    request.with_context(credit_internal=True).write(vals)
+    if company.sudo().x_prisma_credit_notify_approvers:
+        for user in request.x_approver_ids:
+            request.activity_schedule(
+                'prisma_credit_control_online.activity_credit_approval', user_id=user.id,
+                summary='Credit approval: %s' % request.x_partner_id.name,
+                note=request.x_note or request.x_check_message or '')
+        request.message_subscribe(partner_ids=request.x_approver_ids.mapped('partner_id').ids)
+    if company.sudo().x_prisma_credit_notify_customer and request.x_sale_order_id:
+        template = company.sudo().x_prisma_credit_customer_template_id or env.ref(
+            'prisma_credit_control_online.mail_template_order_on_hold', raise_if_not_found=False)
+        if template:
+            template.sudo().send_mail(request.x_sale_order_id.id, force_send=False)
+
+
+def can_decide(request):
+    return request.x_state == 'pending' and (
+        env.user.has_group(MANAGER) or env.user in request.x_approver_ids)
+
+
+def approve(request, auto):
+    acc = request.x_account_id
+    request.with_context(credit_internal=True).write({
+        'x_state': 'approved', 'x_decided_by_id': env.user.id,
+        'x_decided_on': datetime.datetime.now(), 'x_auto_decided': auto})
+    if request.x_request_type == 'limit':
+        old = acc.x_credit_limit
+        acc.with_context(credit_internal=True).write({'x_credit_limit': request.x_new_limit})
+        acc.x_partner_id.sudo().with_company(acc.x_company_id).with_context(
+            credit_internal=True).write({'credit_limit': request.x_new_limit})
+        acc.message_post(body='Credit limit changed from %s to %s by request %s.' % (
+            money(acc.x_company_id, old), money(acc.x_company_id, request.x_new_limit),
+            request.x_name))
+    elif request.x_request_type == 'extension':
+        Extension.with_context(credit_internal=True).create({
+            'x_name': request.x_name, 'x_account_id': acc.id,
+            'x_amount': request.x_extension_amount, 'x_date_start': today,
+            'x_date_end': request.x_extension_end, 'x_reason': request.x_note or request.x_name,
+            'x_state': 'approved', 'x_approved_by_id': env.user.id})
+    refresh(acc)
+    request.activity_feedback(['prisma_credit_control_online.activity_credit_approval'],
+                              feedback='Approved')
+    body = 'Approved.' if not auto else \
+        'Approved automatically: the customer is back within the credit terms.'
+    request.message_post(body=body,
+                         partner_ids=request.x_requested_by_id.mapped('partner_id').ids)
+    if request.x_request_type == 'release' and request.x_res_model and request.x_res_id:
+        doc = env[request.x_res_model].sudo().browse(request.x_res_id).exists()
+        if doc:
+            doc.message_post(body='Credit release %s approved by %s.' % (
+                request.x_name, env.user.name), subtype_xmlid='mail.mt_note')
+            if request.x_company_id.sudo().x_prisma_credit_auto_continue:
+                continue_doc(request, doc)
+
+
+def continue_doc(request, doc):
+    try:
+        if request.x_res_model == 'sale.order' and doc.state in ('draft', 'sent'):
+            doc.action_confirm()
+        elif request.x_res_model == 'account.move' and doc.state == 'draft':
+            doc.action_post()
+        elif request.x_res_model == 'stock.picking':
+            doc.message_post(body='Credit released. The delivery can be validated.')
+    except UserError as err:
+        request.message_post(
+            body='Approved, but the document could not be continued automatically: %s' % err)
+
+
+def recheck(requests):
+    for request in requests:
+        if request.x_state != 'pending' or request.x_request_type != 'release':
+            continue
+        if not request.x_company_id.sudo().x_prisma_credit_auto_release:
+            continue
+        acc = request.x_account_id
+        refresh(acc)
+        result = evaluate(acc, request.x_amount, figures_of(acc))
+        if result['level'] in ('allow', 'warn'):
+            approve(request, True)
+
+
+def open_record(model, rid, name):
+    return {'type': 'ir.actions.act_window', 'name': name, 'res_model': model,
+            'res_id': rid, 'view_mode': 'form', 'views': [(False, 'form')],
+            'target': 'current'}
+
+
+def request_for_document(model, rid):
+    info = doc_info(model, rid)
+    if not info:
+        return False
+    info['model'] = model
+    pending = Request.search([('x_res_model', '=', model), ('x_res_id', '=', rid),
+                              ('x_state', '=', 'pending')], limit=1)
+    if pending:
+        return open_record('x_prisma_credit_request', pending.id, 'Credit Approval')
+    acc = get_account(info['partner'], info['company'], True)
+    refresh(acc)
+    result = evaluate(acc, info['amount'], figures_of(acc))
+    limit = result['limit']
+    vals = {
+        'x_name': '/', 'x_account_id': acc.id, 'x_request_type': 'release',
+        'x_checkpoint': info['checkpoint'], 'x_res_model': model, 'x_res_id': rid,
+        'x_document_name': info['doc'].display_name, 'x_amount': info['amount'],
+        'x_exposure': result['exposure'], 'x_credit_limit': limit,
+        'x_excess': max(result['projected'] - limit, 0.0) if limit else result['projected'],
+        'x_check_message': message(acc, result, info['doc'].display_name),
+        'x_requested_by_id': env.user.id, 'x_state': 'pending',
+    }
+    if model == 'sale.order':
+        vals['x_sale_order_id'] = rid
+    elif model == 'account.move':
+        vals['x_move_id'] = rid
+    request = Request.create(vals)
+    return open_record('x_prisma_credit_request', request.id, 'Credit Approval')
+
+
+action = False
+records_ctx = env[ctx['active_model']].browse(ctx.get('active_ids') or []) \
+    if ctx.get('active_model') else None
+
+if op == 'refresh':
+    refresh(records_ctx or Account.search([('x_active', '=', True)]))
+elif op == 'refresh_partners':
+    accs = Account.search([('x_partner_id', 'in', ctx.get('credit_partner_ids') or []),
+                           ('x_company_id', '=', ctx.get('credit_company_id'))])
+    refresh(accs)
+elif op == 'evaluate':
+    partner = env['res.partner'].sudo().browse(ctx.get('credit_partner_id'))
+    company = env['res.company'].sudo().browse(ctx.get('credit_company_id'))
+    acc = get_account(partner, company, ctx.get('credit_create', False))
+    if acc and company.x_prisma_credit_enabled:
+        policy = policy_for(acc.x_partner_id, company, acc.x_policy_id)
+        checkpoint = ctx.get('credit_checkpoint')
+        if policy and (not checkpoint or policy['x_check_' + checkpoint]):
+            result = evaluate(acc, ctx.get('credit_amount') or 0.0, figures_of(acc))
+            if ctx.get('credit_with_release') and result['level'] in ('hold', 'block'):
+                info = doc_info(ctx['credit_model'], ctx['credit_id']) \
+                    if ctx.get('credit_id') else {}
+                if info:
+                    info['model'] = ctx['credit_model']
+                    if find_release(info):
+                        result['level'] = 'allow'
+            result['message'] = message(acc, result, False) if result['level'] != 'allow' else ''
+            action = result
+elif op == 'check':
+    for rec in records_ctx:
+        result = check(ctx['active_model'], rec.id)
+    if ctx['active_model'] == 'sale.order':
+        for company in records_ctx.mapped('company_id'):
+            orders = records_ctx.filtered(lambda o: o.company_id == company)
+            partners = (orders.mapped('partner_invoice_id') | orders.mapped('partner_id'))
+            accs = Account.search([
+                ('x_partner_id', 'in', partners.mapped('commercial_partner_id').ids),
+                ('x_company_id', '=', company.id)])
+            refresh(accs)
+elif op == 'request_doc':
+    action = request_for_document(ctx['active_model'], ctx['active_id'])
+elif op == 'setup_request':
+    for request in records_ctx.sudo():
+        setup_request(request)
+elif op == 'approve':
+    for request in records_ctx.sudo():
+        if not can_decide(request):
+            raise UserError('You are not an approver for %s. Ask a credit manager or one of '
+                            'the approvers named on the request.' % request.x_name)
+        approve(request, False)
+elif op == 'reject':
+    for request in records_ctx.sudo():
+        if not can_decide(request):
+            raise UserError('You are not an approver for %s.' % request.x_name)
+        request.with_context(credit_internal=True).write({
+            'x_state': 'rejected', 'x_decided_by_id': env.user.id,
+            'x_decided_on': datetime.datetime.now()})
+        request.activity_feedback(['prisma_credit_control_online.activity_credit_approval'],
+                                  feedback='Rejected')
+        request.message_post(body='Rejected. %s' % (request.x_decision_note or ''),
+                             partner_ids=request.x_requested_by_id.mapped('partner_id').ids)
+elif op == 'cancel':
+    for request in records_ctx.sudo():
+        if request.x_state != 'pending':
+            continue
+        if env.user != request.x_requested_by_id and not can_decide(request):
+            raise UserError('Only the requester or an approver can cancel.')
+        request.with_context(credit_internal=True).write({'x_state': 'cancelled'})
+        request.activity_feedback(['prisma_credit_control_online.activity_credit_approval'],
+                                  feedback='Cancelled')
+elif op == 'recheck':
+    recheck(records_ctx.sudo())
+elif op == 'open_document':
+    request = records_ctx.sudo()[:1]
+    if request.x_res_model and request.x_res_id:
+        action = open_record(request.x_res_model, request.x_res_id, request.x_document_name)
+elif op == 'mark_reviewed':
+    for acc in records_ctx.sudo():
+        months = acc.x_effective_policy_id.x_review_months
+        acc.write({'x_last_review_date': today,
+                   'x_next_review_date': (today + dateutil.relativedelta.relativedelta(
+                       months=months)) if months else False})
+        acc.activity_feedback(['prisma_credit_control_online.activity_credit_review'],
+                              feedback='Reviewed')
+elif op == 'release_hold':
+    for acc in records_ctx.sudo():
+        acc.write({'x_on_hold': False, 'x_hold_reason': False})
+        acc.message_post(body='Credit hold removed.')
+elif op == 'new_request':
+    acc = records_ctx.sudo()[:1]
+    action = {
+        'type': 'ir.actions.act_window', 'name': 'Credit Request',
+        'res_model': 'x_prisma_credit_request', 'view_mode': 'form',
+        'views': [(env.ref('prisma_credit_control_online.view_credit_request_new').id, 'form')],
+        'target': 'new',
+        'context': {'default_x_account_id': acc.id,
+                    'default_x_request_type': ctx.get('credit_request_type'),
+                    'default_x_new_limit': acc.x_credit_limit,
+                    'default_x_state': 'pending', 'default_x_name': '/',
+                    'default_x_extension_end': str(
+                        today + dateutil.relativedelta.relativedelta(months=1))},
+    }
+elif op == 'open_file':
+    rec = records_ctx[:1]
+    partner = rec.commercial_partner_id if ctx['active_model'] == 'res.partner' else \
+        (rec.partner_invoice_id or rec.partner_id) if ctx['active_model'] == 'sale.order' else \
+        rec.partner_id
+    acc = get_account(partner, rec.company_id if 'company_id' in rec and rec.company_id
+                      else env.company, True)
+    refresh(acc)
+    action = open_record('x_prisma_credit_account', acc.id, 'Credit File')
+elif op == 'sync_limit':
+    # credit limit edited on the contact or on the credit file
+    if ctx['active_model'] == 'res.partner':
+        for partner in records_ctx.sudo().filtered(lambda p: not p.parent_id):
+            acc = get_account(partner, env.company, True)
+            limit = partner.with_company(env.company).credit_limit or 0.0
+            if acc.x_credit_limit != limit:
+                acc.with_context(credit_internal=True).write({'x_credit_limit': limit})
+                refresh(acc)
+    else:
+        for acc in records_ctx.sudo():
+            if not env.su and not env.user.has_group(MANAGER):
+                raise UserError('Only a credit manager can change a credit limit. Use Request '
+                                'Limit Change so the change is approved and recorded.')
+            partner = acc.x_partner_id.with_company(acc.x_company_id).with_context(
+                credit_internal=True)
+            if partner.credit_limit != acc.x_credit_limit:
+                partner.write({'credit_limit': acc.x_credit_limit})
+            refresh(acc)
+elif op == 'hold_changed':
+    for acc in records_ctx.sudo():
+        acc.with_context(credit_internal=True).write(
+            {'x_hold_date': today if acc.x_on_hold else False})
+        refresh(acc)
+elif op == 'install':
+    for company in env['res.company'].sudo().search([]):
+        vals = {
+            'x_prisma_credit_enabled': True, 'x_prisma_credit_show_banner': True,
+            'x_prisma_credit_note_on_warning': True, 'x_prisma_credit_notify_approvers': True,
+            'x_prisma_credit_auto_continue': True, 'x_prisma_credit_auto_release': True,
+            'x_prisma_credit_review_reminders': True, 'x_prisma_credit_pos_offline': 'allow',
+            'x_prisma_credit_pos_manager_override': True,
+            'x_prisma_credit_website_message': 'Paying later is not available for this order. '
+                                               'Please pay online or contact us.',
+        }
+        if not company.x_prisma_credit_policy_id:
+            policy = Policy.search([('x_company_id', '=', company.id)], limit=1)
+            if not policy:
+                policy = Policy.create({'x_name': 'Standard terms', 'x_company_id': company.id})
+            vals['x_prisma_credit_policy_id'] = policy.id
+        company.write(vals)
+elif op == 'new_company':
+    for company in records_ctx.sudo():
+        if not company.x_prisma_credit_policy_id:
+            policy = Policy.create({'x_name': 'Standard terms', 'x_company_id': company.id})
+            company.write({'x_prisma_credit_policy_id': policy.id})
+elif op == 'cron':
+    companies = env['res.company'].sudo().search([])
+    for company in companies:
+        lines = env['account.move.line'].sudo().search_read([
+            ('company_id', '=', company.id), ('parent_state', '=', 'posted'),
+            ('account_id.account_type', '=', 'asset_receivable'),
+            ('reconciled', '=', False), ('partner_id', '!=', False)], ['partner_id'])
+        partners = env['res.partner'].sudo().browse(
+            list(set([l['partner_id'][0] for l in lines]))).mapped('commercial_partner_id')
+        orders = env['sale.order'].sudo().search([('company_id', '=', company.id),
+                                                  ('state', '=', 'sale')])
+        partners |= orders.mapped('partner_invoice_id.commercial_partner_id')
+        partners |= env['res.partner'].sudo().with_company(company).search(
+            [('parent_id', '=', False), ('credit_limit', '&gt;', 0)])
+        for partner in partners:
+            get_account(partner, company, True)
+    accounts = Account.search([('x_active', '=', True)])
+    refresh(accounts)
+    ended = Extension.search([('x_state', '=', 'approved'), ('x_date_end', '&lt;', today)])
+    ended.write({'x_state': 'expired'})
+    refresh(ended.mapped('x_account_id'))
+    recheck(Request.search([('x_state', '=', 'pending'), ('x_request_type', '=', 'release')]))
+elif op == 'reviews':
+    activity = env.ref('prisma_credit_control_online.activity_credit_review')
+    for acc in Account.search([('x_next_review_date', '&lt;=', today), ('x_active', '=', True)]):
+        if not acc.x_company_id.x_prisma_credit_review_reminders:
+            continue
+        if acc.activity_ids.filtered(lambda a: a.activity_type_id == activity):
+            continue
+        user = acc.x_user_id or acc.x_company_id.x_prisma_credit_controller_id or \
+            env.ref('base.user_admin')
+        acc.activity_schedule('prisma_credit_control_online.activity_credit_review',
+                              date_deadline=acc.x_next_review_date, user_id=user.id,
+                              summary='Credit review due')
+elif op == 'dashboard':
+    board = env['x_prisma_credit_dashboard'].sudo().search(
+        [('x_company_id', '=', env.company.id)], limit=1)
+    if not board:
+        board = env['x_prisma_credit_dashboard'].sudo().create(
+            {'x_name': 'Credit Dashboard', 'x_company_id': env.company.id})
+    action = {
+        'type': 'ir.actions.act_window', 'name': 'Credit Dashboard',
+        'res_model': 'x_prisma_credit_dashboard', 'res_id': board.id, 'view_mode': 'form',
+        'views': [(env.ref('prisma_credit_control_online.view_credit_dashboard_form').id,
+                   'form')],
+        'target': 'current',
+    }
+elif op == 'dashboard_refresh':
+    env['ir.actions.server'].sudo().browse(env.ref(
+        'prisma_credit_control_online.action_credit_library').id).with_context(
+        credit_op='cron', active_model=False, active_ids=[]).run()
+elif op == 'pos_check':
+    partner = env['res.partner'].sudo().browse(ctx.get('credit_partner_id')).exists()
+    config = env['pos.config'].sudo().browse(ctx.get('credit_config_id')).exists() \
+        if 'pos.config' in env else None
+    company = config.company_id if config else env.company
+    answer = {'level': 'allow', 'message': '',
+              'offline': company.x_prisma_credit_pos_offline or 'allow',
+              'manager_override': company.x_prisma_credit_pos_manager_override}
+    if partner and company.x_prisma_credit_enabled:
+        acc = get_account(partner, company, True)
+        policy = policy_for(acc.x_partner_id, company, acc.x_policy_id)
+        if policy and policy.x_check_pos:
+            refresh(acc)
+            result = evaluate(acc, float(ctx.get('credit_amount') or 0.0), figures_of(acc))
+            answer['level'] = result['level']
+            if result['level'] != 'allow':
+                answer['message'] = message(acc, result, False)
+            if ctx.get('credit_outcome') in ('warned', 'held', 'blocked', 'released'):
+                log_event(acc, {'checkpoint': 'pos', 'model': 'pos.config',
+                                'doc': config, 'name': config.name if config else 'POS',
+                                'amount': float(ctx.get('credit_amount') or 0.0)},
+                          result, ctx['credit_outcome'], False)
+    # returned as a client action so the web route passes it back untouched
+    action = {'type': 'ir.actions.client', 'tag': 'prisma_credit_pos_answer', 'params': answer}
+elif op == 'website_level':
+    order = env['sale.order'].sudo().browse(ctx.get('credit_order_id')).exists()
+    level = 'allow'
+    if order and order.company_id.x_prisma_credit_enabled:
+        partner = order.partner_invoice_id or order.partner_id
+        public = 'website_id' in order and order.website_id and \
+            partner == order.website_id.user_id.partner_id
+        if partner and not public:
+            acc = get_account(partner, order.company_id, True)
+            policy = policy_for(acc.x_partner_id, order.company_id, acc.x_policy_id)
+            if policy and policy.x_check_website:
+                refresh(acc)
+                info = doc_info('sale.order', order.id)
+                level = evaluate(acc, info['amount'], figures_of(acc))['level']
+    action = level
+</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_account_refresh" model="ir.actions.server">
+        <field name="name">Refresh</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='refresh').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_account_reviewed" model="ir.actions.server">
+        <field name="name">Mark Reviewed</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='mark_reviewed').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_approver'))]"/>
+    </record>
+    <record id="action_account_release_hold" model="ir.actions.server">
+        <field name="name">Remove Hold</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='release_hold').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_manager'))]"/>
+    </record>
+    <record id="action_account_request_limit" model="ir.actions.server">
+        <field name="name">Request Limit Change</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='new_request', credit_request_type='limit').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_account_request_extension" model="ir.actions.server">
+        <field name="name">Temporary Increase</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='new_request', credit_request_type='extension').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_request_approve" model="ir.actions.server">
+        <field name="name">Approve</field>
+        <field name="model_id" ref="model_x_prisma_credit_request"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='approve').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_approver'))]"/>
+    </record>
+    <record id="action_request_reject" model="ir.actions.server">
+        <field name="name">Refuse</field>
+        <field name="model_id" ref="model_x_prisma_credit_request"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='reject').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_approver'))]"/>
+    </record>
+    <record id="action_request_cancel" model="ir.actions.server">
+        <field name="name">Cancel Request</field>
+        <field name="model_id" ref="model_x_prisma_credit_request"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='cancel').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_request_recheck" model="ir.actions.server">
+        <field name="name">Check Again</field>
+        <field name="model_id" ref="model_x_prisma_credit_request"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='recheck').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_request_open_document" model="ir.actions.server">
+        <field name="name">Open Document</field>
+        <field name="model_id" ref="model_x_prisma_credit_request"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='open_document').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_sale_request" model="ir.actions.server">
+        <field name="name">Request Credit Approval</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='request_doc').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_sale_open_file" model="ir.actions.server">
+        <field name="name">Credit File</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='open_file').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_move_request" model="ir.actions.server">
+        <field name="name">Request Credit Approval</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='request_doc').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_partner_open_file" model="ir.actions.server">
+        <field name="name">Credit File</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='open_file').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_credit_dashboard" model="ir.actions.server">
+        <field name="name">Credit Dashboard</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='dashboard').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="action_dashboard_refresh" model="ir.actions.server">
+        <field name="name">Refresh Figures</field>
+        <field name="model_id" ref="model_x_prisma_credit_dashboard"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='dashboard_refresh').run()
+action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='dashboard').run()</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+    <record id="auto_sale_confirm" model="base.automation">
+        <field name="name">Credit Control: check quotation confirmation</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('sale.field_sale_order__state')])]"/>
+        <field name="filter_pre_domain">[('state', 'in', ['draft', 'sent'])]</field>
+        <field name="filter_domain">[('state', '=', 'sale')]</field>
+    </record>
+    <record id="auto_sale_confirm_action" model="ir.actions.server">
+        <field name="name">Credit Control: check quotation confirmation</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='check').run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_sale_confirm"/>
+    </record>
+    <record id="auto_sale_cancel" model="base.automation">
+        <field name="name">Credit Control: refresh after cancelled order</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('sale.field_sale_order__state')])]"/>
+        <field name="filter_pre_domain">[('state', '=', 'sale')]</field>
+        <field name="filter_domain">[('state', '=', 'cancel')]</field>
+    </record>
+    <record id="auto_sale_cancel_action" model="ir.actions.server">
+        <field name="name">Credit Control: refresh after cancelled order</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='refresh_partners', credit_partner_ids=records.mapped('partner_invoice_id.commercial_partner_id').ids, credit_company_id=records[:1].company_id.id, active_model=False, active_ids=[]).run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_sale_cancel"/>
+    </record>
+    <record id="auto_invoice_post" model="base.automation">
+        <field name="name">Credit Control: check invoice posting</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('account.field_account_move__state')])]"/>
+        <field name="filter_pre_domain">[('state', '=', 'draft'), ('move_type', '=', 'out_invoice')]</field>
+        <field name="filter_domain">[('state', '=', 'posted'), ('move_type', '=', 'out_invoice')]</field>
+    </record>
+    <record id="auto_invoice_post_action" model="ir.actions.server">
+        <field name="name">Credit Control: check invoice posting</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='check').run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_invoice_post"/>
+    </record>
+    <record id="auto_invoice_paid" model="base.automation">
+        <field name="name">Credit Control: refresh after payment</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('account.field_account_move__payment_state')])]"/>
+        <field name="filter_domain">[('move_type', 'in', ['out_invoice', 'out_refund']), ('state', '=', 'posted')]</field>
+    </record>
+    <record id="auto_invoice_paid_action" model="ir.actions.server">
+        <field name="name">Credit Control: refresh after payment</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='refresh_partners', credit_partner_ids=records.mapped('commercial_partner_id').ids, credit_company_id=records[:1].company_id.id, active_model=False, active_ids=[]).run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_invoice_paid"/>
+    </record>
+    <record id="auto_request_created" model="base.automation">
+        <field name="name">Credit Control: prepare new request</field>
+        <field name="model_id" ref="model_x_prisma_credit_request"/>
+        <field name="trigger">on_create</field>
+    </record>
+    <record id="auto_request_created_action" model="ir.actions.server">
+        <field name="name">Credit Control: prepare new request</field>
+        <field name="model_id" ref="model_x_prisma_credit_request"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='setup_request').run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_request_created"/>
+    </record>
+    <record id="auto_account_limit" model="base.automation">
+        <field name="name">Credit Control: credit file limit changed</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('field_x_prisma_credit_account__x_credit_limit')])]"/>
+    </record>
+    <record id="auto_account_limit_action" model="ir.actions.server">
+        <field name="name">Credit Control: credit file limit changed</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">if not env.context.get('credit_internal'):
+    action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='sync_limit').run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_account_limit"/>
+    </record>
+    <record id="auto_account_hold" model="base.automation">
+        <field name="name">Credit Control: hold changed</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('field_x_prisma_credit_account__x_on_hold'), ref('field_x_prisma_credit_account__x_exempt'), ref('field_x_prisma_credit_account__x_policy_id')])]"/>
+    </record>
+    <record id="auto_account_hold_action" model="ir.actions.server">
+        <field name="name">Credit Control: hold changed</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">if not env.context.get('credit_internal'):
+    action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='hold_changed').run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_account_hold"/>
+    </record>
+    <record id="auto_partner_limit" model="base.automation">
+        <field name="name">Credit Control: contact limit changed</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('account.field_res_partner__credit_limit')])]"/>
+    </record>
+    <record id="auto_partner_limit_action" model="ir.actions.server">
+        <field name="name">Credit Control: contact limit changed</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="state">code</field>
+        <field name="code">if not env.context.get('credit_internal'):
+    action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='sync_limit').run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_partner_limit"/>
+    </record>
+    <record id="auto_company_created" model="base.automation">
+        <field name="name">Credit Control: new company gets a policy</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="trigger">on_create</field>
+    </record>
+    <record id="auto_company_created_action" model="ir.actions.server">
+        <field name="name">Credit Control: new company gets a policy</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='new_company').run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_company_created"/>
+    </record>
+    <record id="auto_extension_changed" model="base.automation">
+        <field name="name">Credit Control: temporary increase changed</field>
+        <field name="model_id" ref="model_x_prisma_credit_extension"/>
+        <field name="trigger">on_create_or_write</field>
+    </record>
+    <record id="auto_extension_changed_action" model="ir.actions.server">
+        <field name="name">Credit Control: temporary increase changed</field>
+        <field name="model_id" ref="model_x_prisma_credit_extension"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='refresh', active_model='x_prisma_credit_account', active_ids=records.mapped('x_account_id').ids).run()</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_extension_changed"/>
+    </record>
+    <record id="cron_credit_refresh" model="ir.cron">
+        <field name="name">Credit Control: refresh credit files</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='cron', active_model=False, active_ids=[]).run()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="active" eval="True"/>
+    </record>
+    <record id="cron_credit_reviews" model="ir.cron">
+        <field name="name">Credit Control: review reminders</field>
+        <field name="model_id" ref="model_x_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">action = env.ref('prisma_credit_control_online.action_credit_library').sudo().with_context(credit_op='reviews', active_model=False, active_ids=[]).run()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

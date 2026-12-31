@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="payment_credit_filter" inherit_id="website_sale.payment" name="Credit Control: pay later filter">
+        <xpath expr="//div[@id='payment_method']" position="before">
+            <t t-set="prisma_credit_level" t-value="website_sale_order.sudo().x_prisma_credit_web_level"/>
+            <t t-if="prisma_credit_level in ('hold', 'block')">
+                <t t-set="prisma_credit_hidden" t-value="payment_methods_sudo.filtered_domain([('provider_id.x_prisma_credit_pay_later', '=', True)])"/>
+                <t t-set="payment_methods_sudo" t-value="payment_methods_sudo - prisma_credit_hidden"/>
+                <div t-if="prisma_credit_hidden" class="alert alert-info mb-3" role="status">
+                    <span t-out="website_sale_order.company_id.sudo().x_prisma_credit_website_message"/>
+                </div>
+            </t>
+        </xpath>
+    </template>
+</odoo>
