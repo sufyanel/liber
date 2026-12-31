@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_doctor_check_kanban" model="ir.ui.view">
+        <field name="name">prisma.doctor.check.kanban</field>
+        <field name="model">prisma.doctor.check</field>
+        <field name="arch" type="xml">
+            <kanban create="0" highlight_color="color" class="o_doctor_dashboard" can_open="0">
+                <field name="open_count"/>
+                <field name="severity"/>
+                <templates>
+                    <t t-name="card">
+                        <a type="object" name="action_open_findings" class="text-reset text-decoration-none">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <field name="name" class="fw-bold fs-5"/>
+                                <span t-attf-class="badge rounded-pill fs-5 #{record.open_count.raw_value ? (record.severity.raw_value == 'blocker' ? 'text-bg-danger' : record.severity.raw_value == 'warning' ? 'text-bg-warning' : 'text-bg-info') : 'text-bg-light'}">
+                                    <field name="open_count"/>
+                                </span>
+                            </div>
+                            <field name="description" class="text-muted small d-block mt-1"/>
+                            <field name="severity" widget="badge" class="mt-2"/>
+                        </a>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_doctor_check_list" model="ir.ui.view">
+        <field name="name">prisma.doctor.check.list</field>
+        <field name="model">prisma.doctor.check</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="scope" readonly="1"/>
+                <field name="severity"/>
+                <field name="description" optional="show"/>
+                <field name="open_count" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_doctor_check_search" model="ir.ui.view">
+        <field name="name">prisma.doctor.check.search</field>
+        <field name="model">prisma.doctor.check</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="transfer" string="Transfers" domain="[('scope', '=', 'transfer')]"/>
+                <filter name="stock" string="Stock on hand" domain="[('scope', '=', 'stock')]"/>
+                <separator/>
+                <filter name="inactive" string="Switched off" domain="[('active', '=', False)]"/>
+                <filter name="group_scope" string="Scope" context="{'group_by': 'scope'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_doctor_dashboard" model="ir.actions.act_window">
+        <field name="name">Inventory Doctor</field>
+        <field name="res_model">prisma.doctor.check</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_doctor_check_kanban"/>
+        <field name="context">{'search_default_group_scope': 1}</field>
+        <field name="help" type="html">
+            <p>Every card is one kind of problem. The number shows how many are open now. Click a card to see them.</p>
+        </field>
+    </record>
+
+    <record id="action_doctor_check" model="ir.actions.act_window">
+        <field name="name">Checks</field>
+        <field name="res_model">prisma.doctor.check</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_doctor_check_list"/>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="view_doctor_fix_list" model="ir.ui.view">
+        <field name="name">prisma.doctor.fix.list</field>
+        <field name="model">prisma.doctor.fix</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="group_id" options="{'no_create': True}"/>
+                <field name="needs_confirmation"/>
+                <field name="changes_data" optional="hide"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_doctor_fix" model="ir.actions.act_window">
+        <field name="name">Fixes</field>
+        <field name="res_model">prisma.doctor.fix</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="action_server_doctor_scan" model="ir.actions.server">
+        <field name="name">Scan everything now</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="group_ids" eval="[(4, ref('stock.group_stock_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_doctor_scan()
+action = env['ir.actions.act_window']._for_xml_id('prisma_inventory_doctor.action_doctor_dashboard')</field>
+    </record>
+</odoo>

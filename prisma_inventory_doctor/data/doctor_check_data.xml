@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="check_draft" model="prisma.doctor.check">
+            <field name="code">draft</field>
+            <field name="scope">transfer</field>
+            <field name="severity">info</field>
+            <field name="sequence">5</field>
+            <field name="name">Transfer is still a draft</field>
+            <field name="description">Validate confirms a draft first and tries to reserve.</field>
+        </record>
+        <record id="check_empty_transfer" model="prisma.doctor.check">
+            <field name="code">empty_transfer</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">10</field>
+            <field name="name">Transfer has no products</field>
+            <field name="description">A transfer without lines cannot be validated.</field>
+        </record>
+        <record id="check_no_quantity" model="prisma.doctor.check">
+            <field name="code">no_quantity</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">20</field>
+            <field name="name">No quantity entered or reserved</field>
+            <field name="description">Every line has a zero quantity, so there is nothing to move.</field>
+        </record>
+        <record id="check_lot_missing" model="prisma.doctor.check">
+            <field name="code">lot_missing</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">30</field>
+            <field name="name">Lot or serial number missing</field>
+            <field name="description">Tracked products need a lot or serial number on each line.</field>
+        </record>
+        <record id="check_serial_quantity" model="prisma.doctor.check">
+            <field name="code">serial_quantity</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">40</field>
+            <field name="name">Serial number with more than one unit</field>
+            <field name="description">A serial number always stands for exactly one unit.</field>
+        </record>
+        <record id="check_serial_duplicate" model="prisma.doctor.check">
+            <field name="code">serial_duplicate</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">50</field>
+            <field name="name">Serial number used twice</field>
+            <field name="description">The same serial number is on two lines, or is already in stock.</field>
+        </record>
+        <record id="check_lot_wrong_product" model="prisma.doctor.check">
+            <field name="code">lot_wrong_product</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">60</field>
+            <field name="name">Lot belongs to another product</field>
+            <field name="description">The lot on the line was made for a different product.</field>
+        </record>
+        <record id="check_lot_create_not_allowed" model="prisma.doctor.check">
+            <field name="code">lot_create_not_allowed</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">70</field>
+            <field name="name">New lot not allowed here</field>
+            <field name="description">The operation type does not allow creating new lots.</field>
+        </record>
+        <record id="check_uom_rounding" model="prisma.doctor.check">
+            <field name="code">uom_rounding</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">80</field>
+            <field name="name">Quantity does not fit the unit</field>
+            <field name="description">The quantity has more decimals than the unit of measure allows.</field>
+        </record>
+        <record id="check_view_location" model="prisma.doctor.check">
+            <field name="code">view_location</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">90</field>
+            <field name="name">View location used on a line</field>
+            <field name="description">View locations only group other locations and cannot hold stock.</field>
+        </record>
+        <record id="check_company_mismatch" model="prisma.doctor.check">
+            <field name="code">company_mismatch</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">100</field>
+            <field name="name">Records from different companies</field>
+            <field name="description">The transfer mixes products, locations or lots of different companies.</field>
+        </record>
+        <record id="check_lot_valuation" model="prisma.doctor.check">
+            <field name="code">lot_valuation</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">110</field>
+            <field name="name">Lot needed for lot valuation</field>
+            <field name="description">Products valued per lot need a lot on every received line.</field>
+        </record>
+        <record id="check_access" model="prisma.doctor.check">
+            <field name="code">access</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">120</field>
+            <field name="name">User cannot validate</field>
+            <field name="description">The user lacks a right that validation needs.</field>
+        </record>
+        <record id="check_not_enough_stock" model="prisma.doctor.check">
+            <field name="code">not_enough_stock</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">130</field>
+            <field name="name">Not reserved</field>
+            <field name="description">Part of the demand is not reserved. Shows where the stock is and who holds it.</field>
+        </record>
+        <record id="check_waiting_other" model="prisma.doctor.check">
+            <field name="code">waiting_other</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">140</field>
+            <field name="name">Waiting for an earlier step</field>
+            <field name="description">A previous transfer in the chain is not done yet.</field>
+        </record>
+        <record id="check_package_location" model="prisma.doctor.check">
+            <field name="code">package_location</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">150</field>
+            <field name="name">Package is somewhere else</field>
+            <field name="description">The package on the line sits in another location.</field>
+        </record>
+        <record id="check_archived" model="prisma.doctor.check">
+            <field name="code">archived</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">160</field>
+            <field name="name">Archived product or location</field>
+            <field name="description">An archived product or location is still used on the transfer.</field>
+        </record>
+        <record id="check_negative_result" model="prisma.doctor.check">
+            <field name="code">negative_result</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">170</field>
+            <field name="name">Will leave negative stock</field>
+            <field name="description">Validating takes more than the location holds.</field>
+        </record>
+        <record id="check_over_demand" model="prisma.doctor.check">
+            <field name="code">over_demand</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">180</field>
+            <field name="name">More than asked for</field>
+            <field name="description">The quantity entered is higher than the demand.</field>
+        </record>
+        <record id="check_partial_pick" model="prisma.doctor.check">
+            <field name="code">partial_pick</field>
+            <field name="scope">transfer</field>
+            <field name="severity">info</field>
+            <field name="sequence">190</field>
+            <field name="name">Some lines not picked</field>
+            <field name="description">Only picked lines are validated; the rest follow the backorder rule.</field>
+        </record>
+        <record id="check_not_storable" model="prisma.doctor.check">
+            <field name="code">not_storable</field>
+            <field name="scope">transfer</field>
+            <field name="severity">info</field>
+            <field name="sequence">200</field>
+            <field name="name">Products not tracked in stock</field>
+            <field name="description">Products without Track Inventory are never reserved or counted.</field>
+        </record>
+        <record id="check_automations" model="prisma.doctor.check">
+            <field name="code">automations</field>
+            <field name="scope">transfer</field>
+            <field name="severity">info</field>
+            <field name="sequence">210</field>
+            <field name="name">Automation rules will run</field>
+            <field name="description">Automation rules on transfers run during validation and can stop it.</field>
+        </record>
+        <record id="check_rehearsal" model="prisma.doctor.check">
+            <field name="code">rehearsal</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">220</field>
+            <field name="name">Test validation result</field>
+            <field name="description">A safe test of the real validation, rolled back afterwards.</field>
+        </record>
+        <record id="check_reservation_mismatch" model="prisma.doctor.check">
+            <field name="code">reservation_mismatch</field>
+            <field name="scope">stock</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">10</field>
+            <field name="name">Reserved quantity does not match</field>
+            <field name="description">Stock records and open transfer lines disagree on what is reserved.</field>
+        </record>
+        <record id="check_reservation_on_closed" model="prisma.doctor.check">
+            <field name="code">reservation_on_closed</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">20</field>
+            <field name="name">Stock held by a closed transfer</field>
+            <field name="description">A done or cancelled transfer still holds a reservation.</field>
+        </record>
+        <record id="check_negative_quant" model="prisma.doctor.check">
+            <field name="code">negative_quant</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">30</field>
+            <field name="name">Negative stock</field>
+            <field name="description">A location shows less than zero.</field>
+        </record>
+        <record id="check_quant_in_view" model="prisma.doctor.check">
+            <field name="code">quant_in_view</field>
+            <field name="scope">stock</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">40</field>
+            <field name="name">Stock on a view location</field>
+            <field name="description">Stock is recorded on a location that cannot hold stock.</field>
+        </record>
+        <record id="check_tracked_without_lot" model="prisma.doctor.check">
+            <field name="code">tracked_without_lot</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">50</field>
+            <field name="name">Tracked stock without a number</field>
+            <field name="description">Stock of a tracked product has no lot or serial number.</field>
+        </record>
+        <record id="check_serial_multiple" model="prisma.doctor.check">
+            <field name="code">serial_multiple</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">60</field>
+            <field name="name">Serial number in two places</field>
+            <field name="description">One serial number shows more than one unit or more than one location.</field>
+        </record>
+        <record id="check_quant_company" model="prisma.doctor.check">
+            <field name="code">quant_company</field>
+            <field name="scope">stock</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">70</field>
+            <field name="name">Stock in the wrong company</field>
+            <field name="description">Stock is recorded for a company other than the location owner.</field>
+        </record>
+    </data>
+</odoo>

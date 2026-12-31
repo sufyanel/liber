@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_doctor_route_explainer_form" model="ir.ui.view">
+        <field name="name">prisma.doctor.route.explainer.form</field>
+        <field name="model">prisma.doctor.route.explainer</field>
+        <field name="arch" type="xml">
+            <form string="Route explainer">
+                <p class="text-muted">Shows which route and rules Odoo uses to bring a product where it is needed, step by step, and why.</p>
+                <group>
+                    <group>
+                        <field name="product_id" options="{'no_create': True}"/>
+                        <field name="quantity"/>
+                        <field name="need" widget="radio"/>
+                    </group>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        <field name="warehouse_id" options="{'no_create': True}"/>
+                        <field name="location_id" invisible="need == 'deliver'" required="need == 'location'" options="{'no_create': True}"/>
+                        <field name="route_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <div invisible="not step_ids and not summary">
+                    <field name="summary" nolabel="1"/>
+                    <field name="step_ids" nolabel="1">
+                        <list>
+                            <field name="sequence" string="#" width="40px"/>
+                            <field name="route_id" width="220px" class="text-wrap"/>
+                            <field name="route_reason" optional="show" width="150px" class="text-wrap"/>
+                            <field name="action_label" optional="hide"/>
+                            <field name="procure_label" optional="hide"/>
+                            <field name="location_src_id"/>
+                            <field name="location_dest_id"/>
+                            <field name="picking_type_id" optional="hide"/>
+                            <field name="explanation" class="text-wrap"/>
+                        </list>
+                    </field>
+                    <separator string="Routes considered"/>
+                    <field name="routes_html" nolabel="1"/>
+                </div>
+                <footer>
+                    <button name="action_explain" type="object" string="Explain" class="btn-primary"/>
+                    <button special="cancel" string="Close"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_doctor_route_explainer" model="ir.actions.act_window">
+        <field name="name">Route explainer</field>
+        <field name="res_model">prisma.doctor.route.explainer</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

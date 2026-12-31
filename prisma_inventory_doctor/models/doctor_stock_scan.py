@@ -1,0 +1,301 @@
+import logging
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+from odoo.tools import SQL
+
+from .doctor_engine import qty_text
+
+_logger = logging.getLogger(__name__)
+
+BYPASS_USAGES = ('supplier', 'customer', 'inventory', 'production')
+
+
+class PrismaDoctorEngine(models.AbstractModel):
+    _inherit = 'prisma.doctor.engine'
+
+    # ------------------------------------------------------------------
+    # Stock on hand scan
+    # ------------------------------------------------------------------
+    @api.model
+    def scan_stock(self, companies=None):
+        companies = companies or self.env.companies
+        checks = self._active_checks('stock')
+        results = []
+        for code in checks:
+            method = getattr(self, '_stock_%s' % code, None)
+            if not method:
+                continue
+            try:
+                found = method(companies) or []
+            except Exception:
+                _logger.exception("Inventory Doctor stock check %s failed", code)
+                continue
+            for res in found:
+                res['code'] = code
+            results += found
+        self._store_stock_findings(results, checks, companies)
+        return len(results)
+
+    def _store_stock_findings(self, results, checks, companies):
+        Finding = self.env['prisma.doctor.finding'].sudo()
+        now = fields.Datetime.now()
+        previous = Finding.search([('scope', '=', 'stock'), ('state', 'in', ('open', 'ignored')),
+                                   ('company_id', 'in', companies.ids)])
+
+        def key(check_id, product_id, location_id, lot_id):
+            return (check_id, product_id or False, location_id or False, lot_id or False)
+
+        ignored = {key(f.check_id.id, f.product_id.id, f.location_id.id, f.lot_id.id) for f in previous if f.state == 'ignored'}
+        open_by_key = {key(f.check_id.id, f.product_id.id, f.location_id.id, f.lot_id.id): f
+                       for f in previous if f.state == 'open'}
+        to_create = []
+        for res in results:
+            check = checks[res['code']]
+            k = key(check.id, res.get('product_id'), res.get('location_id'), res.get('lot_id'))
+            if k in ignored:
+                continue
+            fix = res.get('fix') and self._fix(res['fix'])
+            vals = {
+                'check_id': check.id,
+                'severity': check.severity,
+                'message': res['message'],
+                'product_id': res.get('product_id'),
+                'location_id': res.get('location_id'),
+                'lot_id': res.get('lot_id'),
+                'quant_id': res.get('quant_id'),
+                'fix_id': fix.id if fix and fix.active else False,
+                'company_id': res.get('company_id') or self.env.company.id,
+            }
+            existing = open_by_key.pop(k, None)
+            if existing:
+                existing.write({'message': vals['message'], 'severity': vals['severity'], 'fix_id': vals['fix_id'],
+                                'quant_id': vals['quant_id']})
+            else:
+                to_create.append(vals)
+        for gone in open_by_key.values():
+            gone.write({'state': 'solved', 'solved_on': now})
+        Finding.create(to_create)
+
+    def _location_filter(self, companies, alias='l'):
+        return SQL("%s.usage NOT IN %s AND (%s.company_id IS NULL OR %s.company_id IN %s)",
+                   SQL.identifier(alias), BYPASS_USAGES, SQL.identifier(alias), SQL.identifier(alias),
+                   tuple(companies.ids))
+
+    def _reservation_differences(self, companies, product_ids=None):
+        product_filter = SQL("AND sml.product_id IN %s", tuple(product_ids)) if product_ids else SQL("")
+        quant_filter = SQL("AND q.product_id IN %s", tuple(product_ids)) if product_ids else SQL("")
+        query = SQL("""
+            WITH ml AS (
+                SELECT sml.product_id, sml.location_id, sml.lot_id, sml.package_id, sml.owner_id,
+                       SUM(sml.quantity_product_uom) AS qty
+                  FROM stock_move_line sml
+                  JOIN stock_location l ON l.id = sml.location_id
+                  JOIN product_product pp ON pp.id = sml.product_id
+                  JOIN product_template pt ON pt.id = pp.product_tmpl_id
+                 WHERE sml.state NOT IN ('done', 'cancel') AND pt.is_storable AND %(loc)s %(pf)s
+              GROUP BY 1, 2, 3, 4, 5
+            ), q AS (
+                SELECT q.product_id, q.location_id, q.lot_id, q.package_id, q.owner_id,
+                       SUM(q.reserved_quantity) AS qty, SUM(q.quantity) AS on_hand,
+                       MIN(q.id) AS quant_id, MIN(q.company_id) AS company_id
+                  FROM stock_quant q
+                  JOIN stock_location l ON l.id = q.location_id
+                 WHERE %(loc)s %(qf)s
+              GROUP BY 1, 2, 3, 4, 5
+            )
+            SELECT COALESCE(q.product_id, ml.product_id), COALESCE(q.location_id, ml.location_id),
+                   COALESCE(q.lot_id, ml.lot_id), COALESCE(q.qty, 0), COALESCE(ml.qty, 0), q.quant_id, q.company_id,
+                   COALESCE(q.on_hand, 0)
+              FROM q
+         FULL JOIN ml ON ml.product_id = q.product_id AND ml.location_id = q.location_id
+                     AND ml.lot_id IS NOT DISTINCT FROM q.lot_id
+                     AND ml.package_id IS NOT DISTINCT FROM q.package_id
+                     AND ml.owner_id IS NOT DISTINCT FROM q.owner_id
+             WHERE ABS(COALESCE(q.qty, 0) - COALESCE(ml.qty, 0)) > 0.00001
+                OR (COALESCE(q.on_hand, 0) >= 0 AND COALESCE(q.qty, 0) - COALESCE(q.on_hand, 0) > 0.00001)
+        """, loc=self._location_filter(companies), pf=product_filter, qf=quant_filter)
+        self.env.flush_all()
+        self.env.cr.execute(query)
+        return self.env.cr.fetchall()
+
+    def _stock_reservation_mismatch(self, companies):
+        res = []
+        Product = self.env['product.product'].sudo()
+        Location = self.env['stock.location'].sudo()
+        for product_id, location_id, lot_id, quant_reserved, line_reserved, quant_id, company_id, on_hand in \
+                self._reservation_differences(companies):
+            product = Product.browse(product_id)
+            location = Location.browse(location_id)
+            uom = product.uom_id
+            if uom.compare(quant_reserved, line_reserved) != 0:
+                message = _("%(product)s in %(location)s: stock records say %(quant)s %(uom)s are reserved, but open "
+                            "transfer lines reserve %(lines)s. This mismatch causes the error \"It is not possible "
+                            "to unreserve more products than you have in stock\". Reservation repair sets the stock "
+                            "record to what the transfers really reserve. Odoo also corrects this the next time its "
+                            "scheduler runs or someone opens Physical Inventory.",
+                            product=product.display_name, location=location.display_name,
+                            quant=qty_text(quant_reserved), lines=qty_text(line_reserved), uom=uom.name)
+            else:
+                message = _("%(product)s in %(location)s: %(reserved)s %(uom)s are reserved but only %(on_hand)s are on "
+                            "hand. Stock left without going through a transfer, so some transfers count on goods "
+                            "that are not there. Reservation repair releases what cannot be covered and reserves "
+                            "the affected transfers again.",
+                            product=product.display_name, location=location.display_name,
+                            reserved=qty_text(quant_reserved), on_hand=qty_text(on_hand), uom=uom.name)
+            res.append({
+                'message': message,
+                'product_id': product_id, 'location_id': location_id, 'lot_id': lot_id, 'quant_id': quant_id,
+                'company_id': company_id or location.company_id.id, 'fix': 'repair_reservation',
+            })
+        return res
+
+    def _stock_reservation_on_closed(self, companies):
+        lines = self.env['stock.move.line'].sudo().search([
+            ('state', 'not in', ('done', 'cancel')),
+            ('quantity', '>', 0),
+            ('picking_id.state', 'in', ('done', 'cancel')),
+            ('company_id', 'in', companies.ids),
+        ])
+        res = []
+        for picking, group in lines.grouped('picking_id').items():
+            res.append({
+                'message': _("%(picking)s is %(state)s but still has %(count)s open line(s) holding stock: %(products)s. "
+                             "That stock cannot be used by other transfers. Reservation repair releases it.",
+                             picking=picking.name, state=dict(picking._fields['state']._description_selection(self.env))[picking.state],
+                             count=len(group), products=', '.join(group.product_id[:5].mapped('display_name'))),
+                'product_id': group[0].product_id.id, 'location_id': group[0].location_id.id,
+                'company_id': picking.company_id.id, 'fix': 'repair_reservation',
+            })
+        return res
+
+    def _quant_domain(self, companies):
+        return [('location_id.usage', 'in', ('internal', 'transit')), ('company_id', 'in', companies.ids)]
+
+    def _stock_negative_quant(self, companies):
+        quants = self.env['stock.quant'].sudo().search(self._quant_domain(companies) + [('quantity', '<', 0)])
+        return [{
+            'message': _("%(product)s shows %(qty)s %(uom)s in %(location)s%(lot)s. Negative stock means goods were "
+                         "sent out before they were received or counted. Count the location and adjust it.",
+                         product=q.product_id.display_name, qty=qty_text(q.quantity),
+                         uom=q.product_id.uom_id.name, location=q.location_id.display_name,
+                         lot=(_(" (lot %s)", q.lot_id.name) if q.lot_id else '')),
+            'product_id': q.product_id.id, 'location_id': q.location_id.id, 'lot_id': q.lot_id.id,
+            'quant_id': q.id, 'company_id': q.company_id.id, 'fix': 'open_stock',
+        } for q in quants]
+
+    def _stock_quant_in_view(self, companies):
+        quants = self.env['stock.quant'].sudo().search([
+            ('location_id.usage', '=', 'view'), ('quantity', '!=', 0), ('company_id', 'in', companies.ids)])
+        return [{
+            'message': _("%(product)s has %(qty)s %(uom)s recorded on the view location %(location)s. View locations "
+                         "cannot hold stock, so transfers from there fail. Move the quantity into a real sub "
+                         "location with an inventory adjustment.",
+                         product=q.product_id.display_name, qty=qty_text(q.quantity), uom=q.product_id.uom_id.name,
+                         location=q.location_id.display_name),
+            'product_id': q.product_id.id, 'location_id': q.location_id.id, 'quant_id': q.id,
+            'company_id': q.company_id.id, 'fix': 'open_stock',
+        } for q in quants]
+
+    def _stock_tracked_without_lot(self, companies):
+        quants = self.env['stock.quant'].sudo().search(self._quant_domain(companies) + [
+            ('product_id.tracking', 'in', ('lot', 'serial')), ('lot_id', '=', False), ('quantity', '!=', 0)])
+        res = []
+        for (product, location), group in quants.grouped(lambda q: (q.product_id, q.location_id)).items():
+            res.append({
+                'message': _("%(product)s is tracked by lot or serial number, but %(qty)s %(uom)s in %(location)s have "
+                             "no number. They cannot be picked for tracked operations until a number is set with an "
+                             "inventory adjustment.",
+                             product=product.display_name, qty=sum(group.mapped('quantity')),
+                             uom=product.uom_id.name, location=location.display_name),
+                'product_id': product.id, 'location_id': location.id, 'quant_id': group[0].id,
+                'company_id': group[0].company_id.id, 'fix': 'open_stock',
+            })
+        return res
+
+    def _stock_serial_multiple(self, companies):
+        groups = self.env['stock.quant'].sudo()._read_group(
+            self._quant_domain(companies) + [('product_id.tracking', '=', 'serial'), ('lot_id', '!=', False),
+                                             ('quantity', '>', 0)],
+            ['lot_id'], ['quantity:sum', 'location_id:count_distinct'])
+        res = []
+        for lot, qty, locations in groups:
+            if qty > 1.00001 or locations > 1:
+                res.append({
+                    'message': _("Serial number %(serial)s of %(product)s shows %(qty)s units in %(count)s location(s). "
+                                 "A serial number is one unit in one place. Count the units and correct the stock.",
+                                 serial=lot.name, product=lot.product_id.display_name, qty=qty, count=locations),
+                    'product_id': lot.product_id.id, 'lot_id': lot.id, 'company_id': lot.company_id.id or False,
+                    'fix': 'open_stock',
+                })
+        return res
+
+    def _stock_quant_company(self, companies):
+        quants = self.env['stock.quant'].sudo().search(self._quant_domain(companies) + [('quantity', '!=', 0)])
+        wrong = quants.filtered(lambda q: q.location_id.company_id and q.company_id != q.location_id.company_id)
+        return [{
+            'message': _("%(product)s in %(location)s is recorded for %(company)s, but the location belongs to "
+                         "%(owner)s. Transfers between the two will fail with a company error.",
+                         product=q.product_id.display_name, location=q.location_id.display_name,
+                         company=q.company_id.name, owner=q.location_id.company_id.name),
+            'product_id': q.product_id.id, 'location_id': q.location_id.id, 'quant_id': q.id,
+            'company_id': q.location_id.company_id.id, 'fix': 'open_stock',
+        } for q in wrong]
+
+    # ------------------------------------------------------------------
+    # Stock fixes
+    # ------------------------------------------------------------------
+    def _fix_open_stock(self, finding):
+        domain = []
+        if finding.product_id:
+            domain.append(('product_id', '=', finding.product_id.id))
+        if finding.location_id:
+            domain.append(('location_id', '=', finding.location_id.id))
+        if finding.lot_id:
+            domain.append(('lot_id', '=', finding.lot_id.id))
+        action = self.env['stock.quant'].action_view_inventory()
+        action['domain'] = domain
+        return action
+
+    def _fix_repair_reservation(self, finding):
+        """Make reservations agree with reality, using Odoo's own cleaning first.
+
+        1. Odoo's ``_clean_reservations`` sets every stored reservation to what open
+           transfer lines reserve (the same task Odoo runs from its scheduler).
+        2. Transfers that are done or cancelled but still hold stock release it.
+        3. Where more is reserved than is on hand, the newest unpicked transfers
+           release their reservation and are reserved again from what is left.
+        """
+        product = finding.product_id
+        if not product:
+            raise UserError(_("This finding is not linked to a product."))
+        Quant = self.env['stock.quant'].sudo()
+        Quant._clean_reservations()
+        stuck = self.env['stock.move'].sudo().search([
+            ('product_id', '=', product.id), ('state', 'not in', ('done', 'cancel')),
+            ('picking_id.state', 'in', ('done', 'cancel')), ('quantity', '>', 0)])
+        if stuck:
+            stuck._do_unreserve()
+        to_reserve = self.env['stock.move'].sudo()
+        over = Quant.search([('product_id', '=', product.id), ('location_id.usage', 'in', ('internal', 'transit')),
+                             ('quantity', '>=', 0)]).filtered(
+            lambda q: product.uom_id.compare(q.reserved_quantity, q.quantity) > 0)
+        for quant in over:
+            lines = self.env['stock.move.line'].sudo().search([
+                ('product_id', '=', product.id), ('location_id', '=', quant.location_id.id),
+                ('lot_id', '=', quant.lot_id.id), ('package_id', '=', quant.package_id.id),
+                ('owner_id', '=', quant.owner_id.id), ('state', 'not in', ('done', 'cancel')),
+                ('picked', '=', False), ('quantity_product_uom', '>', 0)], order='date desc, id desc')
+            for line in lines:
+                if product.uom_id.compare(quant.reserved_quantity, quant.quantity) <= 0:
+                    break
+                move = line.move_id
+                move._do_unreserve()
+                to_reserve |= move
+        if to_reserve:
+            to_reserve._action_assign()
+        finding.write({'state': 'solved', 'solved_on': fields.Datetime.now(), 'solved_by_id': self.env.uid})
+        related = self.env['prisma.doctor.finding'].sudo().search([
+            ('scope', '=', 'stock'), ('state', '=', 'open'), ('product_id', '=', product.id),
+            ('check_id.code', 'in', ('reservation_mismatch', 'reservation_on_closed'))])
+        related.write({'state': 'solved', 'solved_on': fields.Datetime.now(), 'solved_by_id': self.env.uid})
