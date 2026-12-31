@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- default settings for every company, then the first calculation -->
+        <function model="ir.actions.server" name="run" eval="[ref('action_forecast_library')]" context="{'forecast_op': 'install'}"/>
+    </data>
+</odoo>

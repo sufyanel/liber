@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_stock_forecast_dashboard" model="ir.actions.client">
+        <field name="name">Stock Forecast</field>
+        <field name="tag">prisma_stock_forecast_dashboard</field>
+    </record>
+
+    <menuitem id="menu_stock_forecast_dashboard"
+              name="Stock Forecast"
+              parent="stock.menu_warehouse_report"
+              action="action_stock_forecast_dashboard"
+              groups="stock.group_stock_user"
+              sequence="1"/>
+</odoo>

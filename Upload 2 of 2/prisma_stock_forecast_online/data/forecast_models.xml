@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="field_res_company__x_prisma_forecast_new_screen" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_new_screen</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Open the New Forecast Screen</field>
+        <field name="ttype">boolean</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_range" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_range</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Default Range</field>
+        <field name="ttype">selection</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_range__30" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_res_company__x_prisma_forecast_range"/>
+        <field name="value">30</field>
+        <field name="name">30 days</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_range__90" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_res_company__x_prisma_forecast_range"/>
+        <field name="value">90</field>
+        <field name="name">90 days</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_range__180" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_res_company__x_prisma_forecast_range"/>
+        <field name="value">180</field>
+        <field name="name">180 days</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_range__365" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_res_company__x_prisma_forecast_range"/>
+        <field name="value">365</field>
+        <field name="name">365 days</field>
+        <field name="sequence">4</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_history_days" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_history_days</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Demand History (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_soon_days" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_soon_days</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Running Out Soon (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_overstock_days" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_overstock_days</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Overstock After (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_include_draft" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_include_draft</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Count Quotations and RFQs</field>
+        <field name="ttype">boolean</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_show_value" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_show_value</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Show Values</field>
+        <field name="ttype">boolean</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_refresh_on_open" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_refresh_on_open</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Refresh When Opened</field>
+        <field name="ttype">boolean</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_service_level" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_service_level</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Service Level (%)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_default_lead" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_default_lead</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Default Lead Time (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_order_cost" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_order_cost</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Cost per Order</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_holding_rate" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_holding_rate</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Holding Cost per Year (%)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_dead_days" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_dead_days</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Dead Stock After (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_abc_a" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_abc_a</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Class A up to (%)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_abc_b" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_abc_b</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Class B up to (%)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_xyz_x" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_xyz_x</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Class X up to (CV)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_company__x_prisma_forecast_xyz_y" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_xyz_y</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="field_description">Class Y up to (CV)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_new_screen" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_new_screen</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Open the New Forecast Screen</field>
+        <field name="ttype">boolean</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_new_screen</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_range" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_range</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Default Range</field>
+        <field name="ttype">selection</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_range</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_history_days" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_history_days</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Demand History (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_history_days</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_soon_days" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_soon_days</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Running Out Soon (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_soon_days</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_overstock_days" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_overstock_days</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Overstock After (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_overstock_days</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_include_draft" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_include_draft</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Count Quotations and RFQs</field>
+        <field name="ttype">boolean</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_include_draft</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_show_value" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_show_value</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Show Values</field>
+        <field name="ttype">boolean</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_show_value</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_refresh_on_open" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_refresh_on_open</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Refresh When Opened</field>
+        <field name="ttype">boolean</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_refresh_on_open</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_service_level" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_service_level</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Service Level (%)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_service_level</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_default_lead" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_default_lead</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Default Lead Time (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_default_lead</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_order_cost" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_order_cost</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Cost per Order</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_order_cost</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_holding_rate" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_holding_rate</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Holding Cost per Year (%)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_holding_rate</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_dead_days" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_dead_days</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Dead Stock After (Days)</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_dead_days</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_abc_a" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_abc_a</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Class A up to (%)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_abc_a</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_abc_b" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_abc_b</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Class B up to (%)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_abc_b</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_xyz_x" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_xyz_x</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Class X up to (CV)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_xyz_x</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_res_config_settings__x_prisma_forecast_xyz_y" model="ir.model.fields">
+        <field name="name">x_prisma_forecast_xyz_y</field>
+        <field name="model_id" ref="base.model_res_config_settings"/>
+        <field name="field_description">Class Y up to (CV)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="related">company_id.x_prisma_forecast_xyz_y</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_daily_demand" model="ir.model.fields">
+        <field name="name">x_prisma_daily_demand</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Average Demand per Day</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_demand_30" model="ir.model.fields">
+        <field name="name">x_prisma_demand_30</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Sold 30 Days</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_days_cover" model="ir.model.fields">
+        <field name="name">x_prisma_days_cover</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Days of Stock</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_stockout_date" model="ir.model.fields">
+        <field name="name">x_prisma_stockout_date</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Stockout Date</field>
+        <field name="ttype">date</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_status" model="ir.model.fields">
+        <field name="name">x_prisma_status</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Status</field>
+        <field name="ttype">selection</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+        <field name="index">btree_not_null</field>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_status__critical" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_stock_warehouse_orderpoint__x_prisma_status"/>
+        <field name="value">critical</field>
+        <field name="name">Critical</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_status__order" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_stock_warehouse_orderpoint__x_prisma_status"/>
+        <field name="value">order</field>
+        <field name="name">Order now</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_status__soon" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_stock_warehouse_orderpoint__x_prisma_status"/>
+        <field name="value">soon</field>
+        <field name="name">Running out soon</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_status__ok" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_stock_warehouse_orderpoint__x_prisma_status"/>
+        <field name="value">ok</field>
+        <field name="name">Covered</field>
+        <field name="sequence">4</field>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_status__overstock" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_stock_warehouse_orderpoint__x_prisma_status"/>
+        <field name="value">overstock</field>
+        <field name="name">Overstock</field>
+        <field name="sequence">5</field>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_status__nodemand" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_stock_warehouse_orderpoint__x_prisma_status"/>
+        <field name="value">nodemand</field>
+        <field name="name">No demand</field>
+        <field name="sequence">6</field>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_vendor_id" model="ir.model.fields">
+        <field name="name">x_prisma_vendor_id</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Vendor</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">res.partner</field>
+        <field name="on_delete">set null</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_unit_cost" model="ir.model.fields">
+        <field name="name">x_prisma_unit_cost</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Unit Cost</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_currency_id" model="ir.model.fields">
+        <field name="name">x_prisma_currency_id</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Forecast Currency</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">res.currency</field>
+        <field name="related">company_id.currency_id</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_order_value" model="ir.model.fields">
+        <field name="name">x_prisma_order_value</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Order Value</field>
+        <field name="ttype">monetary</field>
+        <field name="state">manual</field>
+        <field name="currency_field">x_prisma_currency_id</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_late_receipts" model="ir.model.fields">
+        <field name="name">x_prisma_late_receipts</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Late Receipts</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_stock_warehouse_orderpoint__x_prisma_refreshed_on" model="ir.model.fields">
+        <field name="name">x_prisma_refreshed_on</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="field_description">Forecast Refreshed</field>
+        <field name="ttype">datetime</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+</odoo>

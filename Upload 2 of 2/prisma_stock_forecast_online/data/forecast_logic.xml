@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_forecast_library" model="ir.actions.server">
+        <field name="name">Stock Forecast Planner: shared logic</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="state">code</field>
+        <field name="group_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="code"># Stock Forecast Planner Online: shared logic.
+# Screens, the scheduled action and the install step call this action with
+# forecast_op in the context: install, new_company, refresh or cron.
+ctx = env.context
+op = ctx.get('forecast_op')
+Orderpoint = env['stock.warehouse.orderpoint'].sudo()
+Move = env['stock.move'].sudo()
+Location = env['stock.location'].sudo()
+now = datetime.datetime.now()
+today = datetime.datetime.now(timezone(env.user.tz or 'UTC')).date()
+NO_DEMAND = 9999.0
+DEFAULTS = {
+    'x_prisma_forecast_new_screen': True,
+    'x_prisma_forecast_range': '90',
+    'x_prisma_forecast_history_days': 90,
+    'x_prisma_forecast_soon_days': 7,
+    'x_prisma_forecast_overstock_days': 120,
+    'x_prisma_forecast_include_draft': True,
+    'x_prisma_forecast_show_value': True,
+    'x_prisma_forecast_refresh_on_open': True,
+    'x_prisma_forecast_service_level': 95.0,
+    'x_prisma_forecast_default_lead': 7,
+    'x_prisma_forecast_order_cost': 50.0,
+    'x_prisma_forecast_holding_rate': 25.0,
+    'x_prisma_forecast_dead_days': 90,
+    'x_prisma_forecast_abc_a': 80.0,
+    'x_prisma_forecast_abc_b': 95.0,
+    'x_prisma_forecast_xyz_x': 0.5,
+    'x_prisma_forecast_xyz_y': 1.0,
+}
+
+
+def set_defaults(companies):
+    for company in companies:
+        missing = dict([(k, v) for k, v in DEFAULTS.items() if not company[k] and k.endswith(('_range', '_dead_days', '_default_lead', '_service_level', '_order_cost', '_holding_rate', '_abc_a', '_abc_b', '_xyz_x', '_xyz_y'))])
+        if not company.x_prisma_forecast_range:
+            company.sudo().write(DEFAULTS)
+        elif missing:
+            company.sudo().write(missing)
+
+
+def wh_locations(warehouse):
+    return Location.search([('id', 'child_of', warehouse.view_location_id.id)]).ids
+
+
+def grouped_qty(domain):
+    groups = Move.formatted_read_group(domain, ['product_id'], ['product_qty:sum'])
+    return dict([(g['product_id'][0], g['product_qty:sum'] or 0.0) for g in groups if g['product_id']])
+
+
+def demand(products, locs, days):
+    since = datetime.datetime.combine(today - datetime.timedelta(days=days - 1), datetime.time.min)
+    base = [('product_id', 'in', products.ids), ('state', '=', 'done'), ('date', '&gt;=', since)]
+    out = grouped_qty(base + [('location_id', 'in', locs),
+                              ('location_dest_id.usage', 'in', ['customer', 'production'])])
+    back = grouped_qty(base + [('location_dest_id', 'in', locs), ('location_id.usage', '=', 'customer')])
+    return dict([(p.id, max(out.get(p.id, 0.0) - back.get(p.id, 0.0), 0.0)) for p in products])
+
+
+def projection(products, locs, include_draft):
+    states = ['waiting', 'confirmed', 'partially_available', 'assigned']
+    if include_draft:
+        states.append('draft')
+    common = [('product_id', 'in', products.ids), ('state', 'in', states), ('product_uom_qty', '!=', 0)]
+    incoming = Move.search_read(common + [('location_id', 'not in', locs), ('location_dest_id', 'in', locs)],
+                                ['product_id', 'date', 'product_qty'])
+    outgoing = Move.search_read(common + [('location_id', 'in', locs), ('location_dest_id', 'not in', locs)],
+                                ['product_id', 'date', 'product_qty'])
+    events = {}
+    late = {}
+    for move in incoming:
+        pid = move['product_id'][0]
+        events.setdefault(pid, []).append((move['date'] or now, move['product_qty']))
+        if move['date'] and move['date'] &lt; now:
+            late[pid] = late.get(pid, 0) + 1
+    for move in outgoing:
+        pid = move['product_id'][0]
+        events.setdefault(pid, []).append((move['date'] or now, -move['product_qty']))
+    return events, late
+
+
+def vendor_cost(orderpoint, company):
+    product = orderpoint.product_id
+    quantity = max(orderpoint.qty_to_order, 1.0)
+    sellers = [s for s in product.seller_ids
+               if (not s.company_id or s.company_id == company)
+               and (not s.product_id or s.product_id == product)
+               and (not s.date_start or s.date_start &lt;= today)
+               and (not s.date_end or s.date_end &gt;= today)
+               and s.min_qty &lt;= quantity]
+    if not sellers:
+        return env['res.partner'], product.with_company(company).standard_price
+    seller = sorted(sellers, key=lambda s: (s.price_discounted, s.sequence, s.id))[0]
+    price = seller.price_discounted  # already per product unit
+    if seller.currency_id and seller.currency_id != company.currency_id:
+        price = seller.currency_id._convert(price, company.currency_id, company, today, round=False)
+    return seller.partner_id, price
+
+
+def refresh(orderpoints):
+    groups = {}
+    for orderpoint in orderpoints.sudo():
+        if orderpoint.product_id and orderpoint.warehouse_id:
+            key = (orderpoint.company_id.id, orderpoint.warehouse_id.id)
+            groups[key] = groups.get(key, Orderpoint) | orderpoint
+    for key in groups:
+        ops = groups[key]
+        company = ops[0].company_id
+        warehouse = ops[0].warehouse_id
+        history = max(company.x_prisma_forecast_history_days or 90, 1)
+        soon = company.x_prisma_forecast_soon_days or 0
+        overstock = company.x_prisma_forecast_overstock_days or 0
+        locs = wh_locations(warehouse)
+        products = ops.mapped('product_id')
+        sold = demand(products, locs, history)
+        sold_30 = demand(products, locs, 30)
+        events, late = projection(products, locs, company.x_prisma_forecast_include_draft)
+        on_hand = dict([(p.id, p.qty_available) for p in products.with_context(warehouse_id=warehouse.id)])
+        for orderpoint in ops:
+            product = orderpoint.product_id
+            daily = sold.get(product.id, 0.0) / history
+            forecast = orderpoint.qty_forecast
+            cover = forecast / daily if daily &gt; 0 else NO_DEMAND
+            stockout = False
+            balance = on_hand.get(product.id, 0.0)
+            if balance &lt; 0:
+                stockout = today
+            for when, qty in sorted(events.get(product.id, []), key=lambda e: e[0]):
+                balance += qty
+                if balance &lt; 0 and not stockout:
+                    stockout = max(when.date(), today)
+            if not stockout and daily &gt; 0:
+                stockout = today + datetime.timedelta(days=max(int(forecast / daily), 0))
+            vendor, cost = vendor_cost(orderpoint, company)
+            lead = orderpoint.lead_days or 0.0
+            if forecast &lt; 0 or (stockout and stockout &lt;= today + datetime.timedelta(days=lead)):
+                status = 'critical'
+            elif orderpoint.qty_to_order &gt; 0:
+                status = 'order'
+            elif daily &gt; 0 and cover &lt; lead + soon:
+                status = 'soon'
+            elif daily &lt;= 0:
+                status = 'overstock' if orderpoint.product_max_qty and forecast &gt; orderpoint.product_max_qty else 'nodemand'
+            elif overstock and cover &gt; overstock:
+                status = 'overstock'
+            else:
+                status = 'ok'
+            orderpoint.write({
+                'x_prisma_daily_demand': daily,
+                'x_prisma_demand_30': sold_30.get(product.id, 0.0),
+                'x_prisma_days_cover': min(cover, NO_DEMAND),
+                'x_prisma_stockout_date': stockout,
+                'x_prisma_status': status,
+                'x_prisma_vendor_id': vendor.id,
+                'x_prisma_unit_cost': cost,
+                'x_prisma_order_value': cost * max(orderpoint.qty_to_order, 0.0),
+                'x_prisma_late_receipts': late.get(product.id, 0),
+                'x_prisma_refreshed_on': now,
+            })
+
+
+if op == 'install':
+    set_defaults(env['res.company'].sudo().search([]))
+    refresh(Orderpoint.search([]))
+elif op == 'defaults':
+    set_defaults(env['res.company'].sudo().search([]))
+elif op == 'new_company':
+    set_defaults(env['res.company'].sudo().browse(ctx.get('forecast_company_ids') or []))
+elif op == 'cron':
+    refresh(Orderpoint.search([]))
+elif op == 'refresh':
+    if not env.user.has_group('stock.group_stock_user'):
+        raise UserError('Only inventory users can refresh the forecast.')
+    ids = ctx.get('forecast_ids')
+    targets = Orderpoint.browse(ids).exists() if ids else Orderpoint.search([])
+    targets.with_user(env.user).check_access('read')
+    refresh(targets)
+</field>
+    </record>
+
+    <record id="cron_forecast_refresh" model="ir.cron">
+        <field name="name">Stock Forecast Planner: refresh replenishment figures</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="state">code</field>
+        <field name="code">env.ref('prisma_stock_forecast_online.action_forecast_library').sudo().with_context(forecast_op='cron').run()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <record id="automation_new_company" model="base.automation">
+        <field name="name">Stock Forecast Planner: settings for a new company</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="trigger">on_create</field>
+        <field name="active" eval="True"/>
+    </record>
+    <record id="automation_new_company_action" model="ir.actions.server">
+        <field name="name">Stock Forecast Planner: default settings</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="base_automation_id" ref="automation_new_company"/>
+        <field name="usage">base_automation</field>
+        <field name="state">code</field>
+        <field name="code">env.ref('prisma_stock_forecast_online.action_forecast_library').sudo().with_context(forecast_op='new_company', forecast_company_ids=records.ids).run()</field>
+    </record>
+</odoo>
