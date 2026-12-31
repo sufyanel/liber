@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.prisma.credit.pos</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="prisma_credit_control.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block name="prisma_credit_messages" position="after">
+                <block title="Point of Sale" name="prisma_credit_pos">
+                    <setting id="prisma_credit_pos_offline" company_dependent="1" help="What the till does with a Customer Account payment when it cannot reach the server to check credit.">
+                        <field name="prisma_credit_pos_offline" widget="radio"/>
+                    </setting>
+                    <setting id="prisma_credit_pos_override" company_dependent="1" help="A cashier logged in as POS manager may continue a held sale. Every override is written to the check log.">
+                        <field name="prisma_credit_pos_manager_override"/>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>

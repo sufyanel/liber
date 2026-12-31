@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cron_credit_refresh" model="ir.cron">
+        <field name="name">Credit Control: refresh credit files</field>
+        <field name="model_id" ref="model_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_refresh()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="active">True</field>
+    </record>
+    <record id="cron_credit_reviews" model="ir.cron">
+        <field name="name">Credit Control: review reminders</field>
+        <field name="model_id" ref="model_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_reviews()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+</odoo>
