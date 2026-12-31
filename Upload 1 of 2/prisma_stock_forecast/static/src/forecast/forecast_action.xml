@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="prisma_stock_forecast.ForecastAction">
+        <t t-if="this.state.classic">
+            <StockForecasted t-props="this.props"/>
+        </t>
+        <div t-else="" class="o_action o_stock_forecast o_prisma_fc">
+            <ControlPanel>
+                <t t-set-slot="control-panel-buttons">
+                    <ForecastedButtons action="this.props.action" reloadReport="this.reloadReport" resModel="this.resModel"/>
+                    <button class="btn btn-secondary o_prisma_fc_classic" title="Open Odoo's own Forecasted report" t-on-click="this.openClassic">Classic View</button>
+                </t>
+                <t t-set-slot="control-panel-actions">
+                    <div t-if="this.state.warehouses.length > 1" class="btn-group">
+                        <Dropdown items="this.warehouseItems">
+                            <button class="btn btn-secondary o_prisma_fc_wh_btn">
+                                <span class="oi me-1" data-icon="storefront"/>
+                                <t t-out="this.warehouse.name"/>
+                            </button>
+                        </Dropdown>
+                    </div>
+                </t>
+            </ControlPanel>
+
+            <div class="o_content o_prisma_fc_page">
+                <div t-if="!this.state.forecast" class="o_prisma_fc_loading">
+                    <span class="spinner-border text-primary" role="status"/>
+                    <span>Loading forecast</span>
+                </div>
+                <t t-else="">
+                    <t t-set="f" t-value="this.state.forecast"/>
+
+                    <!-- product header -->
+                    <section class="o_prisma_fc_hero">
+                        <img class="o_prisma_fc_hero_img" t-att-src="this.state.imageUrl" alt="Product"/>
+                        <div class="o_prisma_fc_hero_main">
+                            <div class="o_prisma_fc_hero_title">
+                                <h2 t-out="this.state.productName"/>
+                                <span t-attf-class="o_prisma_fc_pill o_prisma_fc_tone_{{ this.statusInfo.tone }}">
+                                    <span class="oi" t-att-data-icon="this.statusInfo.icon"/>
+                                    <t t-out="this.statusInfo.label"/>
+                                </span>
+                            </div>
+                            <div class="o_prisma_fc_hero_meta">
+                                <span><span class="oi" data-icon="storefront"/> <t t-out="this.warehouse.name"/></span>
+                                <span t-if="this.state.uom"><span class="oi" data-icon="tune"/> <t t-out="this.state.uom"/></span>
+                                <span t-if="f.daily"><span class="oi" data-icon="bar_chart"/> <t t-out="this.formatQty(f.daily)"/> per day</span>
+                                <span t-if="this.state.variants.length" class="o_prisma_fc_variant">
+                                    <Dropdown items="this.variantItems">
+                                        <button class="btn btn-sm btn-secondary"><t t-out="this.variantLabel"/></button>
+                                    </Dropdown>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="o_prisma_fc_hero_tools">
+                            <label class="o_prisma_fc_switch" title="Count draft transfers in the projection">
+                                <input type="checkbox" class="form-check-input" t-att-checked="this.state.includeDraft" t-on-change="this.toggleDraft"/>
+                                <span>Drafts</span>
+                            </label>
+                            <button class="btn btn-secondary btn-sm" title="Reload" t-on-click="this.refreshRules">
+                                <span class="oi" data-icon="refresh"/>
+                            </button>
+                        </div>
+                    </section>
+
+                    <div t-if="this.draftInfo.length" class="o_prisma_fc_note">
+                        <span class="oi" data-icon="info"/>
+                        <span>Not counted yet:</span>
+                        <t t-foreach="this.draftInfo" t-as="d" t-key="d.key">
+                            <span class="o_prisma_fc_note_item">
+                                <t t-if="d.in">+<t t-out="this.formatQty(d.in)"/></t>
+                                <t t-if="d.out"> &#8722;<t t-out="this.formatQty(d.out)"/></t>
+                                in <t t-out="d.label"/>
+                            </span>
+                        </t>
+                    </div>
+
+                    <!-- key figures -->
+                    <section class="o_prisma_fc_kpis">
+                        <t t-foreach="this.kpis" t-as="k" t-key="k.key">
+                            <div t-attf-class="o_prisma_fc_kpi o_prisma_fc_tone_{{ k.tone || 'none' }} {{ k.click ? 'o_prisma_fc_clickable' : '' }}"
+                                 t-att-data-kpi="k.key" t-on-click="() => k.click and k.click()">
+                                <div class="o_prisma_fc_kpi_head">
+                                    <span class="o_prisma_fc_kpi_icon oi" t-att-data-icon="k.icon"/>
+                                    <span class="o_prisma_fc_kpi_label" t-out="k.label"/>
+                                </div>
+                                <div class="o_prisma_fc_kpi_value">
+                                    <t t-out="k.value"/>
+                                    <small t-if="k.unit" t-out="k.unit"/>
+                                </div>
+                                <div class="o_prisma_fc_kpi_sub" t-out="k.sub"/>
+                            </div>
+                        </t>
+                    </section>
+
+                    <div class="row g-3">
+                        <!-- projected stock -->
+                        <div class="col-12 col-xl-8">
+                            <section class="o_prisma_fc_card h-100">
+                                <header class="o_prisma_fc_card_head">
+                                    <h3><span class="oi" data-icon="area_chart"/> Projected stock</h3>
+                                    <div class="o_prisma_fc_card_tools">
+                                        <label class="o_prisma_fc_switch">
+                                            <input type="checkbox" class="form-check-input" t-att-checked="this.state.showTrend" t-on-change="this.toggleTrend" t-att-disabled="!f.daily"/>
+                                            <span>Demand trend</span>
+                                        </label>
+                                        <div class="btn-group btn-group-sm o_prisma_fc_range">
+                                            <t t-foreach="this.RANGES" t-as="r" t-key="r">
+                                                <button t-attf-class="btn {{ this.state.range === r ? 'btn-primary' : 'btn-light' }}" t-on-click="() => this.setRange(r)"><t t-out="r"/>d</button>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </header>
+                                <ForecastChart forecast="f" showTrend="this.state.showTrend" uom="this.state.uom" formatQty="this.formatQty"/>
+                            </section>
+                        </div>
+
+                        <!-- days of stock and replenishment -->
+                        <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+                            <section class="o_prisma_fc_card o_prisma_fc_cover">
+                                <header class="o_prisma_fc_card_head">
+                                    <h3><span class="oi" data-icon="hourglass_bottom"/> Days of stock</h3>
+                                </header>
+                                <div class="o_prisma_fc_cover_body">
+                                    <div t-attf-class="o_prisma_fc_ring o_prisma_fc_tone_{{ this.statusInfo.tone }}" t-attf-style="--pct: {{ this.coverPercent }}">
+                                        <div class="o_prisma_fc_ring_inner">
+                                            <strong t-out="this.coverText"/>
+                                            <span>days</span>
+                                        </div>
+                                    </div>
+                                    <ul class="o_prisma_fc_facts">
+                                        <li><span>Sold in 30 days</span><strong t-out="this.formatQty(f.last30)"/></li>
+                                        <li><span>Daily demand</span><strong t-out="this.formatQty(f.daily)"/></li>
+                                        <li><span>Lead time</span><strong><t t-out="f.leadDays"/> days</strong></li>
+                                        <li t-if="f.minQty or f.maxQty"><span>Min and max</span><strong><t t-out="this.formatQty(f.minQty)"/> / <t t-out="this.formatQty(f.maxQty)"/></strong></li>
+                                    </ul>
+                                </div>
+                            </section>
+
+                            <section class="o_prisma_fc_card o_prisma_fc_replenish flex-grow-1">
+                                <header class="o_prisma_fc_card_head">
+                                    <h3><span class="oi" data-icon="add_shopping_cart"/> Replenishment</h3>
+                                    <button t-if="this.isManager" class="btn btn-link btn-sm p-0" t-on-click="this.openRules">
+                                        <t t-if="f.rules.length">Open rules</t><t t-else="">Create a rule</t>
+                                    </button>
+                                </header>
+                                <div class="o_prisma_fc_suggest">
+                                    <div>
+                                        <span class="o_prisma_fc_muted"><t t-if="f.rules.length">To order</t><t t-else="">Suggested order</t></span>
+                                        <div class="o_prisma_fc_suggest_qty"><t t-out="this.formatQty(f.suggested)"/> <small t-out="this.state.uom"/></div>
+                                        <div t-if="this.state.settings.showValue and f.suggested" class="o_prisma_fc_muted" t-out="this.formatMoney(f.suggestedValue)"/>
+                                    </div>
+                                    <div class="o_prisma_fc_suggest_actions">
+                                        <button t-if="f.rules.length and f.toOrder and this.isManager" class="btn btn-primary btn-sm o_prisma_fc_order" t-on-click="this.orderRules">Order now</button>
+                                        <button t-elif="f.suggested" class="btn btn-primary btn-sm o_prisma_fc_order" t-on-click="() => this.replenish(f.suggested)">Order <t t-out="this.formatQty(f.suggested)"/></button>
+                                        <button t-if="f.rules.length and this.isManager" class="btn btn-secondary btn-sm" t-on-click="this.snoozeRules">Snooze</button>
+                                    </div>
+                                </div>
+                                <table t-if="f.rules.length" class="table table-sm o_prisma_fc_rules">
+                                    <thead><tr><th>Location</th><th class="text-end">Min</th><th class="text-end">Max</th><th class="text-end">To order</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="this.ruleLines" t-as="rule" t-key="rule.id">
+                                            <td>
+                                                <t t-out="rule.location_id[1]"/>
+                                                <span t-if="rule.trigger === 'auto'" class="badge text-bg-light ms-1">Auto</span>
+                                                <span t-if="rule.snoozed" class="badge text-bg-warning ms-1">Snoozed</span>
+                                            </td>
+                                            <td class="text-end" t-out="this.formatQty(rule.product_min_qty)"/>
+                                            <td class="text-end" t-out="this.formatQty(rule.product_max_qty)"/>
+                                            <td class="text-end fw-bold" t-out="this.formatQty(rule.qty_to_order)"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <p t-else="" class="o_prisma_fc_muted small mb-0">
+                                    No reordering rule for this warehouse. The suggestion covers the lead time, the safety days and 30 days of demand.
+                                </p>
+                            </section>
+                        </div>
+
+                        <!-- documents -->
+                        <div class="col-12 col-xl-8">
+                            <section class="o_prisma_fc_card">
+                                <header class="o_prisma_fc_card_head">
+                                    <ul class="nav nav-pills o_prisma_fc_tabs">
+                                        <li class="nav-item"><a href="#" t-attf-class="nav-link {{ this.state.tab === 'timeline' ? 'active' : '' }}" t-on-click.prevent="() => this.setTab('timeline')">Timeline <span class="badge rounded-pill" t-out="f.lines.length"/></a></li>
+                                        <li class="nav-item"><a href="#" t-attf-class="nav-link {{ this.state.tab === 'details' ? 'active' : '' }}" t-on-click.prevent="() => this.setTab('details')">Reservations</a></li>
+                                    </ul>
+                                    <div t-if="this.state.tab === 'timeline'" class="btn-group btn-group-sm o_prisma_fc_filters">
+                                        <button t-attf-class="btn {{ this.state.lineFilter === 'all' ? 'btn-primary' : 'btn-light' }}" t-on-click="() => this.setLineFilter('all')">All</button>
+                                        <button t-attf-class="btn {{ this.state.lineFilter === 'in' ? 'btn-primary' : 'btn-light' }}" t-on-click="() => this.setLineFilter('in')">In</button>
+                                        <button t-attf-class="btn {{ this.state.lineFilter === 'out' ? 'btn-primary' : 'btn-light' }}" t-on-click="() => this.setLineFilter('out')">Out</button>
+                                        <button t-attf-class="btn {{ this.state.lineFilter === 'late' ? 'btn-primary' : 'btn-light' }}" t-on-click="() => this.setLineFilter('late')">Late</button>
+                                        <button t-attf-class="btn {{ this.state.lineFilter === 'short' ? 'btn-primary' : 'btn-light' }}" t-on-click="() => this.setLineFilter('short')">Short</button>
+                                    </div>
+                                </header>
+                                <t t-if="this.state.tab === 'timeline'">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover o_prisma_fc_timeline mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Document</th>
+                                                    <th>Contact</th>
+                                                    <th class="text-end">In</th>
+                                                    <th class="text-end">Out</th>
+                                                    <th class="text-end">Balance</th>
+                                                    <th/>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr class="o_prisma_fc_row_start">
+                                                    <td t-out="this.formatDay(f.today)"/>
+                                                    <td colspan="4">Stock on hand</td>
+                                                    <td class="text-end fw-bold" t-out="this.formatQty(f.onHand)"/>
+                                                    <td/>
+                                                </tr>
+                                                <tr t-foreach="this.filteredLines" t-as="line" t-key="line.kind + line.id"
+                                                    t-attf-class="o_prisma_fc_line {{ line.short ? 'o_prisma_fc_line_short' : '' }}" t-on-click="() => this.openLine(line)">
+                                                    <td>
+                                                        <div t-out="this.formatDay(line.date)"/>
+                                                        <small class="o_prisma_fc_muted" t-out="this.relative(line.date)"/>
+                                                    </td>
+                                                    <td>
+                                                        <span t-attf-class="o_prisma_fc_dir o_prisma_fc_dir_{{ line.kind }}"><span class="oi" t-att-data-icon="line.kind === 'in' ? 'arrow_downward' : 'arrow_upward'"/></span>
+                                                        <span class="fw-semibold" t-out="line.reference"/>
+                                                        <div class="o_prisma_fc_muted small">
+                                                            <t t-out="line.operation"/>
+                                                            <t t-if="this.state.variants.length and !this.state.variantId"> · <t t-out="line.product[1]"/></t>
+                                                        </div>
+                                                    </td>
+                                                    <td t-out="line.partner ? line.partner[1] : ''"/>
+                                                    <td class="text-end text-success" t-out="line.kind === 'in' ? this.formatQty(line.qty) : ''"/>
+                                                    <td class="text-end text-danger" t-out="line.kind === 'out' ? this.formatQty(line.qty) : ''"/>
+                                                    <td t-attf-class="text-end fw-bold {{ line.short ? 'text-danger' : '' }}" t-out="this.formatQty(line.balance)"/>
+                                                    <td class="text-end text-nowrap">
+                                                        <span t-if="line.late" class="badge text-bg-warning">Late</span>
+                                                        <span t-if="line.draft" class="badge text-bg-light">Draft</span>
+                                                        <span t-if="line.short" class="badge text-bg-danger">Short</span>
+                                                    </td>
+                                                </tr>
+                                                <tr t-if="!this.filteredLines.length">
+                                                    <td colspan="7" class="text-center o_prisma_fc_muted py-4">No planned transfers match this filter.</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <div class="o_prisma_fc_details">
+                                        <ForecastedDetails t-key="this.state.loadCount" docs="this.state.docs" openView="this.openView" reloadReport="this.reloadReport"/>
+                                    </div>
+                                </t>
+                            </section>
+                        </div>
+
+                        <!-- demand and warehouses -->
+                        <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+                            <section class="o_prisma_fc_card">
+                                <header class="o_prisma_fc_card_head">
+                                    <h3><span class="oi" data-icon="bar_chart"/> Demand</h3>
+                                    <div class="btn-group btn-group-sm">
+                                        <t t-foreach="this.HISTORY" t-as="h" t-key="h">
+                                            <button t-attf-class="btn {{ this.state.historyDays === h ? 'btn-primary' : 'btn-light' }}" t-on-click="() => this.setHistory(h)"><t t-out="h"/>d</button>
+                                        </t>
+                                    </div>
+                                </header>
+                                <div class="o_prisma_fc_demand_stats">
+                                    <div><span class="o_prisma_fc_muted">Shipped</span><strong t-out="this.formatQty(f.demandQty)"/></div>
+                                    <div><span class="o_prisma_fc_muted">Per day</span><strong t-out="this.formatQty(f.daily)"/></div>
+                                    <div>
+                                        <span class="o_prisma_fc_muted">Trend</span>
+                                        <strong t-attf-class="{{ f.trend > 0.05 ? 'text-success' : (f.trend &lt; -0.05 ? 'text-danger' : '') }}">
+                                            <span class="oi" t-att-data-icon="f.trend > 0.05 ? 'north_east' : (f.trend &lt; -0.05 ? 'south_east' : 'arrow_forward')"/>
+                                            <t t-out="this.trendText"/>
+                                        </strong>
+                                    </div>
+                                </div>
+                                <DemandChart buckets="f.buckets" daily="f.daily" formatQty="this.formatQty"/>
+                            </section>
+
+                            <section class="o_prisma_fc_card">
+                                <header class="o_prisma_fc_card_head">
+                                    <h3><span class="oi" data-icon="storefront"/> Warehouses</h3>
+                                </header>
+                                <table class="table table-sm o_prisma_fc_wh mb-0">
+                                    <thead><tr><th>Warehouse</th><th class="text-end">On hand</th><th class="text-end">Free</th><th class="text-end">Forecast</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="f.perWarehouse" t-as="row" t-key="row.warehouse.id"
+                                            t-attf-class="{{ row.warehouse.id === this.warehouse.id ? 'o_prisma_fc_wh_active' : 'o_prisma_fc_clickable' }}"
+                                            t-on-click="() => this.openWarehouse(row)">
+                                            <td t-out="row.warehouse.name"/>
+                                            <td class="text-end" t-out="this.formatQty(row.onHand)"/>
+                                            <td class="text-end" t-out="this.formatQty(row.free)"/>
+                                            <td t-attf-class="text-end fw-bold {{ row.forecast &lt; 0 ? 'text-danger' : '' }}" t-out="this.formatQty(row.forecast)"/>
+                                        </tr>
+                                        <tr t-if="!f.perWarehouse.length"><td colspan="4" class="o_prisma_fc_muted">No stock in any warehouse.</td></tr>
+                                    </tbody>
+                                </table>
+                            </section>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>

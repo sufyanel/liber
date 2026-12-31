@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_orderpoint_list_forecast" model="ir.ui.view">
+        <field name="name">stock.warehouse.orderpoint.list.prisma.forecast</field>
+        <field name="model">stock.warehouse.orderpoint</field>
+        <field name="inherit_id" ref="stock.view_warehouse_orderpoint_tree_editable"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="js_class">prisma_orderpoint_list</attribute>
+                <attribute name="decoration-danger">prisma_status == 'critical'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="prisma_status" widget="badge" optional="show" decoration-danger="prisma_status == 'critical'" decoration-warning="prisma_status in ('order', 'soon')" decoration-success="prisma_status == 'ok'" decoration-info="prisma_status == 'overstock'" decoration-muted="prisma_status == 'nodemand'"/>
+            </xpath>
+            <xpath expr="//field[@name='qty_forecast']" position="after">
+                <field name="prisma_days_cover" optional="show" string="Days" widget="prisma_days_cover" width="96px"/>
+                <field name="prisma_stockout_date" optional="show" string="Runs Out" decoration-danger="prisma_stockout_date and prisma_stockout_date &lt;= current_date"/>
+                <field name="prisma_daily_demand" optional="hide" string="Per Day"/>
+                <field name="prisma_demand_30" optional="hide"/>
+                <field name="prisma_late_receipts" optional="hide" decoration-danger="prisma_late_receipts &gt; 0"/>
+            </xpath>
+            <xpath expr="//field[@name='qty_to_order']" position="after">
+                <field name="prisma_vendor_id" optional="hide"/>
+                <field name="prisma_order_value" optional="show" string="Value" sum="Total"/>
+                <field name="prisma_currency_id" column_invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_reorder_report_search_forecast" model="ir.ui.view">
+        <field name="name">stock.warehouse.orderpoint.reorder.search.prisma.forecast</field>
+        <field name="model">stock.warehouse.orderpoint</field>
+        <field name="inherit_id" ref="stock.stock_reorder_report_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='filter_to_reorder']" position="after">
+                <separator/>
+                <filter string="Critical" name="prisma_critical" domain="[('prisma_status', '=', 'critical')]"/>
+                <filter string="Order Now" name="prisma_order" domain="[('prisma_status', '=', 'order')]"/>
+                <filter string="Running Out Soon" name="prisma_soon" domain="[('prisma_status', '=', 'soon')]"/>
+                <filter string="Overstock" name="prisma_overstock" domain="[('prisma_status', '=', 'overstock')]"/>
+                <filter string="Late Receipts" name="prisma_late" domain="[('prisma_late_receipts', '&gt;', 0)]"/>
+            </xpath>
+            <xpath expr="//filter[@name='groupby_category']" position="after">
+                <filter string="Status" name="groupby_prisma_status" context="{'group_by': 'prisma_status'}"/>
+                <filter string="Vendor" name="groupby_prisma_vendor" context="{'group_by': 'prisma_vendor_id'}"/>
+            </xpath>
+            <field name="product_id" position="after">
+                <field name="prisma_vendor_id"/>
+            </field>
+        </field>
+    </record>
+</odoo>
