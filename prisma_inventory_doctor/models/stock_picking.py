@@ -73,6 +73,7 @@ class StockPicking(models.Model):
 
     def action_doctor_diagnose(self):
         self.env['prisma.doctor.engine'].diagnose_pickings(self)
+        self.env['prisma.doctor.case'].sudo()._rebuild(self.company_id)
         if len(self) == 1:
             return {
                 'type': 'ir.actions.act_window',
@@ -120,6 +121,7 @@ class StockPicking(models.Model):
         companies = self.env['res.company'].search([])
         engine.scan_stock(companies)
         engine.scan_areas(companies)
+        self.env['prisma.doctor.case'].sudo()._rebuild(companies)
         self.env['prisma.doctor.product.health'].sudo()._checkup(companies)
         engine._send_alerts()
         return True

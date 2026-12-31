@@ -47,6 +47,11 @@
                             </div>
                         </group>
                     </group>
+                    <div class="d-flex justify-content-end mb-2">
+                        <button name="%(prisma_inventory_doctor.action_doctor_route_explainer_picking)d" type="action"
+                                string="Explain the route" icon="fa-random" class="btn btn-secondary btn-sm"
+                                context="{'active_model': 'stock.picking', 'active_id': id}"/>
+                    </div>
                     <div class="alert alert-light mb-2" role="status" invisible="not doctor_summary">
                         <span class="text-muted me-2">Verdict</span><field name="doctor_summary" readonly="1"/>
                     </div>

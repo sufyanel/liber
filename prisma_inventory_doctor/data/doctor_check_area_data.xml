@@ -226,6 +226,96 @@
             <field name="name">Landed cost not validated</field>
             <field name="description">Looks for draft landed costs older than a day whose receipts are done. Their goods are valued without the extra costs.</field>
         </record>
+        <record id="check_quant_vs_moves" model="prisma.doctor.check">
+            <field name="code">quant_vs_moves</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">80</field>
+            <field name="requires"></field>
+            <field name="name">Stock does not match the move history</field>
+            <field name="description">Per product, location and lot, adds up every done move in and out and compares it with the stock records. A difference means stock was changed outside moves (import, script, deleted move).</field>
+        </record>
+        <record id="check_duplicate_quants" model="prisma.doctor.check">
+            <field name="code">duplicate_quants</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">90</field>
+            <field name="requires"></field>
+            <field name="name">Stock split over several records</field>
+            <field name="description">Looks for stock records with the same product, location, lot, package and owner that Odoo has not merged yet.</field>
+        </record>
+        <record id="check_quant_residue" model="prisma.doctor.check">
+            <field name="code">quant_residue</field>
+            <field name="scope">stock</field>
+            <field name="severity">info</field>
+            <field name="sequence">100</field>
+            <field name="requires"></field>
+            <field name="name">Stock dust left by rounding</field>
+            <field name="description">Looks for stock records with a tiny quantity below the unit precision, or a reservation on a record with no stock.</field>
+        </record>
+        <record id="check_package_elsewhere" model="prisma.doctor.check">
+            <field name="code">package_elsewhere</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">110</field>
+            <field name="requires"></field>
+            <field name="name">Package and content in different places</field>
+            <field name="description">Looks for packages whose content is recorded in another location than the package.</field>
+        </record>
+        <record id="check_archived_location" model="prisma.doctor.check">
+            <field name="code">archived_location</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">120</field>
+            <field name="requires"></field>
+            <field name="name">Archived location with stock</field>
+            <field name="description">Looks for archived internal locations that still hold stock, a known cause of valuation that does not match the balance sheet.</field>
+        </record>
+        <record id="check_lot_untracked" model="prisma.doctor.check">
+            <field name="code">lot_untracked</field>
+            <field name="scope">stock</field>
+            <field name="severity">info</field>
+            <field name="sequence">130</field>
+            <field name="requires"></field>
+            <field name="name">Lots on a product that is not tracked</field>
+            <field name="description">Looks for stock records with a lot on products whose tracking is off.</field>
+        </record>
+        <record id="check_consumable_stock" model="prisma.doctor.check">
+            <field name="code">consumable_stock</field>
+            <field name="scope">stock</field>
+            <field name="severity">info</field>
+            <field name="sequence">140</field>
+            <field name="requires"></field>
+            <field name="name">Stock of a product that does not track inventory</field>
+            <field name="description">Looks for stock records of products with Track Inventory off.</field>
+        </record>
+        <record id="check_vs_accounting" model="prisma.doctor.check">
+            <field name="code">vs_accounting</field>
+            <field name="scope">valuation</field>
+            <field name="severity">warning</field>
+            <field name="sequence">10</field>
+            <field name="requires">stock_account</field>
+            <field name="name">Inventory value differs from the accounting</field>
+            <field name="description">Uses the figures of Odoo's Inventory Valuation report: for every valuation account, compares what the Inventory app says stock is worth with the balance in the accounting.</field>
+        </record>
+        <record id="check_value_sign" model="prisma.doctor.check">
+            <field name="code">value_sign</field>
+            <field name="scope">valuation</field>
+            <field name="severity">warning</field>
+            <field name="sequence">20</field>
+            <field name="requires">stock_account</field>
+            <field name="name">Value that does not fit the quantity</field>
+            <field name="description">Looks for value left on products with no stock, a negative value on products in stock, and a negative average cost.</field>
+        </record>
+        <record id="check_receipt_no_value" model="prisma.doctor.check">
+            <field name="code">receipt_no_value</field>
+            <field name="scope">valuation</field>
+            <field name="severity">warning</field>
+            <field name="sequence">30</field>
+            <field name="requires">stock_account</field>
+            <field name="name">Receipt valued at zero</field>
+            <field name="description">For FIFO and Average cost products, looks for receipts of the last 90 days valued at zero. They lower the cost of what is delivered later.</field>
+        </record>
     </data>
     <function model="prisma.doctor.check" name="_refresh_applicable"/>
 </odoo>

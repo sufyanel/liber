@@ -189,7 +189,9 @@ class TestCheckup(DoctorCase):
     def test_every_product_gets_a_checkup(self):
         healthy = self.env['product.product'].create({'name': 'Doctor healthy', 'is_storable': True,
                                                       'standard_price': 10})
-        self.set_stock(healthy, self.stock, 4)
+        # A real count, so the stock agrees with its move history.
+        self.env['stock.quant'].with_context(inventory_mode=True).create({
+            'product_id': healthy.id, 'location_id': self.stock.id, 'inventory_quantity': 4}).action_apply_inventory()
         self.picking(self.type_out, [(self.product, 4)])
         self.engine.scan_everything(self.company)
         Health = self.env['prisma.doctor.product.health']

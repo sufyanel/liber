@@ -2,28 +2,38 @@
 <odoo>
     <menuitem id="menu_doctor_root" name="Doctor" parent="stock.menu_stock_root" sequence="7"
               groups="stock.group_stock_user"/>
-    <menuitem id="menu_doctor_dashboard" name="Dashboard" parent="menu_doctor_root" sequence="1"
-              action="action_doctor_dashboard"/>
-    <menuitem id="menu_doctor_product_health" name="Product checkup" parent="menu_doctor_root" sequence="2"
+
+    <menuitem id="menu_doctor_dashboard" name="Overview" parent="menu_doctor_root" sequence="1"
+              action="action_doctor_overview"/>
+    <menuitem id="menu_doctor_cases" name="Diagnoses" parent="menu_doctor_root" sequence="2"
+              action="action_doctor_case"/>
+    <menuitem id="menu_doctor_product_health" name="Products" parent="menu_doctor_root" sequence="3"
               action="action_doctor_product_health"/>
-    <menuitem id="menu_doctor_stuck" name="Stuck transfers" parent="menu_doctor_root" sequence="2"
+    <menuitem id="menu_doctor_stuck" name="Transfers" parent="menu_doctor_root" sequence="4"
               action="action_doctor_stuck_pickings"/>
-    <menuitem id="menu_doctor_findings" name="All findings" parent="menu_doctor_root" sequence="3"
-              action="action_doctor_finding"/>
-    <menuitem id="menu_doctor_stock_truth" name="Stock truth" parent="menu_doctor_root" sequence="4"
+
+    <menuitem id="menu_doctor_tools" name="Tools" parent="menu_doctor_root" sequence="10"/>
+    <menuitem id="menu_doctor_stock_truth" name="Stock truth" parent="menu_doctor_tools" sequence="1"
               action="action_doctor_stock_truth"/>
-    <menuitem id="menu_doctor_route_explainer" name="Route explainer" parent="menu_doctor_root" sequence="5"
+    <menuitem id="menu_doctor_route_explainer" name="Route explainer" parent="menu_doctor_tools" sequence="2"
               action="action_doctor_route_explainer"/>
-    <menuitem id="menu_doctor_fix_log" name="Fix log" parent="menu_doctor_root" sequence="6"
-              action="action_doctor_fix_log"/>
-    <menuitem id="menu_doctor_scan" name="Scan everything now" parent="menu_doctor_root" sequence="7"
+    <menuitem id="menu_doctor_scan" name="Scan everything now" parent="menu_doctor_tools" sequence="3"
               action="action_server_doctor_scan" groups="stock.group_stock_manager"/>
-    <menuitem id="menu_doctor_config" name="Inventory Doctor" parent="stock.menu_stock_config_settings" sequence="90"
+
+    <menuitem id="menu_doctor_history" name="History" parent="menu_doctor_root" sequence="20"/>
+    <menuitem id="menu_doctor_findings" name="Every finding" parent="menu_doctor_history" sequence="1"
+              action="action_doctor_finding"/>
+    <menuitem id="menu_doctor_fix_log" name="Fixes applied" parent="menu_doctor_history" sequence="2"
+              action="action_doctor_fix_log"/>
+
+    <menuitem id="menu_doctor_setup" name="Configuration" parent="menu_doctor_root" sequence="30"
               groups="stock.group_stock_manager"/>
-    <menuitem id="menu_doctor_config_checks" name="Checks" parent="menu_doctor_config" sequence="1"
+    <menuitem id="menu_doctor_checks_overview" name="Checks by area" parent="menu_doctor_setup" sequence="1"
+              action="action_doctor_dashboard"/>
+    <menuitem id="menu_doctor_config_checks" name="Checks" parent="menu_doctor_setup" sequence="2"
               action="action_doctor_check"/>
-    <menuitem id="menu_doctor_config_fixes" name="Fixes" parent="menu_doctor_config" sequence="2"
+    <menuitem id="menu_doctor_config_fixes" name="Fixes" parent="menu_doctor_setup" sequence="3"
               action="action_doctor_fix"/>
-    <menuitem id="menu_doctor_config_channels" name="Sales channels" parent="menu_doctor_config" sequence="3"
+    <menuitem id="menu_doctor_config_channels" name="Sales channels" parent="menu_doctor_setup" sequence="4"
               action="action_doctor_channel"/>
 </odoo>

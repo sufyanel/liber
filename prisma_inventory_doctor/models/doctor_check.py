@@ -20,12 +20,13 @@ class PrismaDoctorCheck(models.Model):
     code = fields.Char(required=True, readonly=True, help="Internal key used by the engine.")
     scope = fields.Selection([
         ('transfer', 'Transfers'),
-        ('stock', 'Stock on hand'),
+        ('stock', 'Stock records and quantities'),
         ('product', 'Products and replenishment'),
+        ('valuation', 'Stock value and accounting'),
         ('lot', 'Lots and expiry'),
         ('location', 'Locations and counts'),
         ('order', 'Orders: purchase, sales, manufacturing, repair'),
-        ('setup', 'Warehouse and valuation setup'),
+        ('setup', 'Warehouse and accounting setup'),
     ], required=True, default='transfer', readonly=True)
     requires = fields.Char(readonly=True, help="Technical names of the apps this check needs, separated by commas.")
     applicable = fields.Boolean(default=True, readonly=True,

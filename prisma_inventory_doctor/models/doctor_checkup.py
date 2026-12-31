@@ -14,7 +14,7 @@ from .doctor_engine import qty_text
 
 _logger = logging.getLogger(__name__)
 
-AREAS = ('product', 'lot', 'location', 'order', 'setup')
+AREAS = ('product', 'valuation', 'lot', 'location', 'order', 'setup')
 OPEN_MOVE_STATES = ('waiting', 'confirmed', 'partially_available', 'assigned')
 RANK = {'blocker': 0, 'warning': 1, 'info': 2, 'ok': 3}
 
@@ -55,6 +55,7 @@ class PrismaDoctorEngine(models.AbstractModel):
         companies = companies or self.env['res.company'].search([])
         self.scan_stock(companies)
         self.scan_areas(companies)
+        self.env['prisma.doctor.case'].sudo()._rebuild(companies)
         self.env['prisma.doctor.product.health'].sudo()._checkup(companies)
         return True
 
@@ -414,6 +415,136 @@ class PrismaDoctorEngine(models.AbstractModel):
                     'res_model': 'product.template', 'res_id': product.product_tmpl_id.id,
                     'record_name': product.display_name, 'fix': 'open_record',
                 })
+        return res
+
+    # ------------------------------------------------------------------
+    # Stock value and accounting (Odoo 20 valuation)
+    # ------------------------------------------------------------------
+    def _valuation_vs_accounting(self, companies):
+        """The figures of Odoo's Inventory Valuation report: Inventory value against the accounting balance."""
+        t = self.env._
+        res = []
+        for company in companies:
+            if not hasattr(company, 'get_inventory_accounting_value') or 'stock.move' not in self.env:
+                continue
+            company = company.with_company(company)
+            try:
+                inventory = company.get_inventory_value()
+                accounting = company.get_inventory_accounting_value()
+            except Exception:  # missing accounts are reported by their own check
+                _logger.info("Inventory Doctor could not read the valuation of %s", company.name, exc_info=True)
+                continue
+            last = company._get_last_closing_date() if hasattr(company, '_get_last_closing_date') else False
+            last_text = self._date_text(last) if last and getattr(last, 'year', 1) > 1 else t('never')
+            currency = company.currency_id
+            for account in inventory.keys() | accounting.keys():
+                in_stock, in_books = inventory.get(account, 0.0), accounting.get(account, 0.0)
+                diff = in_stock - in_books
+                if currency.is_zero(diff):
+                    continue
+                mode = dict(company._fields['inventory_valuation'].selection).get(company.inventory_valuation, '-')
+                res.append({
+                    'message': t("%(account)s: the Inventory app values stock at %(stock)s, the accounting shows "
+                                 "%(books)s.", account=account.display_name, stock=currency.format(in_stock),
+                                 books=currency.format(in_books)),
+                    'facts': t("Difference %(diff)s. Valuation: %(mode)s. Last posted closing: %(last)s.",
+                               diff=currency.format(diff), mode=mode, last=last_text),
+                    'cause': t("In Odoo 20 the accounting follows the Inventory app only when a closing entry is posted "
+                               "(and, with Perpetual, when bills and invoices are posted). A difference right after a "
+                               "closing comes from journal entries written by hand on the valuation account, stock in "
+                               "archived locations or of archived products, or moves revalued after the closing."),
+                    'impact': t("The balance sheet does not show the stock you hold."),
+                    'action': t("Open Accounting, Review, Inventory Valuation, press Generate Entry and post it. If a "
+                                "difference stays, look for manual entries on %(account)s and for stock in archived "
+                                "locations (see their findings).", account=account.display_name),
+                    'res_model': 'res.company', 'res_id': company.id, 'record_name': account.display_name,
+                    'company_id': company.id,
+                })
+        return res
+
+    def _valuation_value_sign(self, companies):
+        """Value left with no stock, negative value with stock, negative average cost."""
+        t = self.env._
+        res = []
+        Product = self.env['product.product'].sudo()
+        if 'total_value' not in Product._fields:
+            return res
+        for company in companies:
+            ctx = Product.with_context(allowed_company_ids=[company.id]).with_company(company)
+            products = ctx.search([('is_storable', '=', True), '|', ('company_id', '=', False),
+                                   ('company_id', '=', company.id)])
+            currency = company.currency_id
+            for start in range(0, len(products), 300):
+                for product in products[start:start + 300]:
+                    qty, value, avg = product.qty_available, product.total_value, product.avg_cost
+                    uom = product.uom_id
+                    if uom.is_zero(qty) and not currency.is_zero(value):
+                        message = t("%(product)s: no stock, but a value of %(value)s remains.",
+                                    product=product.display_name, value=currency.format(value))
+                        cause = t("Value stays when moves out were valued differently from moves in: stock sold "
+                                  "below zero and received later, a cost changed while stock was zero, or a "
+                                  "landed cost added after the goods left.")
+                    elif uom.compare(qty, 0) > 0 and currency.compare_amounts(value, 0) < 0:
+                        message = t("%(product)s: %(qty)s in stock valued at %(value)s, below zero.",
+                                    product=product.display_name, qty=self._q(qty, uom), value=currency.format(value))
+                        cause = t("A negative value with stock on hand comes from deliveries valued at a cost higher "
+                                  "than what came in, usually after stock went below zero.")
+                    elif currency.compare_amounts(avg, 0) < 0:
+                        message = t("%(product)s: the average cost is negative (%(avg)s).",
+                                    product=product.display_name, avg=currency.format(avg))
+                        cause = t("With Average cost, receiving into negative stock or returns at another cost can "
+                                  "push the average below zero.")
+                    else:
+                        continue
+                    res.append({
+                        'message': message,
+                        'facts': t("On hand %(qty)s, value %(value)s, average cost %(avg)s, cost on the product "
+                                   "%(cost)s, costing method %(method)s.", qty=self._q(qty, uom),
+                                   value=currency.format(value), avg=currency.format(avg),
+                                   cost=currency.format(product.standard_price),
+                                   method=dict(product._fields['cost_method'].selection).get(product.cost_method)),
+                        'cause': cause,
+                        'impact': t("The valuation, the cost of goods sold and the margins of this product are wrong "
+                                    "until it is corrected."),
+                        'action': t("Open Inventory, Reporting, Average cost audit (or the product's valuation) to see "
+                                    "which move changed it, then correct the value of that move or the product cost."),
+                        'product_id': product.id, 'company_id': company.id,
+                        'res_model': 'product.template', 'res_id': product.product_tmpl_id.id,
+                        'record_name': product.display_name, 'fix': 'open_record',
+                    })
+        return res
+
+    def _valuation_receipt_no_value(self, companies):
+        """Receipts valued at zero pull the average cost down (FIFO and Average cost)."""
+        t = self.env._
+        Move = self.env['stock.move'].sudo()
+        if 'value' not in Move._fields or 'is_in' not in Move._fields:
+            return []
+        since = fields.Datetime.now() - timedelta(days=self._param('valuation_days', 90))
+        moves = Move.search([('state', '=', 'done'), ('is_in', '=', True), ('company_id', 'in', companies.ids),
+                             ('date', '>=', since), ('product_id.is_storable', '=', True), ('quantity', '>', 0)],
+                            limit=2000)
+        res = []
+        for move in moves:
+            product = move.product_id.with_company(move.company_id)
+            if product.cost_method not in ('fifo', 'average') or not move.company_id.currency_id.is_zero(move.value):
+                continue
+            res.append({
+                'message': t("%(ref)s: %(qty)s of %(product)s came in valued at zero.", ref=move.reference or move.name,
+                             qty=self._q(move.quantity, move.uom_id), product=product.display_name),
+                'facts': t("Done on %(date)s from %(src)s. Costing method %(method)s; cost now %(cost)s.",
+                           date=self._date_text(move.date), src=move.location_id.display_name,
+                           method=dict(product._fields['cost_method'].selection).get(product.cost_method),
+                           cost=move.company_id.currency_id.format(product.standard_price)),
+                'cause': t("The receipt had no price: a purchase line at zero, a receipt not linked to a purchase, or "
+                           "a count that added stock while the product cost was zero."),
+                'impact': t("With FIFO and Average cost, these units enter at zero and lower the cost of what is "
+                            "delivered later."),
+                'action': t("If the goods had a price, correct the value of this move (open it in the valuation "
+                            "report) or the purchase line, then check the product cost."),
+                'product_id': product.id, 'move_id': move.id, 'company_id': move.company_id.id,
+                'res_model': 'stock.move', 'res_id': move.id, 'record_name': move.reference or move.name,
+            })
         return res
 
     # ------------------------------------------------------------------

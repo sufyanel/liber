@@ -369,3 +369,197 @@ class PrismaDoctorEngine(models.AbstractModel):
             ('scope', '=', 'stock'), ('state', '=', 'open'), ('product_id', '=', product.id),
             ('check_id.code', 'in', ('reservation_mismatch', 'reservation_on_closed'))])
         related.write({'state': 'solved', 'solved_on': fields.Datetime.now(), 'solved_by_id': self.env.uid})
+
+
+class PrismaDoctorEngineQuantities(models.AbstractModel):
+    """Quantities that do not add up: quants against the move history, duplicates, residues."""
+    _inherit = 'prisma.doctor.engine'
+
+    def _stock_quant_vs_moves(self, companies):
+        """What the stock records say against what the done moves add up to, per product, location and lot."""
+        t = self.env._
+        cr = self.env.cr
+        self.env.flush_all()
+        cr.execute("""
+            WITH moves AS (
+                SELECT ml.product_id, ml.location_dest_id AS location_id, ml.lot_id, ml.quantity_product_uom AS qty
+                  FROM stock_move_line ml
+                 WHERE ml.state = 'done'
+                UNION ALL
+                SELECT ml.product_id, ml.location_id, ml.lot_id, -ml.quantity_product_uom
+                  FROM stock_move_line ml
+                 WHERE ml.state = 'done'
+            ), by_moves AS (
+                SELECT product_id, location_id, lot_id, SUM(qty) AS qty FROM moves GROUP BY 1, 2, 3
+            ), by_quants AS (
+                SELECT product_id, location_id, lot_id, SUM(quantity) AS qty FROM stock_quant GROUP BY 1, 2, 3
+            )
+            SELECT COALESCE(m.product_id, q.product_id), COALESCE(m.location_id, q.location_id),
+                   COALESCE(m.lot_id, q.lot_id), COALESCE(m.qty, 0), COALESCE(q.qty, 0)
+              FROM by_moves m
+              FULL JOIN by_quants q
+                ON q.product_id = m.product_id AND q.location_id = m.location_id
+               AND q.lot_id IS NOT DISTINCT FROM m.lot_id
+              JOIN stock_location loc ON loc.id = COALESCE(m.location_id, q.location_id)
+              JOIN product_product pp ON pp.id = COALESCE(m.product_id, q.product_id)
+              JOIN product_template pt ON pt.id = pp.product_tmpl_id
+             WHERE loc.usage IN ('internal', 'transit') AND loc.company_id IN %s AND pt.is_storable
+               AND ABS(COALESCE(m.qty, 0) - COALESCE(q.qty, 0)) > 0.000001
+             LIMIT 500
+        """, (tuple(companies.ids),))
+        rows = cr.fetchall()
+        res = []
+        Product, Location, Lot = self.env['product.product'], self.env['stock.location'], self.env['stock.lot']
+        for product_id, location_id, lot_id, by_moves, by_quants in rows:
+            product, location = Product.browse(product_id), Location.browse(location_id)
+            uom = product.uom_id
+            if uom.compare(by_moves, by_quants) == 0:
+                continue
+            lot = Lot.browse(lot_id) if lot_id else Lot
+            res.append({
+                'message': t("%(product)s in %(location)s%(lot)s: stock says %(quants)s, the done moves add up to "
+                             "%(moves)s.", product=product.display_name, location=location.display_name,
+                             lot=(' (%s)' % lot.name) if lot else '', quants=qty_text(by_quants), moves=qty_text(by_moves)),
+                'facts': t("Stock records: %(quants)s %(uom)s. All done moves into this location minus all done moves out "
+                           "of it: %(moves)s %(uom)s. Difference: %(diff)s %(uom)s.", quants=qty_text(by_quants),
+                           moves=qty_text(by_moves), diff=qty_text(by_quants - by_moves), uom=uom.name),
+                'cause': t("Every change to stock should come from a move. A difference means stock was changed outside "
+                           "Odoo's moves: an import or a script that wrote the quantity directly, a module that edits "
+                           "stock records, or a move deleted after it was done."),
+                'impact': t("Reports built on moves (stock at a date, moves analysis, valuation history) and reports built "
+                            "on stock records (on hand, availability) show different quantities for this product."),
+                'action': t("Count the location and apply the count: Odoo then creates a move for the difference, so both "
+                            "agree from that day on. Find what changed the stock outside moves before it happens again."),
+                'product_id': product.id, 'location_id': location.id, 'lot_id': lot_id or False,
+                'company_id': location.company_id.id, 'fix': 'open_stock',
+            })
+        return res
+
+    def _stock_duplicate_quants(self, companies):
+        t = self.env._
+        Quant = self.env['stock.quant'].sudo()
+        groups = Quant._read_group(
+            [('company_id', 'in', companies.ids)],
+            ['product_id', 'location_id', 'lot_id', 'package_id', 'owner_id', 'company_id'],
+            ['__count', 'quantity:sum'], having=[('__count', '>', 1)])
+        res = []
+        for product, location, lot, package, owner, company, count, quantity in groups:
+            res.append({
+                'message': t("%(product)s in %(location)s is split over %(count)s stock records.",
+                             product=product.display_name, location=location.display_name, count=count),
+                'facts': t("Same product, location, lot (%(lot)s), package (%(package)s) and owner (%(owner)s); "
+                           "together %(qty)s.", lot=lot.name or '-', package=package.name or '-',
+                           owner=owner.name or '-', qty=qty_text(quantity)),
+                'cause': t("When two operations update the same stock at the same moment, Odoo creates a second record "
+                           "rather than fail. Its scheduled task merges them; until then, or when that task does not "
+                           "run, the records stay split."),
+                'impact': t("Reservations and counts may use one record and not the other, which shows as wrong "
+                            "availability or a count that does not match."),
+                'action': t("Use Reservation repair: it runs Odoo's own merge first."),
+                'product_id': product.id, 'location_id': location.id, 'lot_id': lot.id,
+                'company_id': company.id, 'fix': 'repair_reservation',
+            })
+        return res
+
+    def _stock_quant_residue(self, companies):
+        t = self.env._
+        digits = self.env['decimal.precision'].precision_get('Product Unit')
+        limit = 0.5 * 10 ** -digits
+        self.env.flush_all()
+        self.env.cr.execute("""
+            SELECT q.id FROM stock_quant q JOIN stock_location l ON l.id = q.location_id
+             WHERE q.company_id IN %s AND l.usage = 'internal'
+               AND ((q.quantity <> 0 AND ABS(q.quantity) < %s) OR (q.quantity = 0 AND q.reserved_quantity <> 0))
+             LIMIT 500""", (tuple(companies.ids), limit))
+        quants = self.env['stock.quant'].sudo().browse([r[0] for r in self.env.cr.fetchall()])
+        return [{
+            'message': t("%(product)s in %(location)s: a stock record of %(qty)s, reserved %(reserved)s.",
+                         product=q.product_id.display_name, location=q.location_id.display_name,
+                         qty=repr(q.quantity), reserved=repr(q.reserved_quantity)),
+            'facts': t("Quantity stored: %(qty)r, reserved: %(reserved)r. The unit precision is %(digits)s decimals.",
+                       qty=q.quantity, reserved=q.reserved_quantity, digits=digits),
+            'cause': t("Rounding left a tiny quantity, or a reservation stayed on a record whose stock is gone."),
+            'impact': t("The product shows as in stock or reserved where nothing is, and transfers may try to reserve "
+                        "this dust."),
+            'action': t("Use Reservation repair: Odoo's cleaning removes empty records and frees the reservation."),
+            'product_id': q.product_id.id, 'location_id': q.location_id.id, 'lot_id': q.lot_id.id,
+            'quant_id': q.id, 'company_id': q.company_id.id, 'fix': 'repair_reservation',
+        } for q in quants]
+
+    def _stock_package_elsewhere(self, companies):
+        t = self.env._
+        quants = self.env['stock.quant'].sudo().search([
+            ('company_id', 'in', companies.ids), ('package_id', '!=', False), ('quantity', '!=', 0)])
+        res = []
+        for q in quants.filtered(lambda q: q.package_id.location_id and q.package_id.location_id != q.location_id):
+            res.append({
+                'message': t("Package %(package)s: its content %(product)s is in %(location)s, the package in "
+                             "%(pack_location)s.", package=q.package_id.name, product=q.product_id.display_name,
+                             location=q.location_id.display_name, pack_location=q.package_id.location_id.display_name),
+                'facts': t("%(qty)s of %(product)s in the package.", qty=qty_text(q.quantity),
+                           product=q.product_id.display_name),
+                'cause': t("A package and its content should always be in the same place. They split when a line moved "
+                           "the content without the package, or the package was edited by hand."),
+                'impact': t("Moving or picking the whole package takes it from the wrong location, and Odoo may refuse "
+                            "to validate (\"You cannot move the same package content more than once\")."),
+                'action': t("Move the package to where its content is with an internal transfer, or unpack it."),
+                'product_id': q.product_id.id, 'location_id': q.location_id.id, 'quant_id': q.id,
+                'company_id': q.company_id.id, 'fix': 'open_stock',
+            })
+        return res
+
+    def _stock_archived_location(self, companies):
+        t = self.env._
+        Quant = self.env['stock.quant'].sudo().with_context(active_test=False)
+        groups = Quant._read_group([
+            ('location_id.active', '=', False), ('location_id.usage', '=', 'internal'),
+            ('company_id', 'in', companies.ids), ('quantity', '!=', 0)],
+            ['location_id', 'company_id'], ['__count', 'quantity:sum'])
+        return [{
+            'message': t("%(location)s is archived but still holds %(count)s stock records.",
+                         location=location.display_name, count=count),
+            'facts': t("%(count)s stock records, %(qty)s units in total.", count=count, qty=qty_text(quantity)),
+            'cause': t("Archiving a location hides it; it does not move its stock."),
+            'impact': t("The stock disappears from stock reports but is still valued, a known cause of an inventory "
+                        "value that does not match the balance sheet."),
+            'action': t("Unarchive the location, move or count its stock to zero, then archive it again."),
+            'location_id': location.id, 'company_id': company.id,
+        } for location, company, count, quantity in groups]
+
+    def _stock_lot_untracked(self, companies):
+        t = self.env._
+        Quant = self.env['stock.quant'].sudo()
+        groups = Quant._read_group([
+            ('lot_id', '!=', False), ('product_id.tracking', '=', 'none'), ('company_id', 'in', companies.ids),
+            ('location_id.usage', '=', 'internal'), ('quantity', '!=', 0)],
+            ['product_id', 'company_id'], ['__count', 'quantity:sum'])
+        return [{
+            'message': t("%(product)s is not tracked, yet %(count)s of its stock records carry a lot.",
+                         product=product.display_name, count=count),
+            'facts': t("%(qty)s units recorded with a lot number.", qty=qty_text(quantity)),
+            'cause': t("Tracking was switched off after lots were recorded, or stock was imported with lot numbers."),
+            'impact': t("Transfers of the product do not ask for lots, but these records still have one, so reservation "
+                        "and counts split the stock between records with and without a lot."),
+            'action': t("Switch tracking back on if lots matter; otherwise count the stock so it is recorded without lots."),
+            'product_id': product.id, 'company_id': company.id,
+        } for product, company, count, quantity in groups]
+
+    def _stock_consumable_stock(self, companies):
+        t = self.env._
+        Quant = self.env['stock.quant'].sudo()
+        groups = Quant._read_group([
+            ('product_id.is_storable', '=', False), ('company_id', 'in', companies.ids),
+            ('location_id.usage', '=', 'internal'), ('quantity', '!=', 0)],
+            ['product_id', 'company_id'], ['quantity:sum'])
+        return [{
+            'message': t("%(product)s does not track inventory but has %(qty)s in stock records.",
+                         product=product.display_name, qty=qty_text(quantity)),
+            'facts': t("Track Inventory is off on the product; internal stock records add up to %(qty)s.",
+                       qty=qty_text(quantity)),
+            'cause': t("Track Inventory was switched off while stock existed, so the old records stayed."),
+            'impact': t("Odoo ignores these quantities for availability but some reports and the valuation still see "
+                        "them."),
+            'action': t("Switch Track Inventory on and count the stock to zero, or leave tracking on if the stock is "
+                        "real."),
+            'product_id': product.id, 'company_id': company.id,
+        } for product, company, quantity in groups]

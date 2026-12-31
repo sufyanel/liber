@@ -43,6 +43,7 @@ class PrismaDoctorFinding(models.Model):
     location_id = fields.Many2one('stock.location', ondelete='cascade')
     lot_id = fields.Many2one('stock.lot', ondelete='cascade')
     quant_id = fields.Many2one('stock.quant', ondelete='set null')
+    case_id = fields.Many2one('prisma.doctor.case', 'Diagnosis', readonly=True, ondelete='set null', index=True)
     res_model = fields.Char('Record model', readonly=True, index=True)
     res_id = fields.Integer('Record ID', readonly=True)
     record_name = fields.Char('Record', readonly=True,
