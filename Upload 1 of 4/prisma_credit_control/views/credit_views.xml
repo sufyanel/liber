@@ -1,0 +1,1145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- credit request wizard views -->
+    <record id="view_credit_request_wizard_form" model="ir.ui.view">
+        <field name="name">prisma.credit.request.wizard.form</field>
+        <field name="model">prisma.credit.request.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-warning" role="alert" invisible="not check_message">
+                    <field name="check_message"/>
+                </div>
+                <group>
+                    <group>
+                        <field name="account_id" options="{'no_open': True}"/>
+                        <field name="request_type" invisible="res_id" widget="radio"/>
+                        <field name="amount" invisible="request_type != 'release'"/>
+                    </group>
+                    <group>
+                        <field name="current_limit"/>
+                        <field name="exposure"/>
+                        <field name="new_limit" invisible="request_type != 'limit'" required="request_type == 'limit'"/>
+                        <field name="extension_amount" invisible="request_type != 'extension'" required="request_type == 'extension'"/>
+                        <field name="extension_end" invisible="request_type != 'extension'" required="request_type == 'extension'"/>
+                    </group>
+                </group>
+                <field name="note" placeholder="Why should this be approved? For example: customer promised payment on Friday."/>
+                <field name="res_model" invisible="1"/>
+                <field name="res_id" invisible="1"/>
+                <field name="checkpoint" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="can_self_approve" invisible="1"/>
+                <footer>
+                    <button name="action_approve_now" type="object" string="Approve and Continue" class="btn-primary" invisible="not can_self_approve"/>
+                    <button name="action_submit" type="object" string="Send for Approval" class="btn-primary" invisible="can_self_approve"/>
+                    <button name="action_submit" type="object" string="Send for Approval" invisible="not can_self_approve"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_credit_hold_wizard_form" model="ir.ui.view">
+        <field name="name">prisma.credit.hold.wizard.form</field>
+        <field name="model">prisma.credit.hold.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="account_ids" widget="many2many_tags"/>
+                    <field name="reason" placeholder="e.g. Returned cheque, dispute open"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Put on Hold" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_credit_hold_wizard" model="ir.actions.act_window">
+        <field name="name">Put on Credit Hold</field>
+        <field name="res_model">prisma.credit.hold.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="model_prisma_credit_account"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_manager'))]"/>
+        <field name="context">{'default_account_ids': active_ids}</field>
+    </record>
+
+    <!-- credit policy views -->
+    <record id="view_credit_policy_list" model="ir.ui.view">
+        <field name="name">prisma.credit.policy.list</field>
+        <field name="model">prisma.credit.policy</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="over_limit_action"/>
+                <field name="overdue_action"/>
+                <field name="no_limit_action"/>
+                <field name="default_limit"/>
+                <field name="customer_count" string="Customers"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_credit_policy_form" model="ir.ui.view">
+        <field name="name">prisma.credit.policy.form</field>
+        <field name="model">prisma.credit.policy</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_customers" type="object" class="oe_stat_button" icon="group">
+                            <field name="customer_count" widget="statinfo" string="Customers"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Standard trade terms"/></h1>
+                    </div>
+                    <group>
+                        <group string="Credit limit">
+                            <field name="over_limit_action" widget="radio"/>
+                            <field name="warning_percent"/>
+                            <field name="tolerance_percent"/>
+                            <field name="default_limit"/>
+                            <field name="no_limit_action"/>
+                        </group>
+                        <group string="Overdue invoices">
+                            <field name="overdue_check"/>
+                            <field name="overdue_action" widget="radio" invisible="not overdue_check"/>
+                            <field name="overdue_days" invisible="not overdue_check"/>
+                            <field name="overdue_min_amount" invisible="not overdue_check"/>
+                            <field name="hold_action"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Where it checks" name="checks">
+                            <group>
+                                <group>
+                                    <field name="check_sale"/>
+                                    <field name="skip_paid_orders" invisible="not check_sale"/>
+                                    <field name="check_invoice"/>
+                                    <field name="check_delivery"/>
+                                </group>
+                                <group>
+                                    <field name="check_pos"/>
+                                    <field name="check_website"/>
+                                </group>
+                            </group>
+                            <div class="text-muted">Delivery, Point of Sale and website checks work when those apps are installed.</div>
+                        </page>
+                        <page string="What counts" name="exposure">
+                            <group>
+                                <field name="include_open_invoices"/>
+                                <field name="include_unallocated_payments"/>
+                                <field name="include_uninvoiced_orders"/>
+                                <field name="include_draft_invoices"/>
+                            </group>
+                        </page>
+                        <page string="Customers and reviews" name="assign">
+                            <group>
+                                <field name="category_ids" widget="many2many_tags"/>
+                                <field name="review_months"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                                <field name="currency_id" invisible="1"/>
+                                <field name="active" invisible="1"/>
+                            </group>
+                            <field name="note" placeholder="Notes for your team about when to use this policy"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_credit_policy_search" model="ir.ui.view">
+        <field name="name">prisma.credit.policy.search</field>
+        <field name="model">prisma.credit.policy</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_credit_policy" model="ir.actions.act_window">
+        <field name="name">Credit Policies</field>
+        <field name="res_model">prisma.credit.policy</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a credit policy</p>
+            <p>A policy decides what happens when a customer goes over the limit or pays late, and where the check runs.</p>
+        </field>
+    </record>
+
+    <!-- credit account views -->
+    <record id="view_credit_account_list" model="ir.ui.view">
+        <field name="name">prisma.credit.account.list</field>
+        <field name="model">prisma.credit.account</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="status in ('over', 'hold')" decoration-warning="status in ('warning', 'overdue')" decoration-muted="status == 'none'">
+                <field name="partner_id"/>
+                <field name="effective_policy_id" optional="show"/>
+                <field name="salesperson_id" optional="hide" widget="many2one_avatar_user"/>
+                <field name="user_id" optional="hide" widget="many2one_avatar_user"/>
+                <field name="effective_limit" sum="Total"/>
+                <field name="exposure" sum="Total"/>
+                <field name="available" sum="Total"/>
+                <field name="usage_percent" widget="progressbar" optional="show"/>
+                <field name="overdue_amount" sum="Total"/>
+                <field name="oldest_overdue_days" optional="hide"/>
+                <field name="next_review_date" optional="hide"/>
+                <field name="status" widget="badge" decoration-success="status == 'ok'" decoration-warning="status in ('warning', 'overdue')" decoration-danger="status in ('over', 'hold')"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_credit_account_form" model="ir.ui.view">
+        <field name="name">prisma.credit.account.form</field>
+        <field name="model">prisma.credit.account</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_refresh" type="object" string="Refresh"/>
+                    <button name="action_request_limit" type="object" string="Request Limit Change"/>
+                    <button name="action_request_extension" type="object" string="Temporary Increase"/>
+                    <button name="action_put_on_hold" type="object" string="Put on Hold" invisible="on_hold" groups="prisma_credit_control.group_credit_manager"/>
+                    <button name="action_release_hold" type="object" string="Remove Hold" invisible="not on_hold" groups="prisma_credit_control.group_credit_manager" class="btn-primary"/>
+                    <button name="action_mark_reviewed" type="object" string="Mark Reviewed" groups="prisma_credit_control.group_credit_approver"/>
+                    <button name="action_print_statement" type="object" string="Print Statement"/>
+                    <field name="status" widget="statusbar" statusbar_visible="ok,warning,over"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_open_items" type="object" class="oe_stat_button" icon="receipt_long" string="Open Items"/>
+                        <button name="action_view_requests" type="object" class="oe_stat_button" icon="approval">
+                            <field name="pending_request_count" widget="statinfo" string="Waiting"/>
+                        </button>
+                        <button name="action_view_events" type="object" class="oe_stat_button" icon="history">
+                            <field name="event_count" widget="statinfo" string="Checks"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="On hold" bg_color="text-bg-danger" invisible="not on_hold"/>
+                    <widget name="web_ribbon" title="Exempt" bg_color="text-bg-info" invisible="not exempt or on_hold"/>
+                    <div class="oe_title">
+                        <label for="partner_id"/>
+                        <h1><field name="partner_id" readonly="id"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="not status_note">
+                        <field name="status_note"/>
+                    </div>
+                    <group>
+                        <group string="Limit">
+                            <field name="credit_limit" readonly="not can_edit_limit"/>
+                            <field name="can_edit_limit" invisible="1"/>
+                            <field name="extension_amount" invisible="not extension_amount"/>
+                            <field name="effective_limit"/>
+                            <field name="available"/>
+                            <field name="usage_percent" widget="progressbar"/>
+                        </group>
+                        <group string="Exposure">
+                            <field name="receivable"/>
+                            <field name="unallocated" invisible="not unallocated"/>
+                            <field name="uninvoiced"/>
+                            <field name="draft_invoiced" invisible="not draft_invoiced"/>
+                            <field name="other_exposure" invisible="not other_exposure"/>
+                            <field name="exposure" class="fw-bold"/>
+                            <field name="overdue_amount"/>
+                            <field name="oldest_overdue_days" invisible="not oldest_overdue_days"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Ageing" name="ageing">
+                            <group>
+                                <group>
+                                    <field name="aged_current"/>
+                                    <field name="aged_1_30"/>
+                                    <field name="aged_31_60"/>
+                                </group>
+                                <group>
+                                    <field name="aged_61_90"/>
+                                    <field name="aged_90"/>
+                                    <field name="refreshed_on"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Policy and hold" name="policy">
+                            <group>
+                                <group>
+                                    <field name="policy_id" groups="prisma_credit_control.group_credit_manager"/>
+                                    <field name="effective_policy_id"/>
+                                    <field name="exempt" groups="prisma_credit_control.group_credit_manager"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="salesperson_id" widget="many2one_avatar_user"/>
+                                </group>
+                                <group>
+                                    <field name="on_hold" groups="prisma_credit_control.group_credit_manager"/>
+                                    <field name="hold_reason" invisible="not on_hold"/>
+                                    <field name="hold_date" invisible="not on_hold"/>
+                                    <field name="last_review_date"/>
+                                    <field name="next_review_date"/>
+                                    <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                                    <field name="currency_id" invisible="1"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Temporary increases" name="extensions">
+                            <field name="extension_ids" readonly="1">
+                                <list decoration-muted="state != 'approved'">
+                                    <field name="amount"/>
+                                    <field name="date_start"/>
+                                    <field name="date_end"/>
+                                    <field name="reason"/>
+                                    <field name="approved_by_id"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Requests" name="requests">
+                            <field name="request_ids" readonly="1">
+                                <list decoration-info="state == 'pending'" decoration-muted="state in ('rejected', 'cancelled')">
+                                    <field name="name"/>
+                                    <field name="request_type"/>
+                                    <field name="document_name"/>
+                                    <field name="amount"/>
+                                    <field name="requested_by_id"/>
+                                    <field name="create_date" string="Requested On"/>
+                                    <field name="decided_by_id"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_credit_account_search" model="ir.ui.view">
+        <field name="name">prisma.credit.account.search</field>
+        <field name="model">prisma.credit.account</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="effective_policy_id"/>
+                <field name="user_id"/>
+                <field name="salesperson_id"/>
+                <field name="category_ids"/>
+                <filter name="attention" string="Needs Attention" domain="[('status', 'in', ('over', 'overdue', 'hold'))]"/>
+                <separator/>
+                <filter name="over" string="Over Limit" domain="[('status', '=', 'over')]"/>
+                <filter name="near" string="Close to Limit" domain="[('status', '=', 'warning')]"/>
+                <filter name="overdue" string="Overdue" domain="[('overdue_amount', '>', 0)]"/>
+                <filter name="hold" string="On Hold" domain="[('on_hold', '=', True)]"/>
+                <filter name="nolimit" string="No Limit" domain="[('status', '=', 'none')]"/>
+                <separator/>
+                <filter name="exposure" string="With Exposure" domain="[('exposure', '>', 0)]"/>
+                <filter name="review_due" string="Review Due" domain="[('next_review_date', '&lt;=', 'today')]"/>
+                <filter name="mine" string="My Customers" domain="['|', ('user_id', '=', uid), ('salesperson_id', '=', uid)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_policy" string="Policy" context="{'group_by': 'effective_policy_id'}"/>
+                    <filter name="group_controller" string="Credit Controller" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_credit_account_pivot" model="ir.ui.view">
+        <field name="name">prisma.credit.account.pivot</field>
+        <field name="model">prisma.credit.account</field>
+        <field name="arch" type="xml">
+            <pivot string="Credit Exposure" sample="1">
+                <field name="effective_policy_id" type="row"/>
+                <field name="status" type="col"/>
+                <field name="exposure" type="measure"/>
+                <field name="effective_limit" type="measure"/>
+                <field name="overdue_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_credit_account_graph" model="ir.ui.view">
+        <field name="name">prisma.credit.account.graph</field>
+        <field name="model">prisma.credit.account</field>
+        <field name="arch" type="xml">
+            <graph string="Credit Exposure" type="bar" sample="1">
+                <field name="status"/>
+                <field name="exposure" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_credit_account" model="ir.actions.act_window">
+        <field name="name">Credit Files</field>
+        <field name="res_model">prisma.credit.account</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="context">{'search_default_exposure': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No credit files yet</p>
+            <p>A credit file is created for each customer with a limit, an open invoice or a confirmed order. Press Refresh on the dashboard to build them now.</p>
+        </field>
+    </record>
+
+    <record id="action_credit_account_analysis" model="ir.actions.act_window">
+        <field name="name">Exposure Analysis</field>
+        <field name="res_model">prisma.credit.account</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+    </record>
+
+    <!-- credit request views -->
+    <record id="view_credit_request_list" model="ir.ui.view">
+        <field name="name">prisma.credit.request.list</field>
+        <field name="model">prisma.credit.request</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'pending'" decoration-muted="state in ('rejected', 'cancelled')" create="0">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="request_type"/>
+                <field name="document_name"/>
+                <field name="amount" sum="Total"/>
+                <field name="excess" optional="show"/>
+                <field name="requested_by_id" widget="many2one_avatar_user"/>
+                <field name="approver_ids" widget="many2many_avatar_user" optional="show"/>
+                <field name="create_date" string="Requested On" optional="show"/>
+                <field name="decided_by_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'pending'" decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_credit_request_form" model="ir.ui.view">
+        <field name="name">prisma.credit.request.form</field>
+        <field name="model">prisma.credit.request</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="not can_decide"/>
+                    <button name="action_reject" type="object" string="Refuse" invisible="not can_decide"/>
+                    <button name="action_recheck" type="object" string="Check Again" invisible="state != 'pending' or request_type != 'release'"/>
+                    <button name="action_cancel" type="object" string="Cancel Request" invisible="state != 'pending'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_document" type="object" class="oe_stat_button" icon="description" string="Document" invisible="not res_id"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="account_id" readonly="1"/>
+                            <field name="partner_id"/>
+                            <field name="request_type" readonly="1"/>
+                            <field name="document_name" invisible="not document_name"/>
+                            <field name="checkpoint" invisible="not checkpoint" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="amount" invisible="request_type != 'release'"/>
+                            <field name="credit_limit"/>
+                            <field name="exposure"/>
+                            <field name="excess" invisible="request_type != 'release'"/>
+                            <field name="new_limit" invisible="request_type != 'limit'" readonly="1"/>
+                            <field name="extension_amount" invisible="request_type != 'extension'" readonly="1"/>
+                            <field name="extension_end" invisible="request_type != 'extension'" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="check_message" invisible="not check_message"/>
+                        <field name="note" readonly="1"/>
+                    </group>
+                    <group>
+                        <group string="Approval">
+                            <field name="requested_by_id"/>
+                            <field name="create_date" string="Requested On"/>
+                            <field name="approver_ids" widget="many2many_avatar_user"/>
+                        </group>
+                        <group string="Decision">
+                            <field name="decided_by_id"/>
+                            <field name="decided_on"/>
+                            <field name="auto_decided" invisible="not auto_decided"/>
+                            <field name="decision_note" readonly="not can_decide" placeholder="Add a note before you approve or refuse"/>
+                        </group>
+                    </group>
+                    <field name="can_decide" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="res_id" invisible="1"/>
+                    <field name="res_model" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_credit_request_search" model="ir.ui.view">
+        <field name="name">prisma.credit.request.search</field>
+        <field name="model">prisma.credit.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="document_name"/>
+                <field name="requested_by_id"/>
+                <filter name="to_me" string="Waiting for Me" domain="[('state', '=', 'pending'), ('approver_ids', 'in', uid)]"/>
+                <filter name="pending" string="Waiting" domain="[('state', '=', 'pending')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="rejected" string="Refused" domain="[('state', '=', 'rejected')]"/>
+                <separator/>
+                <filter name="mine" string="My Requests" domain="[('requested_by_id', '=', uid)]"/>
+                <separator/>
+                <filter name="release" string="Document Releases" domain="[('request_type', '=', 'release')]"/>
+                <filter name="limit" string="Limit Changes" domain="[('request_type', 'in', ('limit', 'extension'))]"/>
+                <filter name="requested_on" string="Requested On" date="create_date"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Request" context="{'group_by': 'request_type'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_decider" string="Decided By" context="{'group_by': 'decided_by_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_credit_request_pivot" model="ir.ui.view">
+        <field name="name">prisma.credit.request.pivot</field>
+        <field name="model">prisma.credit.request</field>
+        <field name="arch" type="xml">
+            <pivot string="Approvals" sample="1">
+                <field name="decided_by_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_credit_request" model="ir.actions.act_window">
+        <field name="name">Credit Approvals</field>
+        <field name="res_model">prisma.credit.request</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing waiting for approval</p>
+            <p>Requests appear here when an order, invoice or delivery is held, or when someone asks for a new limit.</p>
+        </field>
+    </record>
+
+    <!-- credit extension views -->
+    <record id="view_credit_extension_list" model="ir.ui.view">
+        <field name="name">prisma.credit.extension.list</field>
+        <field name="model">prisma.credit.extension</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state != 'approved'">
+                <field name="account_id"/>
+                <field name="amount" sum="Total"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="reason"/>
+                <field name="approved_by_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_credit_extension_form" model="ir.ui.view">
+        <field name="name">prisma.credit.extension.form</field>
+        <field name="model">prisma.credit.extension</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_cancel" type="object" string="End Now" invisible="state != 'approved'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="account_id"/>
+                            <field name="amount"/>
+                            <field name="reason"/>
+                        </group>
+                        <group>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="approved_by_id"/>
+                            <field name="request_id" invisible="not request_id"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_credit_extension_search" model="ir.ui.view">
+        <field name="name">prisma.credit.extension.search</field>
+        <field name="model">prisma.credit.extension</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <filter name="active_ext" string="Active" domain="[('state', '=', 'approved')]"/>
+                <filter name="expired" string="Expired" domain="[('state', '=', 'expired')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_credit_extension" model="ir.actions.act_window">
+        <field name="name">Temporary Increases</field>
+        <field name="res_model">prisma.credit.extension</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active_ext': 1}</field>
+    </record>
+
+    <!-- credit level views -->
+    <record id="view_credit_level_list" model="ir.ui.view">
+        <field name="name">prisma.credit.approval.level.list</field>
+        <field name="model">prisma.credit.approval.level</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="max_amount"/>
+                <field name="request_types"/>
+                <field name="user_ids" widget="many2many_avatar_user"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_credit_level" model="ir.actions.act_window">
+        <field name="name">Approval Levels</field>
+        <field name="res_model">prisma.credit.approval.level</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add an approval level</p>
+            <p>Decide who may approve how much. A request goes to the first level whose amount covers it. Without levels, credit managers approve everything.</p>
+        </field>
+    </record>
+
+    <!-- credit event views -->
+    <record id="view_credit_event_list" model="ir.ui.view">
+        <field name="name">prisma.credit.event.list</field>
+        <field name="model">prisma.credit.event</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="outcome == 'blocked'" decoration-warning="outcome == 'held'" decoration-success="outcome == 'released'">
+                <field name="create_date" string="When"/>
+                <field name="partner_id"/>
+                <field name="checkpoint"/>
+                <field name="document_name"/>
+                <field name="amount" sum="Total"/>
+                <field name="exposure" optional="show"/>
+                <field name="credit_limit" optional="show"/>
+                <field name="outcome" widget="badge"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="message" optional="hide"/>
+                <button name="action_open_document" type="object" icon="open_in_new" title="Open document" invisible="not res_id"/>
+                <field name="res_id" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_credit_event_form" model="ir.ui.view">
+        <field name="name">prisma.credit.event.form</field>
+        <field name="model">prisma.credit.event</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_document" type="object" class="oe_stat_button" icon="description" string="Document" invisible="not res_id"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="create_date" string="When"/>
+                            <field name="account_id"/>
+                            <field name="checkpoint"/>
+                            <field name="document_name"/>
+                            <field name="outcome"/>
+                        </group>
+                        <group>
+                            <field name="amount"/>
+                            <field name="exposure"/>
+                            <field name="credit_limit"/>
+                            <field name="user_id"/>
+                            <field name="request_id"/>
+                            <field name="res_id" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="message"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_credit_event_search" model="ir.ui.view">
+        <field name="name">prisma.credit.event.search</field>
+        <field name="model">prisma.credit.event</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="document_name"/>
+                <field name="user_id"/>
+                <filter name="stopped" string="Stopped" domain="[('outcome', 'in', ('held', 'blocked'))]"/>
+                <filter name="warned" string="Warned" domain="[('outcome', '=', 'warned')]"/>
+                <filter name="released" string="Released" domain="[('outcome', '=', 'released')]"/>
+                <separator/>
+                <filter name="when" string="Date" date="create_date"/>
+                <group>
+                    <filter name="group_outcome" string="Outcome" context="{'group_by': 'outcome'}"/>
+                    <filter name="group_checkpoint" string="Where" context="{'group_by': 'checkpoint'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_credit_event_graph" model="ir.ui.view">
+        <field name="name">prisma.credit.event.graph</field>
+        <field name="model">prisma.credit.event</field>
+        <field name="arch" type="xml">
+            <graph string="Credit Checks" type="bar" stacked="1" sample="1">
+                <field name="create_date" interval="week"/>
+                <field name="outcome"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_credit_event_pivot" model="ir.ui.view">
+        <field name="name">prisma.credit.event.pivot</field>
+        <field name="model">prisma.credit.event</field>
+        <field name="arch" type="xml">
+            <pivot string="Credit Checks" sample="1">
+                <field name="checkpoint" type="row"/>
+                <field name="outcome" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_credit_event" model="ir.actions.act_window">
+        <field name="name">Check Log</field>
+        <field name="res_model">prisma.credit.event</field>
+        <field name="view_mode">list,graph,pivot,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No checks recorded yet</p>
+            <p>Every warning, hold, block and release is recorded here with the figures at that moment.</p>
+        </field>
+    </record>
+
+    <!-- credit dashboard views -->
+    <record id="view_credit_dashboard_form" model="ir.ui.view">
+        <field name="name">prisma.credit.dashboard.form</field>
+        <field name="model">prisma.credit.dashboard</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" edit="0" string="Credit Dashboard">
+                <header>
+                    <button name="action_refresh" type="object" string="Refresh Figures" class="btn-primary"/>
+                    <field name="refreshed_on" readonly="1" class="ms-3 text-muted"/>
+                </header>
+                <sheet>
+                    <div class="d-flex align-items-center mb-3">
+                        <h2 class="mb-0">Credit Dashboard</h2>
+                        <span class="ms-3 text-muted"><field name="company_id" readonly="1" options="{'no_open': True}" groups="base.group_multi_company"/></span>
+                        <span class="ms-auto text-muted">Credit used <field name="usage_percent" widget="progressbar" class="d-inline-block" style="width: 160px;"/></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_all" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Exposure</div>
+                                <div class="fs-3 fw-bold "><field name="total_exposure"/></div>
+                                <div class="text-muted small">Total owed and ordered</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_all" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Limits in use</div>
+                                <div class="fs-3 fw-bold "><field name="total_limit"/></div>
+                                <div class="text-muted small">Sum of customer limits</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_overdue" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Overdue</div>
+                                <div class="fs-3 fw-bold text-danger"><field name="total_overdue"/></div>
+                                <div class="text-muted small">Past due date</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_all" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Customers</div>
+                                <div class="fs-3 fw-bold "><field name="customer_count"/></div>
+                                <div class="text-muted small">With a credit file</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_over" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Over limit</div>
+                                <div class="fs-3 fw-bold text-danger"><field name="over_count"/></div>
+                                <div class="text-muted small">Customers</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_near" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Close to limit</div>
+                                <div class="fs-3 fw-bold text-warning"><field name="near_count"/></div>
+                                <div class="text-muted small">Customers</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_overdue" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Paying late</div>
+                                <div class="fs-3 fw-bold text-warning"><field name="overdue_count"/></div>
+                                <div class="text-muted small">Customers</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_hold" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">On hold</div>
+                                <div class="fs-3 fw-bold text-danger"><field name="hold_count"/></div>
+                                <div class="text-muted small">Customers</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_pending" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Waiting for approval</div>
+                                <div class="fs-3 fw-bold text-primary"><field name="pending_count"/></div>
+                                <div class="text-muted small">Requests</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_held_orders" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Orders held</div>
+                                <div class="fs-3 fw-bold text-primary"><field name="held_order_count"/></div>
+                                <div class="text-muted small">Sales orders</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_stopped" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Stopped</div>
+                                <div class="fs-3 fw-bold "><field name="stopped_30_count"/></div>
+                                <div class="text-muted small">Last 30 days</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_released" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Released</div>
+                                <div class="fs-3 fw-bold text-success"><field name="released_30_count"/></div>
+                                <div class="text-muted small">Last 30 days</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_reviews" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Reviews due</div>
+                                <div class="fs-3 fw-bold "><field name="review_due_count"/></div>
+                                <div class="text-muted small">Credit files</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-3 mb-3">
+                            <button name="action_open_extensions" type="object" class="btn btn-light border w-100 h-100 text-start p-3">
+                                <div class="text-muted small text-uppercase">Temporary increases</div>
+                                <div class="fs-3 fw-bold "><field name="extension_count"/></div>
+                                <div class="text-muted small">Active now</div>
+                            </button>
+                        </div>
+                    </div>
+                    <h4 class="mt-2">Ageing of open invoices</h4>
+                    <div class="row mb-3">
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">Not due</div><field name="aged_current" class="fw-bold"/></div></div>
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">1 to 30 days</div><field name="aged_1_30" class="fw-bold"/></div></div>
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">31 to 60 days</div><field name="aged_31_60" class="fw-bold text-warning"/></div></div>
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">61 to 90 days</div><field name="aged_61_90" class="fw-bold text-danger"/></div></div>
+                        <div class="col"><div class="border rounded p-2"><div class="text-muted small">Over 90 days</div><field name="aged_90" class="fw-bold text-danger"/></div></div>
+                    </div>
+                    <notebook>
+                        <page string="Needs attention" name="attention">
+                            <field name="attention_account_ids" readonly="1">
+                                <list>
+                                    <field name="partner_id"/>
+                                    <field name="effective_limit"/>
+                                    <field name="exposure"/>
+                                    <field name="overdue_amount"/>
+                                    <field name="oldest_overdue_days"/>
+                                    <field name="status" widget="badge" decoration-warning="status in ('warning', 'overdue')" decoration-danger="status in ('over', 'hold')"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Waiting for approval" name="pending">
+                            <field name="pending_request_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="partner_id"/>
+                                    <field name="request_type"/>
+                                    <field name="document_name"/>
+                                    <field name="amount"/>
+                                    <field name="requested_by_id" widget="many2one_avatar_user"/>
+                                    <field name="approver_ids" widget="many2many_avatar_user"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Largest exposure" name="top">
+                            <field name="top_account_ids" readonly="1">
+                                <list>
+                                    <field name="partner_id"/>
+                                    <field name="effective_limit"/>
+                                    <field name="exposure"/>
+                                    <field name="available"/>
+                                    <field name="usage_percent" widget="progressbar"/>
+                                    <field name="status" widget="badge"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <field name="currency_id" invisible="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_credit_dashboard" model="ir.actions.server">
+        <field name="name">Credit Dashboard</field>
+        <field name="model_id" ref="model_prisma_credit_dashboard"/>
+        <field name="state">code</field>
+        <field name="code">action = {'type': 'ir.actions.client', 'tag': 'prisma_credit_dashboard', 'name': 'Credit Dashboard'}</field>
+        <field name="group_ids" eval="[(4, ref('group_credit_user'))]"/>
+    </record>
+
+    <record id="action_credit_dashboard_client" model="ir.actions.client">
+        <field name="name">Credit Dashboard</field>
+        <field name="tag">prisma_credit_dashboard</field>
+    </record>
+
+    <!-- res partner views -->
+    <record id="view_partner_form_credit" model="ir.ui.view">
+        <field name="name">res.partner.form.prisma.credit</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_open_credit_file" type="object" class="oe_stat_button" icon="credit_score" groups="prisma_credit_control.group_credit_user" invisible="parent_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value"><field name="prisma_credit_available" widget="monetary" options="{'currency_field': 'prisma_credit_currency_id'}"/></span>
+                        <span class="o_stat_text">Credit Available</span>
+                    </div>
+                    <field name="prisma_credit_currency_id" invisible="1"/>
+                </button>
+            </div>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger mb-0" role="alert" invisible="not prisma_credit_on_hold" groups="prisma_credit_control.group_credit_user">
+                    This customer is on credit hold.
+                    <field name="prisma_credit_on_hold" invisible="1"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_list_credit" model="ir.ui.view">
+        <field name="name">res.partner.list.prisma.credit</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="prisma_credit_status" optional="hide" widget="badge" groups="prisma_credit_control.group_credit_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- sale order views -->
+    <record id="view_order_form_credit" model="ir.ui.view">
+        <field name="name">sale.order.form.prisma.credit</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[field[@name='partner_credit_warning']]" position="attributes">
+                <attribute name="invisible">partner_credit_warning == '' or prisma_credit_active</attribute>
+            </xpath>
+            <xpath expr="//div[field[@name='partner_credit_warning']]" position="after">
+                <div class="alert alert-warning mb-0" role="alert" invisible="prisma_credit_banner_level != 'warn'">
+                    <field name="prisma_credit_banner"/>
+                </div>
+                <div class="alert alert-danger mb-0 d-flex align-items-start" role="alert" invisible="prisma_credit_banner_level not in ('hold', 'block') or prisma_credit_state == 'approved'">
+                    <div class="flex-grow-1"><field name="prisma_credit_banner"/></div>
+                    <button name="action_prisma_credit_request" type="object" string="Request Approval" class="btn btn-sm btn-secondary ms-2" invisible="prisma_credit_state == 'pending' or prisma_credit_banner_level == 'block'"/>
+                </div>
+                <div class="alert alert-info mb-0" role="status" invisible="prisma_credit_state != 'pending'">
+                    This order is waiting for credit approval.
+                </div>
+                <field name="prisma_credit_banner_level" invisible="1"/>
+                <field name="prisma_credit_active" invisible="1"/>
+            </xpath>
+            <div name="button_box" position="inside">
+                <button name="action_prisma_open_credit_file" type="object" class="oe_stat_button" icon="credit_score" string="Credit File" groups="prisma_credit_control.group_credit_user" invisible="not partner_id or not prisma_credit_active"/>
+            </div>
+            <xpath expr="//group[@name='sale_info']" position="inside">
+                <field name="prisma_credit_state" readonly="1" invisible="not prisma_credit_state"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_quotation_tree_credit" model="ir.ui.view">
+        <field name="name">sale.order.quotation.list.prisma.credit</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="before">
+                <field name="prisma_credit_state" optional="show" widget="badge" decoration-info="prisma_credit_state == 'pending'" decoration-success="prisma_credit_state == 'approved'" decoration-danger="prisma_credit_state == 'rejected'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_credit" model="ir.ui.view">
+        <field name="name">sale.order.search.prisma.credit</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='my_sale_orders_filter']" position="after">
+                <filter name="prisma_credit_pending" string="Waiting for Credit Approval" domain="[('prisma_credit_state', '=', 'pending')]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- account move views -->
+    <record id="view_move_form_credit" model="ir.ui.view">
+        <field name="name">account.move.form.prisma.credit</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" invisible="prisma_credit_banner_level != 'warn'">
+                    <field name="prisma_credit_banner"/>
+                </div>
+                <div class="alert alert-danger mb-0 d-flex align-items-start" role="alert" invisible="prisma_credit_banner_level not in ('hold', 'block')">
+                    <div class="flex-grow-1"><field name="prisma_credit_banner"/></div>
+                    <button name="action_prisma_credit_request" type="object" string="Request Approval" class="btn btn-sm btn-secondary ms-2" invisible="prisma_credit_banner_level == 'block'" groups="prisma_credit_control.group_credit_user"/>
+                </div>
+                <field name="prisma_credit_banner_level" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- res config settings views -->
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.prisma.credit</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="60"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Credit Control" data-string="Credit Control" name="prisma_credit_control" groups="prisma_credit_control.group_credit_manager">
+                    <block title="Credit control" name="prisma_credit_main">
+                        <setting id="prisma_credit_enabled" company_dependent="1" help="Check customers' credit on orders, invoices, deliveries, Point of Sale and the website. Switch off to stop every check without losing any settings.">
+                            <field name="prisma_credit_enabled"/>
+                        </setting>
+                        <setting id="prisma_credit_policy" company_dependent="1" string="Default policy" help="Used for customers who have no policy of their own and no tag linked to a policy.">
+                            <field name="prisma_credit_policy_id" options="{'no_create': True}"/>
+                            <div class="mt8">
+                                <button name="%(prisma_credit_control.action_credit_policy)d" type="action" string="Policies" icon="arrow_forward" class="btn-link"/>
+                            </div>
+                        </setting>
+                        <setting id="prisma_credit_controller" company_dependent="1" string="Credit controller" help="Receives review reminders for customers without a controller of their own.">
+                            <field name="prisma_credit_controller_id"/>
+                        </setting>
+                        <setting id="prisma_credit_banner" company_dependent="1" help="Show the customer's credit position on quotations and draft invoices before anyone confirms them.">
+                            <field name="prisma_credit_show_banner"/>
+                        </setting>
+                    </block>
+                    <block title="Approvals" name="prisma_credit_approvals">
+                        <setting id="prisma_credit_levels" string="Approval levels" help="Decide who may release how much. Without levels, credit managers approve every request.">
+                            <button name="%(prisma_credit_control.action_credit_level)d" type="action" string="Approval Levels" icon="arrow_forward" class="btn-link"/>
+                        </setting>
+                        <setting id="prisma_credit_notify_approvers" company_dependent="1" help="Approvers get a to do and an email for every new request.">
+                            <field name="prisma_credit_notify_approvers"/>
+                        </setting>
+                        <setting id="prisma_credit_self_approve" company_dependent="1" help="Credit managers see Approve and Continue on a held document and do not need to fill in a separate request.">
+                            <field name="prisma_credit_manager_self_approve"/>
+                        </setting>
+                        <setting id="prisma_credit_continue" company_dependent="1" help="After approval the order is confirmed or the invoice posted automatically.">
+                            <field name="prisma_credit_auto_continue"/>
+                        </setting>
+                        <setting id="prisma_credit_auto_release" company_dependent="1" help="Waiting requests are approved on their own once a payment brings the customer back within the terms. Checked every hour.">
+                            <field name="prisma_credit_auto_release"/>
+                        </setting>
+                    </block>
+                    <block title="Messages and reviews" name="prisma_credit_messages">
+                        <setting id="prisma_credit_note" company_dependent="1" help="Add a note to the order or invoice whenever a warning is shown at confirmation.">
+                            <field name="prisma_credit_note_on_warning"/>
+                        </setting>
+                        <setting id="prisma_credit_customer" company_dependent="1" help="Email the customer when an order waits for credit approval.">
+                            <field name="prisma_credit_notify_customer"/>
+                            <div class="mt8" invisible="not prisma_credit_notify_customer">
+                                <field name="prisma_credit_customer_template_id" placeholder="Standard email"/>
+                            </div>
+                        </setting>
+                        <setting id="prisma_credit_reviews" company_dependent="1" help="Create a to do for the credit controller when a customer's credit review is due. The interval is set on each policy.">
+                            <field name="prisma_credit_review_reminders"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_credit_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="res_config_settings_view_form"/>
+        <field name="context">{'module': 'prisma_credit_control'}</field>
+    </record>
+
+    <!-- credit menus -->
+    <menuitem id="menu_credit_root" name="Credit Control" sequence="45"
+              web_icon="prisma_credit_control,static/description/icon.png"
+              groups="group_credit_user"/>
+
+    <menuitem id="menu_credit_dashboard" name="Dashboard" parent="menu_credit_root"
+              action="action_credit_dashboard_client" sequence="1"/>
+
+    <menuitem id="menu_credit_customers" name="Customers" parent="menu_credit_root" sequence="10"/>
+    <menuitem id="menu_credit_accounts" name="Credit Files" parent="menu_credit_customers"
+              action="action_credit_account" sequence="1"/>
+    <menuitem id="menu_credit_requests" name="Approvals" parent="menu_credit_customers"
+              action="action_credit_request" sequence="2"/>
+    <menuitem id="menu_credit_extensions" name="Temporary Increases" parent="menu_credit_customers"
+              action="action_credit_extension" sequence="3"/>
+
+    <menuitem id="menu_credit_reporting" name="Reporting" parent="menu_credit_root" sequence="20"/>
+    <menuitem id="menu_credit_analysis" name="Exposure Analysis" parent="menu_credit_reporting"
+              action="action_credit_account_analysis" sequence="1"/>
+    <menuitem id="menu_credit_events" name="Check Log" parent="menu_credit_reporting"
+              action="action_credit_event" sequence="2"/>
+
+    <menuitem id="menu_credit_config" name="Configuration" parent="menu_credit_root" sequence="90"
+              groups="group_credit_manager"/>
+    <menuitem id="menu_credit_settings" name="Settings" parent="menu_credit_config"
+              action="action_credit_settings" sequence="1"/>
+    <menuitem id="menu_credit_policies" name="Policies" parent="menu_credit_config"
+              action="action_credit_policy" sequence="2"/>
+    <menuitem id="menu_credit_levels" name="Approval Levels" parent="menu_credit_config"
+              action="action_credit_level" sequence="3"/>
+</odoo>

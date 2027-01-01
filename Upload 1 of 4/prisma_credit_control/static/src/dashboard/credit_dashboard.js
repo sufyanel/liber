@@ -1,11 +1,11 @@
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
+import { loadBundle } from "@web/core/assets";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { useChart } from "@web/core/utils/chart_hook";
 import { formatDate, formatDateTime } from "@web/core/l10n/dates";
 import { formatFloat, formatMonetary } from "@web/views/fields/formatters";
-import { ControlPanel } from "@web/search/control_panel/control_panel";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 import { Component, onWillStart, proxy, t, useProps } from "@odoo/owl";
@@ -40,6 +40,15 @@ const AGEING = [
     { key: "aged_90", label: _t("Over 90 days") },
 ];
 
+const CHECKPOINTS = {
+    sale: _t("Quotation confirmation"),
+    invoice: _t("Invoice posting"),
+    delivery: _t("Delivery validation"),
+    pos: _t("Point of Sale"),
+    website: _t("Website checkout"),
+    manual: _t("Manual check"),
+};
+
 const FOCUS = {
     all: { label: _t("All credit files"), test: () => true },
     over: { label: _t("Over limit"), test: (a) => a.status === "over" },
@@ -52,69 +61,59 @@ const FOCUS = {
     attention: { label: _t("Needs attention"), test: (a) => ["over", "overdue", "hold"].includes(a.status) },
     pending: { label: _t("Waiting for approval"), test: (a) => a.pending > 0 },
     exposure: { label: _t("With exposure"), test: (a) => a.exposure > 0 },
+    limited: { label: _t("With a limit"), test: (a) => a.limit > 0 },
+    extension: { label: _t("With a temporary increase"), test: (a) => a.extension > 0 },
+    exempt: { label: _t("Exempt from checks"), test: (a) => a.exempt },
+    duesoon: { label: _t("Invoices due in 30 days"), test: (a) => a.dueSoon > 0 },
+    ordered: { label: _t("Orders not invoiced"), test: (a) => a.uninvoiced > 0 },
+    reviewsoon: { label: _t("Review in the next 30 days"),
+        test: (a, today) => a.nextReview && a.nextReview > today && a.nextReview <= today.plus({ days: 30 }) },
 };
 
 const COLUMNS = [
     { key: "name", label: _t("Customer"), sort: (a) => a.name.toLowerCase(), align: "start" },
     { key: "salesperson", label: _t("Salesperson"), sort: (a) => (a.salesperson ? a.salesperson[1] : ""), align: "start" },
-    { key: "policy", label: _t("Policy"), sort: (a) => (a.policy ? a.policy[1] : ""), align: "start" },
     { key: "limit", label: _t("Limit in use"), sort: (a) => a.limit },
+    { key: "receivable", label: _t("Open invoices"), sort: (a) => a.receivable },
+    { key: "uninvoiced", label: _t("Orders"), sort: (a) => a.uninvoiced },
+    { key: "unallocated", label: _t("Unallocated"), sort: (a) => a.unallocated },
     { key: "exposure", label: _t("Exposure"), sort: (a) => a.exposure },
     { key: "available", label: _t("Available"), sort: (a) => a.available },
     { key: "usage", label: _t("Used"), sort: (a) => a.usage },
     { key: "overdue", label: _t("Overdue"), sort: (a) => a.overdue },
     { key: "oldest", label: _t("Days late"), sort: (a) => a.oldest },
+    { key: "review", label: _t("Next review"), sort: (a) => (a.nextReview ? a.nextReview.toISODate() : "9999"), align: "start" },
     { key: "status", label: _t("Status"), sort: (a) => ACCOUNT_STATUS[a.status]?.order || 9, align: "start" },
 ];
 
 function textColor() {
     const v = getComputedStyle(document.documentElement).getPropertyValue("--o-main-text-color");
-    return (v && v.trim()) || "#495057";
+    return (v && v.trim()) || "#555759";
 }
 
-class AgeingChart extends Component {
+// colours of Odoo's own dashboards
+const BLUE = "#4EA7F2";
+const RED = "#EA6175";
+const GREEN = "#43C5B1";
+const ORANGE = "#F4A261";
+const YELLOW = "#FFD86D";
+const PURPLE = "#8481DD";
+const GREY = "#C8CDD3";
+
+/** Chart card body in the style of the Dashboards app. */
+class CreditChart extends Component {
     static template = "prisma_credit_control.CreditChart";
-    props = useProps({ buckets: t.array(), money: t.function(), onSelect: t.function(), selected: t.string().optional() });
-
-    setup() {
-        this.chart = useChart(() => this.getConfig());
-    }
-
-    getConfig() {
-        const colors = ["#017E84", "#E9A23B", "#E07A3F", "#D44C59", "#9B2C3B"];
-        const color = textColor();
-        const buckets = this.props.buckets;
-        return {
-            type: "bar",
-            data: {
-                labels: buckets.map((b) => b.label),
-                datasets: [{
-                    data: buckets.map((b) => b.amount),
-                    backgroundColor: buckets.map((b, i) => (this.props.selected === b.key ? "#714B67" : colors[i])),
-                    maxBarThickness: 46,
-                }],
-            },
-            options: {
-                maintainAspectRatio: false,
-                animation: false,
-                onClick: (event, elements) => elements.length && this.props.onSelect(buckets[elements[0].index]),
-                onHover: (event, elements) => {
-                    event.native.target.style.cursor = elements.length ? "pointer" : "default";
-                },
-                scales: {
-                    x: { grid: { display: false }, ticks: { color } },
-                    y: { beginAtZero: true, ticks: { color, callback: (v) => this.props.money(v) }, grid: { color: "rgba(0,0,0,0.05)" } },
-                },
-                plugins: { legend: { display: false },
-                    tooltip: { callbacks: { label: (c) => this.props.money(c.parsed.y) } } },
-            },
-        };
-    }
-}
-
-class ExposureChart extends Component {
-    static template = "prisma_credit_control.CreditChart";
-    props = useProps({ accounts: t.array(), money: t.function(), onSelect: t.function() });
+    props = useProps({
+        type: t.string(),
+        labels: t.array(),
+        datasets: t.array(),
+        format: t.function().optional(),
+        onSelect: t.function().optional(),
+        stacked: t.boolean().optional(false),
+        horizontal: t.boolean().optional(false),
+        legend: t.boolean().optional(false),
+        height: t.number().optional(280),
+    });
 
     setup() {
         this.chart = useChart(() => this.getConfig());
@@ -122,84 +121,63 @@ class ExposureChart extends Component {
 
     getConfig() {
         const color = textColor();
-        const list = this.props.accounts;
-        return {
-            type: "bar",
-            data: {
-                labels: list.map((a) => a.name),
-                datasets: [
-                    { label: _t("Exposure"), data: list.map((a) => a.exposure),
-                        backgroundColor: list.map((a) => (a.limit && a.exposure > a.limit ? "#D44C59" : "#714B67")) },
-                    { label: _t("Limit in use"), data: list.map((a) => a.limit), backgroundColor: "rgba(1, 126, 132, 0.35)" },
-                ],
+        const format = this.props.format || ((v) => v);
+        const round = this.props.type === "doughnut";
+        const indexAxis = this.props.horizontal ? "y" : "x";
+        const valueAxis = this.props.horizontal ? "x" : "y";
+        const options = {
+            maintainAspectRatio: false,
+            animation: false,
+            indexAxis,
+            onClick: (event, elements) => {
+                if (elements.length && this.props.onSelect) {
+                    this.props.onSelect(elements[0].index, elements[0].datasetIndex);
+                }
             },
-            options: {
-                indexAxis: "y",
-                maintainAspectRatio: false,
-                animation: false,
-                onClick: (event, elements) => elements.length && this.props.onSelect(list[elements[0].index]),
-                onHover: (event, elements) => {
-                    event.native.target.style.cursor = elements.length ? "pointer" : "default";
+            onHover: (event, elements) => {
+                event.native.target.style.cursor = elements.length && this.props.onSelect ? "pointer" : "default";
+            },
+            plugins: {
+                legend: {
+                    display: this.props.legend || round,
+                    position: round ? "right" : "bottom",
+                    labels: { color, boxWidth: 12, usePointStyle: round },
                 },
-                scales: {
-                    x: { beginAtZero: true, ticks: { color, callback: (v) => this.props.money(v) }, grid: { color: "rgba(0,0,0,0.05)" } },
-                    y: { grid: { display: false }, ticks: { color, autoSkip: false,
-                        callback(value) {
-                            const label = this.getLabelForValue(value);
-                            return label.length > 22 ? `${label.slice(0, 21)}…` : label;
-                        } } },
+                tooltip: {
+                    callbacks: {
+                        label: (c) => `${c.dataset.label || c.label}: ${format(round ? c.parsed : c.parsed[valueAxis])}`,
+                    },
                 },
-                plugins: { legend: { position: "bottom", labels: { color, boxWidth: 12 } },
-                    tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${this.props.money(c.parsed.x)}` } } },
             },
         };
+        if (round) {
+            options.cutout = "62%";
+        } else {
+            options.scales = {
+                [indexAxis]: { stacked: this.props.stacked, grid: { display: false },
+                    ticks: { color, maxRotation: 0, autoSkipPadding: 10 } },
+                [valueAxis]: { stacked: this.props.stacked, beginAtZero: true, border: { display: false },
+                    grid: { color: "rgba(0, 0, 0, 0.06)" }, ticks: { color, callback: (v) => format(v), maxTicksLimit: 6 } },
+            };
+        }
+        return { type: this.props.type, data: { labels: this.props.labels, datasets: this.props.datasets }, options };
     }
 }
 
-class ChecksChart extends Component {
-    static template = "prisma_credit_control.CreditChart";
-    props = useProps({ days: t.array(), onSelect: t.function() });
-
-    setup() {
-        this.chart = useChart(() => this.getConfig());
-    }
-
-    getConfig() {
-        const color = textColor();
-        const days = this.props.days;
-        return {
-            type: "bar",
-            data: {
-                labels: days.map((d) => d.day.toFormat("dd LLL")),
-                datasets: Object.entries(OUTCOMES).map(([key, info]) => ({
-                    label: info.label, data: days.map((d) => d[key] || 0), backgroundColor: info.color, outcome: key,
-                })),
-            },
-            options: {
-                maintainAspectRatio: false,
-                animation: false,
-                onClick: (event, elements) => {
-                    if (elements.length) {
-                        const el = elements[0];
-                        this.props.onSelect(days[el.index], Object.keys(OUTCOMES)[el.datasetIndex]);
-                    }
-                },
-                onHover: (event, elements) => {
-                    event.native.target.style.cursor = elements.length ? "pointer" : "default";
-                },
-                scales: {
-                    x: { stacked: true, grid: { display: false }, ticks: { color, maxRotation: 0, autoSkipPadding: 10 } },
-                    y: { stacked: true, beginAtZero: true, ticks: { color, precision: 0 }, grid: { color: "rgba(0,0,0,0.05)" } },
-                },
-                plugins: { legend: { position: "bottom", labels: { color, boxWidth: 12 } } },
-            },
-        };
-    }
+class CreditScore extends Component {
+    static template = "prisma_credit_control.Score";
+    props = useProps({
+        title: t.string(),
+        value: t.any(),
+        base: t.any().optional(""),
+        tone: t.string().optional(""),
+        click: t.function().optional(),
+    });
 }
 
 export class PrismaCreditDashboard extends Component {
     static template = "prisma_credit_control.CreditDashboard";
-    static components = { ControlPanel, Dropdown, AgeingChart, ExposureChart, ChecksChart };
+    static components = { Dropdown, CreditChart, Score: CreditScore };
 
     props = useProps(standardActionServiceProps);
 
@@ -210,6 +188,7 @@ export class PrismaCreditDashboard extends Component {
         this.STATUS = ACCOUNT_STATUS;
         this.COLUMNS = COLUMNS;
         this.OUTCOMES = OUTCOMES;
+        this.CHECKPOINTS = CHECKPOINTS;
         const ctx = this.props.action.context || {};
         this.state = proxy({
             loading: true,
@@ -225,7 +204,9 @@ export class PrismaCreditDashboard extends Component {
             busy: false,
         });
         onWillStart(async () => {
-            this.isAdmin = await user.hasGroup("base.group_system");
+            // the charts are child components; Chart.js has to be loaded first
+            const [isAdmin] = await Promise.all([user.hasGroup("base.group_system"), loadBundle("web.chartjs_lib")]);
+            this.isAdmin = isAdmin;
             await this.load();
         });
     }
@@ -245,7 +226,12 @@ export class PrismaCreditDashboard extends Component {
             "exposure", "available", "usage_percent", "overdue_amount", "oldest_overdue_days",
             "aged_current", "aged_1_30", "aged_31_60", "aged_61_90", "aged_90", "status", "next_review_date",
             "refreshed_on", "exempt"].map(f);
-        const [companyRec, accounts, requests, events, extensions, policies] = await Promise.all([
+        const since90 = DateTime.now().minus({ days: 89 }).startOf("day").toISODate();
+        const since30 = since.toISODate();
+        const in30 = DateTime.now().plus({ days: 30 }).toISODate();
+        const todayIso = DateTime.now().toISODate();
+        const safe = (promise) => promise.catch(() => null);
+        const [companyRec, accounts, requests, events, extensionRows, policies, decided, invoiced, collected, dueSoon] = await Promise.all([
             this.orm.read("res.company", [company], ["name", "currency_id"]),
             this.orm.searchRead(E.model("account"), [[f("company_id"), "=", company], [f("active"), "=", true]], accountFields, { limit: 10000 }),
             this.orm.searchRead(E.model("request"), [[f("company_id"), "=", company], [f("state"), "=", "pending"]],
@@ -254,9 +240,45 @@ export class PrismaCreditDashboard extends Component {
             this.orm.searchRead(E.model("event"), [[f("company_id"), "=", company], ["create_date", ">=", sinceStr]],
                 [f("partner_id"), f("account_id"), f("outcome"), f("amount"), f("document_name"), f("checkpoint"), f("res_model"), f("res_id"), "create_date"],
                 { order: "create_date desc", limit: 5000 }),
-            this.orm.searchCount(E.model("extension"), [[f("company_id"), "=", company], [f("state"), "=", "approved"]]),
+            this.orm.searchRead(E.model("extension"), [[f("company_id"), "=", company], [f("state"), "=", "approved"]],
+                [f("account_id"), f("amount"), f("date_end")], { limit: 5000 }),
             this.orm.searchRead(E.model("policy"), [[f("company_id"), "=", company]], [E.field("name")]),
+            this.orm.searchRead(E.model("request"), [[f("company_id"), "=", company], [f("state"), "in", ["approved", "refused"]],
+                [f("decided_on"), ">=", sinceStr]], [f("account_id"), f("state"), f("amount"), f("decided_on"), "create_date"],
+            { limit: 5000 }),
+            safe(this.orm.formattedReadGroup("account.move", [["company_id", "=", company], ["state", "=", "posted"],
+                ["move_type", "in", ["out_invoice", "out_refund"]], ["invoice_date", ">=", since90]],
+            ["commercial_partner_id"], ["amount_total_signed:sum", "__count"])),
+            safe(this.orm.formattedReadGroup("account.payment", [["company_id", "=", company], ["partner_type", "=", "customer"],
+                ["payment_type", "=", "inbound"], ["state", "in", ["in_process", "paid"]], ["date", ">=", since30]],
+            ["partner_id"], ["amount_company_currency_signed:sum", "__count"])),
+            safe(this.orm.formattedReadGroup("account.move", [["company_id", "=", company], ["state", "=", "posted"],
+                ["move_type", "=", "out_invoice"], ["payment_state", "in", ["not_paid", "partial"]],
+                ["invoice_date_due", ">=", todayIso], ["invoice_date_due", "<=", in30]],
+            ["commercial_partner_id"], ["amount_residual_signed:sum", "__count"])),
         ]);
+        const byPartner = (groups, field, amountKey) => {
+            const map = {};
+            for (const g of groups || []) {
+                if (g[field]) {
+                    map[g[field][0]] = { amount: g[amountKey] || 0, count: g.__count || 0 };
+                }
+            }
+            return map;
+        };
+        const invoicedBy = byPartner(invoiced, "commercial_partner_id", "amount_total_signed:sum");
+        const collectedBy = byPartner(collected, "partner_id", "amount_company_currency_signed:sum");
+        const dueBy = byPartner(dueSoon, "commercial_partner_id", "amount_residual_signed:sum");
+        const extensionBy = {};
+        for (const x of extensionRows) {
+            const acc = x[f("account_id")];
+            if (acc) {
+                const entry = extensionBy[acc[0]] || (extensionBy[acc[0]] = { amount: 0, ending: null });
+                entry.amount += x[f("amount")] || 0;
+                const end = x[f("date_end")] ? DateTime.fromISO(x[f("date_end")]) : null;
+                entry.ending = end && (!entry.ending || end < entry.ending) ? end : entry.ending;
+            }
+        }
         const today = DateTime.now().startOf("day");
         const pendingBy = {};
         for (const r of requests) {
@@ -290,6 +312,14 @@ export class PrismaCreditDashboard extends Component {
             refreshed: a[f("refreshed_on")],
             exempt: a[f("exempt")],
             pending: pendingBy[a.id] || 0,
+            lastReview: null,
+            invoiced90: invoicedBy[a[f("partner_id")]?.[0]]?.amount || 0,
+            invoices90: invoicedBy[a[f("partner_id")]?.[0]]?.count || 0,
+            collected30: collectedBy[a[f("partner_id")]?.[0]]?.amount || 0,
+            payments30: collectedBy[a[f("partner_id")]?.[0]]?.count || 0,
+            dueSoon: dueBy[a[f("partner_id")]?.[0]]?.amount || 0,
+            dueSoonCount: dueBy[a[f("partner_id")]?.[0]]?.count || 0,
+            extensionEnd: extensionBy[a.id]?.ending || null,
         }));
         const days = [];
         for (let d = since; d <= today; d = d.plus({ days: 1 })) {
@@ -320,7 +350,15 @@ export class PrismaCreditDashboard extends Component {
                 resModel: e[f("res_model")], resId: e[f("res_id")],
                 date: DateTime.fromSQL(e.create_date, { zone: "utc" }).setZone("default"),
             })),
-            extensions,
+            extensions: extensionRows.length,
+            accountingAccess: invoiced !== null && dueSoon !== null,
+            paymentsAccess: collected !== null,
+            decided: decided.map((r) => ({
+                account: r[f("account_id")], state: r[f("state")], amount: r[f("amount")] || 0,
+                hours: r[f("decided_on")] && r.create_date
+                    ? DateTime.fromSQL(r[f("decided_on")], { zone: "utc" }).diff(DateTime.fromSQL(r.create_date, { zone: "utc" }), "hours").hours
+                    : 0,
+            })),
             policies: policies.map((p) => ({ id: p.id, name: p[E.field("name")] })),
             days,
             refreshedAt: (() => {
@@ -338,6 +376,96 @@ export class PrismaCreditDashboard extends Component {
 
     money(value) {
         return formatMonetary(value || 0, { currencyId: this.state.data?.currencyId, digits: [16, 0] });
+    }
+
+    /** Money for the score cards: large amounts in thousands or millions. */
+    bigMoney(value) {
+        const abs = Math.abs(value || 0);
+        const currencyId = this.state.data?.currencyId;
+        if (abs >= 1e7) {
+            return formatMonetary(value / 1e6, { currencyId, digits: [16, 1] }) + "M";
+        }
+        if (abs >= 1e5) {
+            return formatMonetary(value / 1e3, { currencyId, digits: [16, 0] }) + "k";
+        }
+        return formatMonetary(value || 0, { currencyId, digits: [16, 0] });
+    }
+
+    count(value) {
+        return formatFloat(value || 0, { digits: [16, 0] });
+    }
+
+    bar(value, rows, field) {
+        const max = Math.max(...rows.map((r) => Math.abs(r[field] || 0)), 0);
+        const width = max ? Math.round((Math.abs(value || 0) / max) * 100) : 0;
+        return `background: linear-gradient(to right, var(--pcd-bar) ${width}%, transparent ${width}%);`;
+    }
+
+    // ------------------------------------------------------------------
+    // charts
+    // ------------------------------------------------------------------
+
+    get ageingChart() {
+        const rows = this.ageing;
+        return {
+            labels: rows.map((b) => String(b.label)),
+            datasets: [{ label: String(_t("Open invoices")), data: rows.map((b) => b.amount),
+                backgroundColor: [GREEN, YELLOW, ORANGE, RED, "#B5475A"], borderRadius: 3, maxBarThickness: 56 }],
+        };
+    }
+
+    get statusChart() {
+        const colors = { hold: RED, over: "#F08A5D", overdue: ORANGE, warning: YELLOW, ok: GREEN, none: GREY };
+        const rows = this.statusList;
+        return {
+            rows,
+            labels: rows.map((s) => String(s.label)),
+            datasets: [{ label: String(_t("Customers")), data: rows.map((s) => s.count),
+                backgroundColor: rows.map((s) => colors[s.key]), borderWidth: 1 }],
+        };
+    }
+
+    get checksChart() {
+        const colors = { blocked: RED, held: ORANGE, warned: YELLOW, released: BLUE, passed: GREEN };
+        const days = this.state.data.days;
+        return {
+            labels: days.map((d) => d.day.toFormat("dd LLL")),
+            datasets: Object.entries(OUTCOMES).map(([key, info]) => ({
+                label: String(info.label), data: days.map((d) => d[key] || 0), backgroundColor: colors[key],
+            })),
+        };
+    }
+
+    get exposureChart() {
+        const list = this.topExposure.slice(0, 8);
+        return {
+            list,
+            labels: list.map((a) => (a.name.length > 24 ? `${a.name.slice(0, 23)}…` : a.name)),
+            datasets: [
+                { label: String(_t("Exposure")), data: list.map((a) => a.exposure),
+                    backgroundColor: list.map((a) => (a.limit && a.exposure > a.limit ? RED : BLUE)), borderRadius: 3 },
+                { label: String(_t("Limit in use")), data: list.map((a) => a.limit), backgroundColor: "rgba(67, 197, 177, 0.55)", borderRadius: 3 },
+            ],
+        };
+    }
+
+    onAgeing = (index) => this.openAgeing(this.ageing[index].key);
+    onStatus = (index) => this.openFocus(this.statusChart.rows[index].key === "none" ? "nolimit" : this.statusChart.rows[index].key, this.statusChart.rows[index].label);
+    onChecks = (index, datasetIndex) => this.selectChecks(this.state.data.days[index], Object.keys(OUTCOMES)[datasetIndex]);
+    onExposure = (index) => this.openAccount(this.exposureChart.list[index]);
+
+    /** Open the standard list of credit files behind a figure. */
+    openFocus(key, label) {
+        const test = key in ACCOUNT_STATUS && !FOCUS[key]
+            ? (a) => a.status === key
+            : FOCUS[key].test;
+        const ids = this.rows.filter((r) => test(r, this.state.data.today)).map((r) => r.id);
+        return this.openAction(E.accountAction, [["id", "in", ids]], label || FOCUS[key]?.label);
+    }
+
+    openAgeing(key) {
+        const ids = this.rows.filter((r) => r.ageing[key] > 0).map((r) => r.id);
+        return this.openAction(E.accountAction, [["id", "in", ids]], AGEING.find((b) => b.key === key).label);
     }
 
     moneyShort = (value) => {
@@ -409,30 +537,132 @@ export class PrismaCreditDashboard extends Component {
             released: events.filter((e) => e.outcome === "released").length,
             requests,
             events,
+            limitedCount: limited.length,
+            headroom: limited.reduce((t, r) => t + Math.max(r.available, 0), 0),
+            excess: limited.reduce((t, r) => t + Math.max(r.exposure - r.limit, 0), 0),
+            extensionAmount: sum("extension"),
+            extensionCount: rows.filter((r) => r.extension > 0).length,
+            extensionEnding: rows.filter((r) => r.extensionEnd && r.extensionEnd <= this.state.data.today.plus({ days: 7 })).length,
+            exempt: rows.filter((r) => r.exempt).length,
+            reviewSoon: rows.filter((r) => FOCUS.reviewsoon.test(r, this.state.data.today)).length,
+            invoiced90: sum("invoiced90"),
+            invoices90: sum("invoices90"),
+            collected30: sum("collected30"),
+            payments30: sum("payments30"),
+            dueSoon: sum("dueSoon"),
+            dueSoonCount: sum("dueSoonCount"),
+            dueSoonCustomers: rows.filter((r) => r.dueSoon > 0).length,
+            dso: sum("invoiced90") > 0 ? (sum("receivable") / sum("invoiced90")) * 90 : 0,
+            overduePct: sum("receivable") > 0 ? (sum("overdue") / sum("receivable")) * 100 : 0,
+            avgDaysLate: (() => {
+                const late = rows.filter((r) => r.overdue > 0);
+                const weight = late.reduce((t, r) => t + r.overdue, 0);
+                return weight ? late.reduce((t, r) => t + r.oldest * r.overdue, 0) / weight : 0;
+            })(),
+            oldestLate: Math.max(0, ...rows.map((r) => r.oldest || 0)),
+            ordered: rows.filter((r) => r.uninvoiced > 0).length,
+            decided: this.state.data.decided.filter((r) => !r.account || ids.has(r.account[0])),
         };
     }
 
-    get kpis() {
+    get summary() {
         const t = this.totals;
         return [
-            { key: "exposure", label: _t("Exposure"), value: this.money(t.exposure),
-                note: _t("%s owed, %s ordered", this.moneyShort(t.receivable), this.moneyShort(t.uninvoiced)) },
-            { key: "all", label: _t("Limits in use"), value: this.money(t.limit),
-                note: _t("%s used", this.pct(t.usage)), tone: t.usage > 100 ? "danger" : "" },
-            { key: "overdue", label: _t("Overdue"), value: this.money(t.overdue), tone: t.overdue ? "danger" : "",
-                note: _t("%s customers paying late", t.late) },
-            { key: "unallocated", label: _t("Unallocated payments"), value: this.money(t.unallocated),
-                note: _t("Received, not matched to invoices") },
-            { key: "over", label: _t("Over limit"), value: t.over, tone: t.over ? "danger" : "", note: _t("Customers") },
-            { key: "warning", label: _t("Close to limit"), value: t.warning, tone: t.warning ? "warning" : "", note: _t("Customers") },
-            { key: "hold", label: _t("On hold"), value: t.hold, tone: t.hold ? "danger" : "", note: _t("Customers") },
-            { key: "pending", label: _t("Waiting for approval"), value: t.pendingCount, tone: t.pendingCount ? "warning" : "",
-                note: t.pendingCount ? _t("%s, %s orders held", this.money(t.pendingAmount), t.heldOrders) : _t("Nothing waiting") },
-            { key: "nolimit", label: _t("No limit"), value: t.nolimit, note: _t("Customers") },
-            { key: "review", label: _t("Reviews due"), value: t.review, tone: t.review ? "warning" : "", note: _t("Credit files") },
-            { key: "stopped", label: _t("Stopped"), value: t.stopped, note: _t("Last 30 days, %s released", t.released) },
-            { key: "extensions", label: _t("Temporary increases"), value: this.state.data.extensions, note: _t("Active now") },
+            { key: "exposure", label: _t("Exposure"), value: this.money(t.exposure) },
+            { key: "receivable", label: _t("Open invoices"), value: this.money(t.receivable) },
+            { key: "ordered", label: _t("Orders not invoiced"), value: this.money(t.uninvoiced) },
+            { key: "unallocated", label: _t("Unallocated payments"), value: this.money(t.unallocated) },
+            { key: "overdue", label: _t("Overdue"), value: this.money(t.overdue), tone: t.overdue ? "danger" : "" },
+            { key: "limited", label: _t("Limits in use"), value: this.money(t.limit) },
+            { key: "usage", label: _t("Limits used"), value: this.pct(t.usage), tone: t.usage > 100 ? "danger" : "" },
+            { key: "over", label: _t("Over limit"), value: t.over, tone: t.over ? "danger" : "" },
+            { key: "hold", label: _t("On hold"), value: t.hold, tone: t.hold ? "danger" : "" },
+            { key: "pending", label: _t("Waiting for approval"), value: t.pendingCount, tone: t.pendingCount ? "warning" : "" },
         ];
+    }
+
+    get bySalesperson() {
+        return this.groupRows((r) => r.salesperson, _t("No salesperson"));
+    }
+
+    get byPolicy() {
+        return this.groupRows((r) => r.policy, _t("No policy"));
+    }
+
+    groupRows(keyOf, emptyLabel) {
+        const groups = new Map();
+        for (const r of this.rows) {
+            const k = keyOf(r);
+            const id = k ? k[0] : 0;
+            const g = groups.get(id) || { id, name: k ? k[1] : emptyLabel, customers: 0, exposure: 0, overdue: 0, over: 0, limit: 0 };
+            g.customers += 1;
+            g.exposure += r.exposure;
+            g.overdue += r.overdue;
+            g.limit += r.limit;
+            g.over += r.status === "over" ? 1 : 0;
+            groups.set(id, g);
+        }
+        return [...groups.values()].sort((a, b) => b.exposure - a.exposure);
+    }
+
+    get outcomeRows() {
+        const events = this.totals.events;
+        return Object.entries(OUTCOMES).map(([key, info]) => {
+            const list = events.filter((e) => e.outcome === key);
+            return { key, ...info, count: list.length, amount: list.reduce((t, e) => t + e.amount, 0) };
+        });
+    }
+
+    get checkpointRows() {
+        const events = this.totals.events;
+        return Object.entries(CHECKPOINTS).map(([key, label]) => {
+            const list = events.filter((e) => e.checkpoint === key);
+            return {
+                key, label, count: list.length,
+                stopped: list.filter((e) => ["held", "blocked"].includes(e.outcome)).length,
+                amount: list.reduce((t, e) => t + e.amount, 0),
+            };
+        }).filter((r) => r.count);
+    }
+
+    get approvalInfo() {
+        const decided = this.totals.decided;
+        const approved = decided.filter((r) => r.state === "approved");
+        const refused = decided.filter((r) => r.state === "refused");
+        const hours = decided.filter((r) => r.hours > 0);
+        return {
+            approved: approved.length,
+            approvedAmount: approved.reduce((t, r) => t + r.amount, 0),
+            refused: refused.length,
+            refusedAmount: refused.reduce((t, r) => t + r.amount, 0),
+            avgHours: hours.length ? hours.reduce((t, r) => t + r.hours, 0) / hours.length : 0,
+        };
+    }
+
+    get ageingRows() {
+        const total = this.ageing.reduce((t, b) => t + b.amount, 0);
+        return this.ageing.map((b) => ({
+            ...b,
+            customers: this.rows.filter((r) => r.ageing[b.key] > 0).length,
+            pct: total ? (b.amount / total) * 100 : 0,
+        }));
+    }
+
+    hours(value) {
+        if (!value) {
+            return _t("None decided");
+        }
+        if (value < 1) {
+            return _t("Under an hour");
+        }
+        if (value < 48) {
+            return _t("%s hours", formatFloat(value, { digits: [16, 0] }));
+        }
+        return _t("%s days", formatFloat(value / 24, { digits: [16, 1] }));
+    }
+
+    days(value) {
+        return _t("%s days", formatFloat(value || 0, { digits: [16, 0] }));
     }
 
     get ageing() {
@@ -544,6 +774,8 @@ export class PrismaCreditDashboard extends Component {
                 return row.limit ? this.money(row.limit) : _t("None");
             case "available":
                 return row.limit ? this.money(row.available) : "";
+            case "review":
+                return row.nextReview ? this.day(row.nextReview) : "";
             default:
                 return this.money(row[key]);
         }
@@ -590,17 +822,70 @@ export class PrismaCreditDashboard extends Component {
         document.querySelector(".o_pcd_files")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    onKpi(key) {
-        if (key === "stopped") {
-            return this.openEvents(["held", "blocked"]);
-        }
-        if (key === "extensions") {
-            return this.openAction(E.extensionAction, [[E.field("state"), "=", "approved"]]);
-        }
+    onSummary(key) {
         if (key === "pending") {
             return this.openPending();
         }
-        this.setFocus(key === "exposure" ? "exposure" : key);
+        const map = { receivable: "exposure", usage: "limited", unallocated: "unallocated" };
+        this.setFocus(map[key] || key);
+    }
+
+    openExtensions() {
+        return this.openAction(E.extensionAction, [[E.field("state"), "=", "approved"]]);
+    }
+
+    openDecided(state) {
+        const since = this.state.data.today.minus({ days: 29 }).toUTC().toFormat("yyyy-MM-dd HH:mm:ss");
+        return this.openAction(E.requestAction, [[E.field("state"), "=", state], [E.field("decided_on"), ">=", since]]);
+    }
+
+    openCheckpoint(key) {
+        const since = this.state.data.today.minus({ days: 29 }).toUTC().toFormat("yyyy-MM-dd HH:mm:ss");
+        return this.openAction(E.eventAction, [[E.field("checkpoint"), "=", key], ["create_date", ">=", since]]);
+    }
+
+    partnerIds() {
+        return this.rows.map((r) => r.partner?.[0]).filter(Boolean);
+    }
+
+    openInvoices(kind) {
+        const company = user.activeCompany.id;
+        const base = [["company_id", "=", company], ["state", "=", "posted"], ["commercial_partner_id", "in", this.partnerIds()]];
+        const today = this.state.data.today;
+        const domains = {
+            open: [...base, ["move_type", "=", "out_invoice"], ["payment_state", "in", ["not_paid", "partial"]]],
+            overdue: [...base, ["move_type", "=", "out_invoice"], ["payment_state", "in", ["not_paid", "partial"]],
+                ["invoice_date_due", "<", today.toISODate()]],
+            duesoon: [...base, ["move_type", "=", "out_invoice"], ["payment_state", "in", ["not_paid", "partial"]],
+                ["invoice_date_due", ">=", today.toISODate()], ["invoice_date_due", "<=", today.plus({ days: 30 }).toISODate()]],
+            invoiced: [...base, ["move_type", "in", ["out_invoice", "out_refund"]],
+                ["invoice_date", ">=", today.minus({ days: 89 }).toISODate()]],
+        };
+        const names = { open: _t("Open invoices"), overdue: _t("Overdue invoices"), duesoon: _t("Due in 30 days"), invoiced: _t("Invoiced, last 90 days") };
+        return this.action.doAction({
+            type: "ir.actions.act_window", name: names[kind], res_model: "account.move",
+            views: [[false, "list"], [false, "form"]], domain: domains[kind],
+            context: { default_move_type: "out_invoice", create: false },
+        });
+    }
+
+    openPayments() {
+        const since = this.state.data.today.minus({ days: 29 }).toISODate();
+        return this.action.doAction({
+            type: "ir.actions.act_window", name: _t("Customer payments, last 30 days"), res_model: "account.payment",
+            views: [[false, "list"], [false, "form"]],
+            domain: [["company_id", "=", user.activeCompany.id], ["partner_type", "=", "customer"], ["payment_type", "=", "inbound"],
+                ["state", "in", ["in_process", "paid"]], ["date", ">=", since], ["partner_id", "in", this.partnerIds()]],
+            context: { create: false },
+        });
+    }
+
+    selectSalesperson(row) {
+        this.setSalesperson(this.state.salespersonId === row.id ? 0 : row.id);
+    }
+
+    selectPolicy(row) {
+        this.setPolicy(this.state.policyId === row.id ? 0 : row.id);
     }
 
     setFocus(key) {
@@ -700,11 +985,18 @@ export class PrismaCreditDashboard extends Component {
 
     openEvents(outcomes) {
         const since = this.state.data.today.minus({ days: 29 }).toUTC().toFormat("yyyy-MM-dd HH:mm:ss");
-        return this.openAction(E.eventAction, [[E.field("outcome"), "in", outcomes], ["create_date", ">=", since]]);
+        const domain = [["create_date", ">=", since]];
+        if (outcomes) {
+            domain.push([E.field("outcome"), "in", outcomes]);
+        }
+        return this.openAction(E.eventAction, domain);
     }
 
-    openEvent(event) {
-        if (event.resModel && event.resId) {
+    async openEvent(event) {
+        // the document may belong to another salesperson: then show the check itself
+        const readable = event.resModel && event.resId && await this.orm
+            .searchCount(event.resModel, [["id", "=", event.resId]]).catch(() => 0);
+        if (readable) {
             return this.action.doAction({
                 type: "ir.actions.act_window", res_model: event.resModel, res_id: event.resId, views: [[false, "form"]],
             });

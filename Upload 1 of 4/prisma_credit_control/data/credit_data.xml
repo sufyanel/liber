@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- credit data -->
     <data noupdate="1">
         <record id="seq_credit_request" model="ir.sequence">
             <field name="name">Credit Request</field>
@@ -20,4 +21,67 @@
     </data>
     <!-- the built-in policy carries the company name; runs on install and upgrade -->
     <function model="prisma.credit.policy" name="_prisma_name_default_policies"/>
+
+    <!-- mail data -->
+    <data noupdate="1">
+        <record id="activity_credit_approval" model="mail.activity.type">
+            <field name="name">Credit Approval</field>
+            <field name="summary">Credit approval</field>
+            <field name="icon">credit_score</field>
+            <field name="res_model">prisma.credit.request</field>
+            <field name="delay_count">1</field>
+        </record>
+        <record id="activity_credit_review" model="mail.activity.type">
+            <field name="name">Credit Review</field>
+            <field name="summary">Credit review due</field>
+            <field name="icon">fact_check</field>
+            <field name="res_model">prisma.credit.account</field>
+        </record>
+
+        <record id="mail_template_order_on_hold" model="mail.template">
+            <field name="name">Credit Control: Order Waiting for Approval</field>
+            <field name="model_id" ref="sale.model_sale_order"/>
+            <field name="subject">{{ object.company_id.name }}: order {{ object.name }} is being reviewed</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="description">Sent to the customer when an order waits for credit approval</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p>Thank you for your order <strong t-out="object.name or ''">S00010</strong>
+    of <strong t-out="format_amount(object.amount_total, object.currency_id) or ''">$ 100.00</strong>.</p>
+    <p>Before we confirm it we need to review your account. This usually happens quickly.
+    You can speed it up by settling any open invoices.</p>
+    <p>If you have questions please reply to this email.</p>
+    <p>Kind regards,<br/><t t-out="object.user_id.name or object.company_id.name or ''">Sales team</t></p>
+</div>
+            </field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+    </data>
+
+    <!-- ir cron -->
+    <data noupdate="1">
+    <record id="cron_credit_refresh" model="ir.cron">
+        <field name="name">Credit Control: refresh credit files</field>
+        <field name="model_id" ref="model_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_refresh()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="active">True</field>
+    </record>
+    <record id="cron_credit_reviews" model="ir.cron">
+        <field name="name">Credit Control: review reminders</field>
+        <field name="model_id" ref="model_prisma_credit_account"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_reviews()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+    </data>
 </odoo>

@@ -97,23 +97,29 @@ The screens
 Dashboard
 ---------
 
-Credit Control, Dashboard shows the credit position of the current company.
+Credit Control, Dashboard shows the credit position of the current company in
+the look of Odoo's own Dashboards app: score cards at the top, then charts and
+top lists. Filter the whole dashboard by salesperson or policy at the top.
 
-* Figures at the top: exposure (owed and ordered), limits in use and the share
-  used, overdue, unallocated payments, customers over the limit, close to it,
-  on hold or without a limit, approvals waiting, reviews due, checks that
-  stopped a document in the last 30 days and temporary increases. Click a
-  figure to filter the credit file list or open the records behind it.
-* Ageing of open invoices: not due, 1 to 30, 31 to 60, 61 to 90 and over 90
-  days. Click a bar to list the customers with invoices in it.
-* Customers by status, largest exposure against the limit, credit checks per
-  day for the last 30 days. Every row and bar can be clicked.
-* Waiting for approval, needs attention and latest checks lists.
-* Credit files: every customer with limit, exposure, available, share used,
-  overdue, days late and status. Search, sort by any column, open as a list
-  or export to a spreadsheet.
-* Filter the whole dashboard by salesperson or policy at the top.
-* Refresh figures recalculates every credit file.
+* Score cards: exposure, open invoices with days sales outstanding, overdue
+  and its share, orders not invoiced, limits in use and the share used, credit
+  still available, customers over the limit, customers paying late, customers
+  on hold, requests waiting for approval, invoices due in 30 days and payments
+  collected in 30 days.
+* Charts: receivable ageing (not due, 1 to 30, 31 to 60, 61 to 90 and over 90
+  days), customers by status, credit checks per day for the last 30 days and
+  the largest exposure against the limit.
+* Lists: needs attention, waiting for approval, recent checks, by salesperson,
+  by policy, approvals in the last 30 days (approved, refused, time to decide,
+  temporary increases, reviews due, exempt customers) and where checks happen.
+* Credit files: every customer with limit, open invoices, orders, unallocated
+  payments, exposure, available, share used, overdue, days late, next review
+  and status. Search, sort by any column, open as a list or export.
+
+Every card, bar, slice and row opens the standard Odoo screen behind it: the
+credit files, the invoices, the payments, the requests or the check log. A
+check on a document you are not allowed to open shows the check itself.
+Refresh recalculates every credit file.
 
 Credit files
 ------------
