@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pcg_object_kanban" model="ir.ui.view">
+        <field name="name">pcg.object.kanban</field>
+        <field name="model">pcg.object</field>
+        <field name="arch" type="xml">
+            <kanban create="0" records_draggable="0" can_open="0" class="o_pcg_overview" highlight_color="color">
+                <field name="color"/>
+                <field name="risk"/>
+                <field name="lock"/>
+                <field name="log_changes"/>
+                <field name="review_count"/>
+                <field name="change_count"/>
+                <field name="lock_active"/>
+                <field name="last_change_date"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <a type="object" name="action_open_changes" class="fw-bold fs-5 text-truncate">
+                                <field name="name"/>
+                            </a>
+                            <field name="risk" widget="badge" decoration-danger="risk == 'high'"
+                                   decoration-warning="risk == 'medium'" decoration-muted="risk == 'low'"/>
+                        </div>
+                        <field name="description" class="text-muted small d-block mt-1 o_pcg_desc"/>
+                        <div class="d-flex justify-content-between align-items-end mt-3">
+                            <div>
+                                <button type="object" name="action_open_changes"
+                                        t-attf-class="btn btn-sm {{record.change_count.raw_value ? 'btn-primary' : 'btn-secondary'}}">
+                                    <t t-if="!record.change_count.raw_value">No changes in 30 days</t>
+                                    <t t-elif="record.change_count.raw_value == 1">1 change in 30 days</t>
+                                    <t t-else=""><field name="change_count"/> changes in 30 days</t>
+                                </button>
+                                <button t-if="record.review_count.raw_value" type="object" name="action_open_reviews"
+                                        class="btn btn-warning btn-sm ms-1">
+                                    <field name="review_count"/> to review
+                                </button>
+                            </div>
+                            <div class="text-end small text-muted">
+                                <span t-if="record.lock_active.raw_value" class="d-block">
+                                    <i class="oi" data-icon="lock"></i> Locked
+                                </span>
+                                <span t-if="!record.log_changes.raw_value" class="d-block">Not recorded</span>
+                                <span t-if="record.last_change_date.raw_value" class="d-block">
+                                    Last change <field name="last_change_date" widget="remaining_days"/>
+                                </span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_pcg_object_list" model="ir.ui.view">
+        <field name="name">pcg.object.list</field>
+        <field name="model">pcg.object</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="model_id" readonly="1" options="{'no_open': True}" optional="hide"/>
+                <field name="log_changes"/>
+                <field name="lock"/>
+                <field name="risk"/>
+                <field name="alert"/>
+                <field name="change_count" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pcg_object_form" model="ir.ui.view">
+        <field name="name">pcg.object.form</field>
+        <field name="model">pcg.object</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_changes" type="object" class="oe_stat_button" icon="history">
+                            <field name="change_count" widget="statinfo" string="Changes in 30 Days"/>
+                        </button>
+                        <button name="action_open_reviews" type="object" class="oe_stat_button" icon="fact_check"
+                                invisible="not review_count">
+                            <field name="review_count" widget="statinfo" string="To Review"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Not Watched" bg_color="text-bg-secondary" invisible="active"/>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <field name="description" class="text-muted" placeholder="What this object is"/>
+                    <group>
+                        <group string="What Happens">
+                            <field name="active" string="Watched"/>
+                            <field name="log_changes"/>
+                            <field name="lock"/>
+                            <field name="alert"/>
+                        </group>
+                        <group string="Risk">
+                            <field name="risk" widget="radio" options="{'horizontal': true}"/>
+                            <field name="model_id" readonly="1" options="{'no_open': True}" groups="base.group_no_one"/>
+                        </group>
+                    </group>
+                    <group string="Fields">
+                        <field name="tracked_field_ids" widget="many2many_tags"
+                               placeholder="Every field (leave empty)" options="{'no_create': True}"/>
+                        <field name="ignored_field_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pcg_object_search" model="ir.ui.view">
+        <field name="name">pcg.object.search</field>
+        <field name="model">pcg.object</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="locked" string="Locked" domain="[('lock', '=', True)]"/>
+                <filter name="high" string="High Risk" domain="[('risk', '=', 'high')]"/>
+                <separator/>
+                <filter name="inactive" string="Not Watched" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pcg_overview" model="ir.actions.act_window">
+        <field name="name">Overview</field>
+        <field name="res_model">pcg.object</field>
+        <field name="path">customization-guard</field>
+        <field name="view_mode">kanban,form</field>
+        <field name="view_id" ref="view_pcg_object_kanban"/>
+    </record>
+
+    <record id="action_pcg_object" model="ir.actions.act_window">
+        <field name="name">Watched Objects</field>
+        <field name="res_model">pcg.object</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_pcg_object_list"/>
+        <field name="context">{'active_test': False}</field>
+    </record>
+</odoo>

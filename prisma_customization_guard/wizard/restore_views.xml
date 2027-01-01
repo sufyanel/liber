@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pcg_restore_form" model="ir.ui.view">
+        <field name="name">pcg.restore.form</field>
+        <field name="model">pcg.restore</field>
+        <field name="arch" type="xml">
+            <form string="Undo This Change">
+                <field name="change_id" invisible="1"/>
+                <field name="has_text" invisible="1"/>
+                <field name="later_count" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not later_count">
+                    This record was changed <field name="later_count" class="oe_inline fw-bold" readonly="1"/> more
+                    times after this change. Undoing it also replaces what those later changes did to the same fields.
+                </div>
+                <p>The record gets back the values it had before this change:</p>
+                <h4><field name="summary" readonly="1"/></h4>
+                <field name="values_html" readonly="1" nolabel="1"/>
+                <field name="diff_html" readonly="1" nolabel="1" invisible="not has_text"/>
+                <p class="text-muted mt-2">The undo is recorded as a change of its own. When customizing is locked,
+                    you need to be an Editor and unlocked.</p>
+                <footer>
+                    <button name="action_confirm" type="object" string="Undo" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

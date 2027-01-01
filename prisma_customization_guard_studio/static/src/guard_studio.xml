@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+  <t t-name="prisma_customization_guard_studio.Button">
+    <a href="#" class="o_pcg_studio_button o_nav_entry" role="button" t-on-click="this.onClick"
+       title="Customization Guard">
+      <i class="oi oi-fw" data-icon="security" role="img"/>
+      <span class="ms-1" t-out="this.label"/>
+    </a>
+  </t>
+
+  <t t-name="prisma_customization_guard_studio.Dialog">
+    <Dialog size="'md'" title.translate="Customization Guard" contentClass="'o_pcg_studio_dialog'">
+      <div t-if="!this.status.lock_enabled" class="alert alert-info mb-3" role="status">
+        Locking is switched off. Your changes are still recorded in the Change Log.
+      </div>
+      <div t-elif="this.status.until" class="alert alert-success mb-3" role="status">
+        Customizing is unlocked until <strong t-out="this.status.until"/><t t-if="this.status.keep">. Each save in Studio keeps it unlocked</t>.
+        <div t-if="this.status.reason" class="mt-1">Reason: <span t-out="this.status.reason"/></div>
+      </div>
+      <div t-else="" class="alert alert-warning mb-3" role="status">
+        Customizing is locked. Saving asks you to unlock.
+      </div>
+      <h6 class="mb-2">Your Studio changes in the last 12 hours</h6>
+      <p t-if="!this.status.changes.length" class="text-muted">No changes yet.</p>
+      <table t-else="" class="table table-sm o_pcg_studio_changes">
+        <tbody>
+          <tr t-foreach="this.status.changes" t-as="change" t-key="change.id" class="o_pcg_studio_change"
+              t-on-click="() => this.openChange(change.id)">
+            <td class="text-muted text-nowrap" t-out="change.time"/>
+            <td t-out="change.summary"/>
+            <td class="text-end text-nowrap">
+              <span t-attf-class="badge o_pcg_risk_{{ change.risk }}" t-out="change.risk_label"/>
+              <span t-if="change.review === 'to_review'" class="badge text-bg-warning ms-1">To Review</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <t t-set-slot="footer">
+        <button class="btn btn-primary" t-on-click="this.openLog">Open Change Log</button>
+        <button t-if="this.status.is_manager" class="btn btn-secondary" t-on-click="this.openEvents">Unlocks and Blocks</button>
+        <button t-if="this.status.can_lock and this.status.until" class="btn btn-secondary" t-on-click="this.lock">Lock Now and Close Studio</button>
+        <button class="btn btn-link" t-on-click="this.props.close">Close</button>
+      </t>
+    </Dialog>
+  </t>
+
+</templates>

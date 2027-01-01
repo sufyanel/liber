@@ -1,0 +1,9 @@
+.o_pcg_studio_button {
+    white-space: nowrap;
+}
+.o_pcg_studio_changes .o_pcg_studio_change {
+    cursor: pointer;
+}
+.o_pcg_risk_high { background-color: $danger; }
+.o_pcg_risk_medium { background-color: $warning; color: $dark; }
+.o_pcg_risk_low { background-color: $secondary; }

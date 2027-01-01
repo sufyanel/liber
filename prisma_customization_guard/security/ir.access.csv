@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+access_pcg_object_auditor,pcg.object auditor,pcg.object,group_auditor,r,
+access_pcg_object_manager,pcg.object manager,pcg.object,group_manager,crud,
+access_pcg_change_auditor,pcg.change auditor,pcg.change,group_auditor,ru,
+access_pcg_event_auditor,pcg.event auditor,pcg.event,group_auditor,r,
+access_pcg_unlock_user,pcg.unlock user,pcg.unlock,base.group_user,crud,
+access_pcg_restore_manager,pcg.restore manager,pcg.restore,group_manager,crud,
+access_pcg_report_wizard_auditor,pcg.report.wizard auditor,pcg.report.wizard,group_auditor,crud,

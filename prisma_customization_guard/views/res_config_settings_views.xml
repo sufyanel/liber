@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.pcg</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Customization Guard" string="Customization Guard" name="prisma_customization_guard"
+                     groups="prisma_customization_guard.group_manager">
+                    <block title="Lock" name="pcg_lock">
+                        <setting id="pcg_lock" string="Lock Customizing"
+                                 help="Only Editors change locked objects, in Studio, developer mode and the API.">
+                            <field name="pcg_lock_enabled"/>
+                            <div class="mt-2">
+                                <field name="pcg_editor_count" class="oe_inline fw-bold" readonly="1"/> Editors,
+                                <field name="pcg_object_count" class="oe_inline fw-bold" readonly="1"/> watched objects
+                            </div>
+                            <div class="mt-2 d-flex gap-2">
+                                <button name="action_pcg_open_editors" type="object" string="Editors" icon="east"
+                                        class="btn-link p-0"/>
+                                <button name="%(prisma_customization_guard.action_pcg_object)d" type="action"
+                                        string="Watched Objects" icon="east" class="btn-link p-0"/>
+                            </div>
+                        </setting>
+                        <setting id="pcg_unlock" string="Unlock Step" invisible="not pcg_lock_enabled"
+                                 help="What an Editor enters before customizing. Each Editor uses their own sign in.">
+                            <field name="pcg_unlock_mode" class="w-100"/>
+                            <div class="row mt-2" invisible="pcg_unlock_mode == 'none'">
+                                <label for="pcg_unlock_minutes" class="col-lg-6 o_light_label"/>
+                                <div class="col-lg-6"><field name="pcg_unlock_minutes" class="oe_inline"/> minutes</div>
+                                <label for="pcg_max_attempts" class="col-lg-6 o_light_label"/>
+                                <div class="col-lg-6"><field name="pcg_max_attempts" class="oe_inline"/></div>
+                                <label for="pcg_lockout_minutes" class="col-lg-6 o_light_label"/>
+                                <div class="col-lg-6"><field name="pcg_lockout_minutes" class="oe_inline"/> minutes</div>
+                            </div>
+                        </setting>
+                        <setting id="pcg_studio" string="Studio" invisible="not pcg_lock_enabled"
+                                 help="How locking works in Odoo Studio (Enterprise).">
+                            <div class="d-flex flex-column gap-1">
+                                <span><field name="pcg_studio_gate" class="oe_inline"/> <label for="pcg_studio_gate" class="o_light_label"/></span>
+                                <span><field name="pcg_studio_keep" class="oe_inline"/> <label for="pcg_studio_keep" class="o_light_label"/></span>
+                                <span><field name="pcg_studio_lock_on_leave" class="oe_inline"/> <label for="pcg_studio_lock_on_leave" class="o_light_label"/></span>
+                            </div>
+                        </setting>
+                        <setting id="pcg_reason" string="Reason for Unlocking" invisible="not pcg_lock_enabled"
+                                 help="Ask Editors why they unlock. The reason is kept on every change they make while unlocked.">
+                            <field name="pcg_ask_reason" class="w-100"/>
+                        </setting>
+                        <setting id="pcg_window" string="Change Hours" invisible="not pcg_lock_enabled"
+                                 help="Allow customizing only on these days and hours, in each Editor's time zone.">
+                            <field name="pcg_window_enabled"/>
+                            <div class="mt-2" invisible="not pcg_window_enabled">
+                                <div class="d-flex flex-wrap gap-3">
+                                    <span><field name="pcg_window_mon" class="oe_inline"/> <label for="pcg_window_mon" class="o_light_label"/></span>
+                                    <span><field name="pcg_window_tue" class="oe_inline"/> <label for="pcg_window_tue" class="o_light_label"/></span>
+                                    <span><field name="pcg_window_wed" class="oe_inline"/> <label for="pcg_window_wed" class="o_light_label"/></span>
+                                    <span><field name="pcg_window_thu" class="oe_inline"/> <label for="pcg_window_thu" class="o_light_label"/></span>
+                                    <span><field name="pcg_window_fri" class="oe_inline"/> <label for="pcg_window_fri" class="o_light_label"/></span>
+                                    <span><field name="pcg_window_sat" class="oe_inline"/> <label for="pcg_window_sat" class="o_light_label"/></span>
+                                    <span><field name="pcg_window_sun" class="oe_inline"/> <label for="pcg_window_sun" class="o_light_label"/></span>
+                                </div>
+                                <div class="mt-2">
+                                    <label for="pcg_window_start" class="o_light_label"/>
+                                    <field name="pcg_window_start" widget="float_time" class="oe_inline"/>
+                                    <label for="pcg_window_end" class="o_light_label ms-3"/>
+                                    <field name="pcg_window_end" widget="float_time" class="oe_inline"/>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting id="pcg_api" string="API and Scheduled Actions" invisible="not pcg_lock_enabled"
+                                 help="Changes made without a browser cannot be unlocked by hand.">
+                            <div><field name="pcg_allow_api" class="oe_inline"/> <label for="pcg_allow_api" class="o_light_label"/></div>
+                            <div><field name="pcg_allow_background" class="oe_inline"/> <label for="pcg_allow_background" class="o_light_label"/></div>
+                        </setting>
+                    </block>
+                    <block title="Log" name="pcg_log">
+                        <setting id="pcg_client" string="Details Recorded"
+                                 help="Stored with each change and event. The country comes from Odoo's own local GeoIP file; nothing is sent outside.">
+                            <div><field name="pcg_log_ip" class="oe_inline"/> <label for="pcg_log_ip" class="o_light_label"/></div>
+                            <div><field name="pcg_log_browser" class="oe_inline"/> <label for="pcg_log_browser" class="o_light_label"/></div>
+                            <div><field name="pcg_log_country" class="oe_inline"/> <label for="pcg_log_country" class="o_light_label"/></div>
+                        </setting>
+                        <setting id="pcg_scope" string="What Is Recorded"
+                                 help="Website pages and Odoo's own automatic changes are left out unless you switch them on.">
+                            <div><field name="pcg_ignore_website" class="oe_inline"/> <label for="pcg_ignore_website" class="o_light_label"/></div>
+                            <div><field name="pcg_log_background" class="oe_inline"/> <label for="pcg_log_background" class="o_light_label"/></div>
+                            <div><field name="pcg_log_settings" class="oe_inline"/> <label for="pcg_log_settings" class="o_light_label"/></div>
+                            <div><field name="pcg_log_sudo" class="oe_inline"/> <label for="pcg_log_sudo" class="o_light_label"/></div>
+                        </setting>
+                        <setting id="pcg_retention" string="Keep Log For"
+                                 help="0 keeps everything. Changes waiting for review are never removed.">
+                            <field name="pcg_retention_days" class="oe_inline"/> days
+                            <div class="mt-1"><field name="pcg_keep_high_risk" class="oe_inline"/> <label for="pcg_keep_high_risk" class="o_light_label"/></div>
+                        </setting>
+                    </block>
+                    <block title="Review and Alerts" name="pcg_alerts">
+                        <setting id="pcg_review" string="Changes To Review"
+                                 help="These changes wait in To Review until an Auditor approves or rejects them.">
+                            <field name="pcg_review_from" class="w-100"/>
+                        </setting>
+                        <setting id="pcg_alert" string="Alerts"
+                                 help="An email right after the change, to the recipients below.">
+                            <field name="pcg_alert_from" class="w-100"/>
+                            <div class="mt-1"><field name="pcg_alert_blocked" class="oe_inline"/> <label for="pcg_alert_blocked" class="o_light_label"/></div>
+                            <div class="mt-2">
+                                <label for="pcg_alert_user_ids" class="o_light_label"/>
+                                <field name="pcg_alert_user_ids" widget="many2many_tags" options="{'no_create': True}"
+                                       placeholder="Choose who receives alerts"/>
+                            </div>
+                        </setting>
+                        <setting id="pcg_digest" string="Summary Email"
+                                 help="A list of every change and blocked attempt, sent to the alert recipients.">
+                            <field name="pcg_digest" class="w-100"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_pcg_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_id" ref="res_config_settings_view_form"/>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'prisma_customization_guard'}</field>
+    </record>
+</odoo>

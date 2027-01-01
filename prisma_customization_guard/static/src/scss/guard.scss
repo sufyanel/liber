@@ -1,0 +1,22 @@
+.pcg-diff {
+    font-family: SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    border: 1px solid $border-color;
+    border-radius: 4px;
+    overflow-x: auto;
+    white-space: pre;
+    > div { padding: 0 8px; }
+    .pcg-add { background-color: #e6f4ea; color: #1e6b33; }
+    .pcg-del { background-color: #fdecea; color: #a3261d; }
+    .pcg-hunk { background-color: #f3eef2; color: #714B67; }
+    .pcg-same { color: $text-muted; }
+}
+.pcg-values {
+    td { vertical-align: top; word-break: break-word; }
+    .pcg-field { font-weight: 600; width: 25%; }
+    .pcg-old { color: #a3261d; }
+    .pcg-new { color: #1e6b33; }
+}
+.o_pcg_overview .o_pcg_desc {
+    min-height: 2.6em;
+}

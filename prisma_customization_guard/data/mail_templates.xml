@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="alert_body" name="Customization Guard Alert">
+        <div style="font-family: Arial, sans-serif; font-size: 14px; color: #212529;">
+            <p style="margin: 0 0 12px 0; font-size: 16px; color: #714B67;"><strong>Customization Guard</strong></p>
+            <t t-if="event">
+                <p style="margin: 0 0 8px 0;"><t t-out="event.summary"/></p>
+                <table style="border-collapse: collapse; font-size: 13px;">
+                    <tr><td style="padding: 2px 12px 2px 0; color: #6c757d;">When</td>
+                        <td><t t-out="event.date" t-options="{'widget': 'datetime'}"/></td></tr>
+                    <tr t-if="event.ip_address"><td style="padding: 2px 12px 2px 0; color: #6c757d;">IP address</td>
+                        <td><t t-out="event.ip_address"/></td></tr>
+                    <tr t-if="event.browser"><td style="padding: 2px 12px 2px 0; color: #6c757d;">Browser</td>
+                        <td><t t-out="event.browser"/></td></tr>
+                </table>
+            </t>
+            <t t-if="changes">
+                <table style="border-collapse: collapse; width: 100%; font-size: 13px;">
+                    <tr style="background: #F3EEF2;">
+                        <th style="text-align: left; padding: 6px;">When</th>
+                        <th style="text-align: left; padding: 6px;">Who</th>
+                        <th style="text-align: left; padding: 6px;">What</th>
+                        <th style="text-align: left; padding: 6px;">Risk</th>
+                    </tr>
+                    <tr t-foreach="changes" t-as="change" style="border-bottom: 1px solid #dee2e6;">
+                        <td style="padding: 6px; white-space: nowrap;"><t t-out="change.date" t-options="{'widget': 'datetime'}"/></td>
+                        <td style="padding: 6px;"><t t-out="change.user_id.name"/></td>
+                        <td style="padding: 6px;">
+                            <a t-att-href="'%s/odoo/action-prisma_customization_guard.action_pcg_change/%s' % (base_url, change.id)"
+                               style="color: #017E84;"><t t-out="change.summary"/></a>
+                        </td>
+                        <td style="padding: 6px;"><t t-out="dict(change._fields['risk'].selection)[change.risk]"/></td>
+                    </tr>
+                </table>
+            </t>
+            <p style="margin: 16px 0 0 0; font-size: 12px; color: #6c757d;">
+                You receive this because you are an alert recipient in Settings, Customization Guard.
+            </p>
+        </div>
+    </template>
+
+    <template id="digest_body" name="Customization Guard Summary">
+        <div style="font-family: Arial, sans-serif; font-size: 14px; color: #212529;">
+            <p style="margin: 0 0 12px 0; font-size: 16px; color: #714B67;"><strong>Customization Guard summary</strong></p>
+            <p style="margin: 0 0 12px 0;">
+                Since <t t-out="since" t-options="{'widget': 'datetime'}"/>:
+                <strong t-out="len(changes)"/> changes,
+                <strong t-out="len(changes.filtered(lambda c: c.risk == 'high'))"/> high risk,
+                <strong t-out="len(events.filtered(lambda e: e.event_type == 'blocked'))"/> blocked attempts.
+                <t t-if="to_review"><strong t-out="to_review"/> changes wait for review.</t>
+            </p>
+            <table t-if="changes" style="border-collapse: collapse; width: 100%; font-size: 13px;">
+                <tr style="background: #F3EEF2;">
+                    <th style="text-align: left; padding: 6px;">When</th>
+                    <th style="text-align: left; padding: 6px;">Who</th>
+                    <th style="text-align: left; padding: 6px;">What</th>
+                    <th style="text-align: left; padding: 6px;">Risk</th>
+                </tr>
+                <tr t-foreach="changes[:50]" t-as="change" style="border-bottom: 1px solid #dee2e6;">
+                    <td style="padding: 6px; white-space: nowrap;"><t t-out="change.date" t-options="{'widget': 'datetime'}"/></td>
+                    <td style="padding: 6px;"><t t-out="change.user_id.name"/></td>
+                    <td style="padding: 6px;"><t t-out="change.summary"/></td>
+                    <td style="padding: 6px;"><t t-out="dict(change._fields['risk'].selection)[change.risk]"/></td>
+                </tr>
+            </table>
+            <p t-if="len(changes) &gt; 50" style="margin: 8px 0 0 0;">And <t t-out="len(changes) - 50"/> more in Odoo.</p>
+            <p style="margin: 16px 0 0 0;">
+                <a t-att-href="'%s/odoo/action-prisma_customization_guard.action_pcg_change' % base_url"
+                   style="color: #017E84;">Open the change log</a>
+            </p>
+        </div>
+    </template>
+</odoo>

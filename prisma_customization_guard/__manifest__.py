@@ -1,0 +1,43 @@
+{
+    "name": "Customization Guard",
+    "version": "20.0.2.0.0",
+    "category": "Administration",
+    "summary": "Log every Studio and developer change with a readable difference, unlock once when opening "
+               "Studio, review changes and undo them",
+    "author": "Prisma Consulting",
+    "website": "https://www.prismaconsults.com",
+    "support": "ceo@prismaconsults.com",
+    "license": "OPL-1",
+    "price": 9.0,
+    "currency": "EUR",
+    "depends": ["base_setup", "mail", "base_automation"],
+    "data": [
+        "security/groups.xml",
+        "security/ir.access.csv",
+        "data/objects.xml",
+        "data/cron.xml",
+        "data/mail_templates.xml",
+        "wizard/unlock_views.xml",
+        "wizard/report_wizard_views.xml",
+        "wizard/restore_views.xml",
+        "views/change_views.xml",
+        "views/event_views.xml",
+        "views/object_views.xml",
+        "views/res_config_settings_views.xml",
+        "report/change_report.xml",
+        "views/menus.xml",
+        "data/studio_bridge.xml",
+    ],
+    "assets": {
+        "web.assets_backend": [
+            "prisma_customization_guard/static/src/scss/guard.scss",
+        ],
+        "web.report_assets_common": [
+            "prisma_customization_guard/static/src/scss/guard_report.scss",
+        ],
+    },
+    "images": ["static/description/main_screenshot.gif", "static/description/banner.gif"],
+    "installable": True,
+    "application": True,
+    "uninstall_hook": "_uninstall_hook",
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- installs Customization Guard for Studio on databases that have Studio, also when updating -->
+    <function model="pcg.guard" name="_install_studio_bridge"/>
+</odoo>

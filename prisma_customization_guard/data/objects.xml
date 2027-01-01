@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="object_view" model="pcg.object">
+        <field name="name">Views</field>
+        <field name="sequence">10</field>
+        <field name="model_id" ref="base.model_ir_ui_view"/>
+        <field name="risk">medium</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">Forms, lists, kanban, search and report layouts, including the ones Studio changes.</field>
+    </record>
+    <record id="object_field" model="pcg.object">
+        <field name="name">Fields</field>
+        <field name="sequence">20</field>
+        <field name="model_id" ref="base.model_ir_model_fields"/>
+        <field name="risk">medium</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">New fields, changed labels, required or read only settings, and deleted fields.</field>
+    </record>
+    <record id="object_selection" model="pcg.object">
+        <field name="name">Selection Values</field>
+        <field name="sequence">30</field>
+        <field name="model_id" ref="base.model_ir_model_fields_selection"/>
+        <field name="risk">low</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">Options of drop down fields.</field>
+    </record>
+    <record id="object_model" model="pcg.object">
+        <field name="name">Models</field>
+        <field name="sequence">40</field>
+        <field name="model_id" ref="base.model_ir_model"/>
+        <field name="risk">high</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">New objects made in Studio or developer mode.</field>
+    </record>
+    <record id="object_menu" model="pcg.object">
+        <field name="name">Menus</field>
+        <field name="sequence">50</field>
+        <field name="model_id" ref="base.model_ir_ui_menu"/>
+        <field name="risk">low</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">Menu items, their order and who sees them.</field>
+    </record>
+    <record id="object_window_action" model="pcg.object">
+        <field name="name">Window Actions</field>
+        <field name="sequence">60</field>
+        <field name="model_id" ref="base.model_ir_actions_act_window"/>
+        <field name="risk">low</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">What a menu opens: the list, its filters and its default values.</field>
+    </record>
+    <record id="object_server_action" model="pcg.object">
+        <field name="name">Server Actions</field>
+        <field name="sequence">70</field>
+        <field name="model_id" ref="base.model_ir_actions_server"/>
+        <field name="risk">high</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">Actions that update records, send messages or run Python code. Python code is always high risk.</field>
+    </record>
+    <record id="object_automation" model="pcg.object">
+        <field name="name">Automation Rules</field>
+        <field name="sequence">80</field>
+        <field name="model_id" ref="base_automation.model_base_automation"/>
+        <field name="risk">high</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">Rules that run on their own when records change or dates pass.</field>
+    </record>
+    <record id="object_cron" model="pcg.object">
+        <field name="name">Scheduled Actions</field>
+        <field name="sequence">90</field>
+        <field name="model_id" ref="base.model_ir_cron"/>
+        <field name="risk">high</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">Jobs that run on a schedule.</field>
+        <field name="tracked_field_ids" eval="[Command.set([ref('base.field_ir_cron__active'),ref('base.field_ir_cron__interval_number'),ref('base.field_ir_cron__interval_type'),ref('base.field_ir_cron__user_id'),ref('base.field_ir_cron__priority')])]"/>
+    </record>
+    <record id="object_report" model="pcg.object">
+        <field name="name">Reports</field>
+        <field name="sequence">100</field>
+        <field name="model_id" ref="base.model_ir_actions_report"/>
+        <field name="risk">medium</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">Printed documents and their paper format.</field>
+    </record>
+    <record id="object_access" model="pcg.object">
+        <field name="name">Access Rules</field>
+        <field name="sequence">110</field>
+        <field name="model_id" ref="base.model_ir_access"/>
+        <field name="risk">high</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">Who may read, create, change or delete records, and which records.</field>
+    </record>
+    <record id="object_group" model="pcg.object">
+        <field name="name">Groups</field>
+        <field name="sequence">120</field>
+        <field name="model_id" ref="base.model_res_groups"/>
+        <field name="risk">high</field>
+        <field name="lock" eval="False"/>
+        <field name="active" eval="True"/>
+        <field name="description">Groups, the groups they include, and the menus and views they open.</field>
+    </record>
+    <record id="object_user_rights" model="pcg.object">
+        <field name="name">User Access Rights</field>
+        <field name="sequence">130</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="risk">high</field>
+        <field name="lock" eval="False"/>
+        <field name="active" eval="True"/>
+        <field name="description">The groups given to each user, and users switched on or off.</field>
+        <field name="tracked_field_ids" eval="[Command.set([ref('base.field_res_users__group_ids'),ref('base.field_res_users__active')])]"/>
+    </record>
+    <record id="object_parameter" model="pcg.object">
+        <field name="name">System Parameters</field>
+        <field name="sequence">140</field>
+        <field name="model_id" ref="base.model_ir_config_parameter"/>
+        <field name="risk">high</field>
+        <field name="lock" eval="True"/>
+        <field name="active" eval="True"/>
+        <field name="description">Technical settings such as the web address of the database.</field>
+    </record>
+    <record id="object_mail_template" model="pcg.object">
+        <field name="name">Email Templates</field>
+        <field name="sequence">150</field>
+        <field name="model_id" ref="mail.model_mail_template"/>
+        <field name="risk">low</field>
+        <field name="lock" eval="False"/>
+        <field name="active" eval="True"/>
+        <field name="description">Texts of the emails Odoo sends.</field>
+    </record>
+    <record id="object_default" model="pcg.object">
+        <field name="name">Default Values</field>
+        <field name="sequence">160</field>
+        <field name="model_id" ref="base.model_ir_default"/>
+        <field name="risk">low</field>
+        <field name="lock" eval="False"/>
+        <field name="active" eval="False"/>
+        <field name="description">Company wide default values set in developer mode. Defaults people set for themselves are left out.</field>
+    </record>
+</odoo>

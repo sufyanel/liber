@@ -1,0 +1,23 @@
+.pcg-report {
+    font-size: 11px;
+    .pcg-kpis td { text-align: center; border: none; }
+    .pcg-kpi { font-size: 20px; font-weight: bold; color: #714B67; }
+    .pcg-high td { background-color: #fdecea; }
+    .pcg-detail td { border-top: none; padding-left: 20px; }
+    .pcg-diff {
+        font-family: monospace;
+        font-size: 9px;
+        white-space: pre-wrap;
+        border: 1px solid #dee2e6;
+        > div { padding: 0 4px; }
+        .pcg-add { background-color: #e6f4ea; }
+        .pcg-del { background-color: #fdecea; }
+        .pcg-hunk { color: #714B67; }
+    }
+    .pcg-values {
+        font-size: 10px;
+        .pcg-field { font-weight: bold; width: 25%; }
+        .pcg-old { color: #a3261d; }
+        .pcg-new { color: #1e6b33; }
+    }
+}

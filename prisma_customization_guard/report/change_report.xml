@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_changes" model="ir.actions.report">
+        <field name="name">Customization Change Report</field>
+        <field name="model">pcg.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">prisma_customization_guard.report_changes</field>
+        <field name="print_report_name">'Customization Changes %s to %s' % (object.date_from, object.date_to)</field>
+    </record>
+
+    <template id="report_changes">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="data" t-value="report_data[doc.id]"/>
+                <t t-call="web.external_layout">
+                    <div class="page pcg-report">
+                        <h2>Customization Changes</h2>
+                        <p class="text-muted">
+                            <span t-out="doc.date_from" t-options="{'widget': 'date'}"/> to
+                            <span t-out="doc.date_to" t-options="{'widget': 'date'}"/>
+                            <t t-if="doc.user_ids">, changed by <span t-out="', '.join(doc.user_ids.mapped('name'))"/></t>
+                            <t t-if="doc.object_ids">, objects: <span t-out="', '.join(doc.object_ids.mapped('name'))"/></t>
+                        </p>
+
+                        <table class="table table-sm pcg-kpis">
+                            <tr>
+                                <td><div class="pcg-kpi" t-out="len(data['changes'])"/><div>Changes</div></td>
+                                <td t-foreach="data['by_risk']" t-as="item">
+                                    <div class="pcg-kpi" t-out="item[1]"/><div><t t-out="item[0]"/> risk</div>
+                                </td>
+                                <td><div class="pcg-kpi" t-out="data['to_review']"/><div>To review</div></td>
+                                <td t-if="doc.show_events"><div class="pcg-kpi" t-out="data['blocked']"/><div>Blocked</div></td>
+                                <td t-if="doc.show_events"><div class="pcg-kpi" t-out="data['unlocks']"/><div>Unlocks</div></td>
+                            </tr>
+                        </table>
+
+                        <div class="row" t-if="data['changes']">
+                            <div class="col-6">
+                                <h5>By person</h5>
+                                <table class="table table-sm">
+                                    <tr t-foreach="data['by_user']" t-as="item">
+                                        <td t-out="item[0]"/><td class="text-end" t-out="item[1]"/>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-6">
+                                <h5>By object</h5>
+                                <table class="table table-sm">
+                                    <tr t-foreach="data['by_object']" t-as="item">
+                                        <td t-out="item[0]"/><td class="text-end" t-out="item[1]"/>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <h4 class="mt-3">Changes</h4>
+                        <p t-if="not data['changes']" class="text-muted">No changes in this period.</p>
+                        <table class="table table-sm pcg-changes" t-if="data['changes']">
+                            <thead>
+                                <tr>
+                                    <th>When</th><th>Who</th><th>What changed</th><th>Made in</th><th>Risk</th><th>Review</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="data['changes']" t-as="change">
+                                    <tr t-att-class="'pcg-high' if change.risk == 'high' else ''">
+                                        <td class="text-nowrap" t-out="change.date" t-options="{'widget': 'datetime'}"/>
+                                        <td t-out="change.user_id.name"/>
+                                        <td>
+                                            <span t-out="change.summary"/>
+                                            <div t-if="change.ip_address" class="text-muted small">
+                                                <t t-out="change.ip_address"/>
+                                                <t t-if="change.browser">, <t t-out="change.browser"/></t>
+                                            </div>
+                                        </td>
+                                        <td t-out="dict(change._fields['source'].selection)[change.source]"/>
+                                        <td t-out="dict(change._fields['risk'].selection)[change.risk]"/>
+                                        <td>
+                                            <t t-if="change.review_state != 'none'"
+                                               t-out="dict(change._fields['review_state'].selection)[change.review_state]"/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="doc.show_details and (change.values_html or change.has_text)" class="pcg-detail">
+                                        <td colspan="6">
+                                            <div t-if="change.values_html" t-out="change.values_html"/>
+                                            <div t-if="change.has_text" t-out="change.diff_html"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <t t-if="doc.show_events and data['events']">
+                            <h4 class="mt-3">Unlocks and blocked changes</h4>
+                            <table class="table table-sm">
+                                <thead><tr><th>When</th><th>Who</th><th>Event</th><th>Details</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="data['events']" t-as="event">
+                                        <td class="text-nowrap" t-out="event.date" t-options="{'widget': 'datetime'}"/>
+                                        <td t-out="event.user_id.name"/>
+                                        <td t-out="dict(event._fields['event_type'].selection)[event.event_type]"/>
+                                        <td t-out="event.summary"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                        <p class="text-muted small mt-4">
+                            Printed by <span t-out="user.name"/> on
+                            <span t-out="context_timestamp(datetime.datetime.now())" t-options="{'widget': 'datetime'}"/>.
+                        </p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

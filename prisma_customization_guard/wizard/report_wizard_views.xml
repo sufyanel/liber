@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pcg_report_wizard_form" model="ir.ui.view">
+        <field name="name">pcg.report.wizard.form</field>
+        <field name="model">pcg.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Change Report">
+                <group>
+                    <group string="Period">
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                    <group string="Filter">
+                        <field name="user_ids" widget="many2many_tags" options="{'no_create': True}"
+                               placeholder="Everyone"/>
+                        <field name="object_ids" widget="many2many_tags" options="{'no_create': True}"
+                               placeholder="Every object"/>
+                        <field name="min_risk"/>
+                        <field name="operation" placeholder="Every kind"/>
+                        <field name="source" placeholder="Everywhere"/>
+                    </group>
+                </group>
+                <group>
+                    <group string="Content">
+                        <field name="show_details"/>
+                        <field name="show_events"/>
+                    </group>
+                    <group>
+                        <field name="change_count" readonly="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print" type="object" string="Print PDF" class="btn-primary"/>
+                    <button name="action_open_list" type="object" string="Open as List"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_pcg_report_wizard" model="ir.actions.act_window">
+        <field name="name">Print Change Report</field>
+        <field name="res_model">pcg.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

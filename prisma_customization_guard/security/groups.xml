@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_customization_guard" model="ir.module.category">
+        <field name="name">Customization Guard</field>
+        <field name="sequence">90</field>
+    </record>
+
+    <record id="privilege_guard" model="res.groups.privilege">
+        <field name="name">Customization Guard</field>
+        <field name="sequence">1</field>
+        <field name="category_id" ref="module_category_customization_guard"/>
+    </record>
+
+    <record id="privilege_customizing" model="res.groups.privilege">
+        <field name="name">Customizing</field>
+        <field name="sequence">2</field>
+        <field name="category_id" ref="module_category_customization_guard"/>
+    </record>
+
+    <record id="group_auditor" model="res.groups">
+        <field name="name">Auditor</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_guard"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Reads the change log, reviews changes and prints reports.</field>
+    </record>
+
+    <record id="group_manager" model="res.groups">
+        <field name="name">Manager</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_guard"/>
+        <field name="implied_ids" eval="[(4, ref('group_auditor'))]"/>
+        <field name="comment">Also chooses what is watched and undoes changes.</field>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <record id="group_editor" model="res.groups">
+        <field name="name">Editor</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_customizing"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">May customize locked objects in Studio, developer mode and the API, after unlocking. The usual Odoo rights still apply.</field>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+</odoo>

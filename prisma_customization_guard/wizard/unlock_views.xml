@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pcg_unlock_form" model="ir.ui.view">
+        <field name="name">pcg.unlock.form</field>
+        <field name="model">pcg.unlock</field>
+        <field name="arch" type="xml">
+            <form string="Unlock Customizing">
+                <field name="need_password" invisible="1"/>
+                <field name="need_code" invisible="1"/>
+                <field name="is_editor" invisible="1"/>
+                <field name="lock_enabled" invisible="1"/>
+                <field name="ask_reason" invisible="1"/>
+                <field name="reason_required" invisible="1"/>
+                <field name="for_studio" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not message">
+                    <field name="message" readonly="1"/>
+                </div>
+                <div class="alert alert-success" role="status" invisible="not unlocked_until">
+                    Customizing is unlocked until <field name="unlocked_until" class="fw-bold" readonly="1"/>.
+                </div>
+                <p invisible="not for_studio or not is_editor">
+                    Studio opens as soon as you unlock. You will not be asked again while you work in Studio.
+                </p>
+                <p class="text-muted" invisible="not is_editor">
+                    Customizing stays unlocked for <field name="minutes" class="oe_inline" readonly="1"/> minutes in this
+                    browser. Every change you make is recorded.
+                </p>
+                <group invisible="not is_editor">
+                    <field name="password" password="True" required="need_password" invisible="not need_password"
+                           placeholder="The password you sign in with"/>
+                    <field name="code" required="need_code" invisible="not need_code" placeholder="6 digits"/>
+                    <field name="reason" required="reason_required" invisible="not ask_reason"
+                           placeholder="What you are changing or a ticket number"/>
+                </group>
+                <footer>
+                    <button name="action_unlock" type="object" string="Unlock" class="btn-primary"
+                            invisible="not is_editor"
+                            context="{'pcg_password': password, 'pcg_code': code}"/>
+                    <button name="action_lock" type="object" string="Lock Now" invisible="not unlocked_until or for_studio"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_pcg_unlock" model="ir.actions.act_window">
+        <field name="name">Unlock Customizing</field>
+        <field name="res_model">pcg.unlock</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'dialog_size': 'medium'}</field>
+    </record>
+</odoo>

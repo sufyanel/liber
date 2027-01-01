@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pcg_event_list" model="ir.ui.view">
+        <field name="name">pcg.event.list</field>
+        <field name="model">pcg.event</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" edit="0" decoration-danger="event_type in ('blocked', 'lockout')"
+                  decoration-warning="event_type == 'unlock_failed'">
+                <field name="date"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="event_type" widget="badge" decoration-success="event_type == 'unlock'"
+                       decoration-danger="event_type in ('blocked', 'lockout')"
+                       decoration-warning="event_type == 'unlock_failed'"/>
+                <field name="summary"/>
+                <field name="note" optional="show"/>
+                <field name="reason" optional="show"/>
+                <field name="ip_address" optional="show"/>
+                <field name="browser" optional="hide"/>
+                <field name="country" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pcg_event_form" model="ir.ui.view">
+        <field name="name">pcg.event.form</field>
+        <field name="model">pcg.event</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" edit="0">
+                <sheet>
+                    <div class="oe_title"><h1><field name="summary"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="date"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="event_type"/>
+                            <field name="reason" invisible="not reason"/>
+                            <field name="res_model" invisible="not res_model"/>
+                            <field name="unlock_minutes" invisible="not unlock_minutes"/>
+                            <field name="note" invisible="not note"/>
+                        </group>
+                        <group>
+                            <field name="ip_address"/>
+                            <field name="browser"/>
+                            <field name="country"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pcg_event_search" model="ir.ui.view">
+        <field name="name">pcg.event.search</field>
+        <field name="model">pcg.event</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="summary"/>
+                <field name="user_id"/>
+                <field name="ip_address"/>
+                <field name="note"/>
+                <filter name="blocked" string="Blocked" domain="[('event_type', 'in', ('blocked', 'lockout'))]"/>
+                <filter name="unlocks" string="Unlocks" domain="[('event_type', 'in', ('unlock', 'lock'))]"/>
+                <filter name="failed" string="Wrong Attempts" domain="[('event_type', '=', 'unlock_failed')]"/>
+                <filter name="settings" string="Settings" domain="[('event_type', '=', 'settings')]"/>
+                <filter name="studio" string="Studio Sessions" domain="[('event_type', 'in', ('studio_open', 'studio_leave'))]"/>
+                <separator/>
+                <filter name="last_7_days" string="Last 7 Days" domain="[('date', '&gt;=', 'today -7d')]"/>
+                <filter name="last_30_days" string="Last 30 Days" domain="[('date', '&gt;=', 'today -30d')]"/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_type" string="Event" context="{'group_by': 'event_type'}"/>
+                    <filter name="group_reason" string="Block Reason" context="{'group_by': 'reason'}"/>
+                    <filter name="group_day" string="Day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_pcg_event_pivot" model="ir.ui.view">
+        <field name="name">pcg.event.pivot</field>
+        <field name="model">pcg.event</field>
+        <field name="arch" type="xml">
+            <pivot string="Events" sample="1">
+                <field name="user_id" type="row"/>
+                <field name="event_type" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_pcg_event_graph" model="ir.ui.view">
+        <field name="name">pcg.event.graph</field>
+        <field name="model">pcg.event</field>
+        <field name="arch" type="xml">
+            <graph string="Events" type="bar" stacked="1" sample="1">
+                <field name="date" interval="day"/>
+                <field name="event_type"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_pcg_event" model="ir.actions.act_window">
+        <field name="name">Unlocks and Blocked Changes</field>
+        <field name="res_model">pcg.event</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="context">{'search_default_last_30_days': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No events yet</p>
+            <p>Unlocks, wrong passwords, blocked changes and changes to the settings of this app appear here.</p>
+        </field>
+    </record>
+
+    <record id="action_pcg_event_analysis" model="ir.actions.act_window">
+        <field name="name">Events Analysis</field>
+        <field name="res_model">pcg.event</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="context">{'search_default_last_30_days': 1}</field>
+    </record>
+</odoo>

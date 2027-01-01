@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_root" name="Customization Guard" sequence="300"
+              web_icon="prisma_customization_guard,static/description/icon.png"
+              groups="prisma_customization_guard.group_auditor,prisma_customization_guard.group_editor"/>
+
+    <menuitem id="menu_overview" name="Overview" parent="menu_root" action="action_pcg_overview" sequence="10"
+              groups="prisma_customization_guard.group_auditor"/>
+
+    <menuitem id="menu_changes" name="Changes" parent="menu_root" sequence="20"
+              groups="prisma_customization_guard.group_auditor"/>
+    <menuitem id="menu_change_log" name="Change Log" parent="menu_changes" action="action_pcg_change" sequence="10"/>
+    <menuitem id="menu_change_review" name="To Review" parent="menu_changes" action="action_pcg_change_review"
+              sequence="20"/>
+    <menuitem id="menu_events" name="Unlocks and Blocked Changes" parent="menu_changes" action="action_pcg_event"
+              sequence="30"/>
+
+    <menuitem id="menu_reporting" name="Reporting" parent="menu_root" sequence="30"
+              groups="prisma_customization_guard.group_auditor"/>
+    <menuitem id="menu_change_analysis" name="Changes Analysis" parent="menu_reporting"
+              action="action_pcg_change_analysis" sequence="10"/>
+    <menuitem id="menu_event_analysis" name="Events Analysis" parent="menu_reporting"
+              action="action_pcg_event_analysis" sequence="20"/>
+    <menuitem id="menu_report_print" name="Print Change Report" parent="menu_reporting"
+              action="action_pcg_report_wizard" sequence="30"/>
+
+    <menuitem id="menu_unlock" name="Unlock" parent="menu_root" action="action_pcg_unlock" sequence="40"
+              groups="prisma_customization_guard.group_editor"/>
+
+    <menuitem id="menu_config" name="Configuration" parent="menu_root" sequence="90"
+              groups="prisma_customization_guard.group_manager"/>
+    <menuitem id="menu_settings" name="Settings" parent="menu_config" action="action_pcg_settings" sequence="10"/>
+    <menuitem id="menu_objects" name="Watched Objects" parent="menu_config" action="action_pcg_object" sequence="20"/>
+</odoo>
