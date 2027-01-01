@@ -1,10 +1,12 @@
 {
     "name": "Stock Forecast Planner",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.2.0",
     "category": "Inventory/Inventory",
-    "summary": "A clearer Forecasted report and Replenishment screen: stockout dates, days of stock, demand and order value",
+    "summary": "Stock forecast dashboard with ABC and XYZ, safety stock and reorder points, plus a clearer Forecasted report and Replenishment screen",
     "description": """
-Rebuilds the Forecasted report and the Replenishment screen of Odoo Inventory:
+A Stock Forecast dashboard for every product (stock value, shortages, ABC and
+XYZ classes, safety stock, reorder point, order quantity, dead stock, turnover)
+and a rebuilt Forecasted report and Replenishment screen of Odoo Inventory:
 projected stock chart with min and max, stockout date, days of stock, demand
 history, timeline of documents, stock per warehouse and a replenishment
 summary with status, demand, vendor and order value.
@@ -21,12 +23,14 @@ summary with status, demand, vendor and order value.
         "data/ir_cron.xml",
         "views/stock_orderpoint_views.xml",
         "views/res_config_settings_views.xml",
+        "views/dashboard_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
             "prisma_stock_forecast/static/src/core/*",
             "prisma_stock_forecast/static/src/forecast/*",
             "prisma_stock_forecast/static/src/replenish/*",
+            "prisma_stock_forecast/static/src/dashboard/*",
         ],
     },
     "images": ["static/description/cover_screenshot.gif"],

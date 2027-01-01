@@ -1,10 +1,12 @@
 {
     "name": "Stock Forecast Online",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.2.0",
     "category": "Inventory/Inventory",
-    "summary": "A clearer Forecasted report and Replenishment screen for Odoo Online: stockout dates, days of stock, demand and order value",
+    "summary": "Stock forecast dashboard with ABC and XYZ, safety stock and reorder points, plus a clearer Forecasted report and Replenishment screen for Odoo Online",
     "description": """
-Stock Forecast Planner for Odoo Online, built only from data: the new Forecasted
+Stock Forecast Planner for Odoo Online, built only from data: a Stock Forecast
+dashboard for every product (ABC and XYZ, safety stock, reorder point, order
+quantity, dead stock, turnover), the new Forecasted
 screen with projected stock chart, stockout date, days of stock, demand history,
 timeline and stock per warehouse, plus a Replenishment overview with status,
 demand, vendor and order value.
@@ -22,7 +24,9 @@ demand, vendor and order value.
         "data/forecast_logic.xml",
         "views/stock_orderpoint_views.xml",
         "views/res_config_settings_views.xml",
+        "views/dashboard_views.xml",
         "data/forecast_init.xml",
+        "data/forecast_defaults.xml",
     ],
     "assets": {
         "web.assets_backend": [
@@ -35,11 +39,17 @@ demand, vendor and order value.
             "prisma_stock_forecast_online/static/src/core/forecast_data.js",
             "prisma_stock_forecast_online/static/src/forecast/classic_buttons.js",
             "prisma_stock_forecast_online/static/src/forecast/classic_buttons.xml",
+            "prisma_stock_forecast_online/static/src/forecast/forecast.scss",
             "prisma_stock_forecast_online/static/src/forecast/forecast_action.js",
             "prisma_stock_forecast_online/static/src/forecast/forecast_action.xml",
             "prisma_stock_forecast_online/static/src/replenish/orderpoint_list.js",
             "prisma_stock_forecast_online/static/src/replenish/replenish_dashboard.js",
             "prisma_stock_forecast_online/static/src/replenish/replenish_dashboard.xml",
+            "prisma_stock_forecast_online/static/src/dashboard/dashboard.scss",
+            "prisma_stock_forecast_online/static/src/dashboard/dashboard_action.js",
+            "prisma_stock_forecast_online/static/src/dashboard/dashboard_action.xml",
+            "prisma_stock_forecast_online/static/src/dashboard/dashboard_charts.js",
+            "prisma_stock_forecast_online/static/src/dashboard/dashboard_data.js",
         ],
     },
     "images": ["static/description/cover_screenshot.gif"],

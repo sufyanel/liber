@@ -25,13 +25,25 @@ DEFAULTS = {
     'x_prisma_forecast_include_draft': True,
     'x_prisma_forecast_show_value': True,
     'x_prisma_forecast_refresh_on_open': True,
+    'x_prisma_forecast_service_level': 95.0,
+    'x_prisma_forecast_default_lead': 7,
+    'x_prisma_forecast_order_cost': 50.0,
+    'x_prisma_forecast_holding_rate': 25.0,
+    'x_prisma_forecast_dead_days': 90,
+    'x_prisma_forecast_abc_a': 80.0,
+    'x_prisma_forecast_abc_b': 95.0,
+    'x_prisma_forecast_xyz_x': 0.5,
+    'x_prisma_forecast_xyz_y': 1.0,
 }
 
 
 def set_defaults(companies):
     for company in companies:
+        missing = dict([(k, v) for k, v in DEFAULTS.items() if not company[k] and k.endswith(('_range', '_dead_days', '_default_lead', '_service_level', '_order_cost', '_holding_rate', '_abc_a', '_abc_b', '_xyz_x', '_xyz_y'))])
         if not company.x_prisma_forecast_range:
             company.sudo().write(DEFAULTS)
+        elif missing:
+            company.sudo().write(missing)
 
 
 def wh_locations(warehouse):
@@ -157,6 +169,8 @@ def refresh(orderpoints):
 if op == 'install':
     set_defaults(env['res.company'].sudo().search([]))
     refresh(Orderpoint.search([]))
+elif op == 'defaults':
+    set_defaults(env['res.company'].sudo().search([]))
 elif op == 'new_company':
     set_defaults(env['res.company'].sudo().browse(ctx.get('forecast_company_ids') or []))
 elif op == 'cron':

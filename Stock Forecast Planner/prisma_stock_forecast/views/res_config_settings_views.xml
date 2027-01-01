@@ -36,6 +36,51 @@
                         <field name="prisma_forecast_refresh_on_open"/>
                     </setting>
                 </block>
+                <block title="Stock planning" name="prisma_forecast_planning_container">
+                    <setting id="prisma_forecast_service" company_dependent="1" string="Safety stock" help="Higher service level means more safety stock and fewer stockouts. Common values: 90, 95 or 99 percent.">
+                        <div class="row mt-2">
+                            <label for="prisma_forecast_service_level" class="col-6 o_light_label"/>
+                            <field name="prisma_forecast_service_level" class="col-3"/>
+                        </div>
+                        <div class="row">
+                            <label for="prisma_forecast_default_lead" class="col-6 o_light_label"/>
+                            <field name="prisma_forecast_default_lead" class="col-3"/>
+                        </div>
+                    </setting>
+                    <setting id="prisma_forecast_eoq" company_dependent="1" string="Order quantity" help="Used to work out the economic order quantity: how much to order at once to keep ordering and holding costs low.">
+                        <div class="row mt-2">
+                            <label for="prisma_forecast_order_cost" class="col-6 o_light_label"/>
+                            <field name="prisma_forecast_order_cost" class="col-3"/>
+                        </div>
+                        <div class="row">
+                            <label for="prisma_forecast_holding_rate" class="col-6 o_light_label"/>
+                            <field name="prisma_forecast_holding_rate" class="col-3"/>
+                        </div>
+                    </setting>
+                    <setting id="prisma_forecast_abc" company_dependent="1" string="ABC classes" help="Products are ranked by consumption value. Class A makes up the first share, B the next, C the rest.">
+                        <div class="row mt-2">
+                            <label for="prisma_forecast_abc_a" class="col-6 o_light_label"/>
+                            <field name="prisma_forecast_abc_a" class="col-3"/>
+                        </div>
+                        <div class="row">
+                            <label for="prisma_forecast_abc_b" class="col-6 o_light_label"/>
+                            <field name="prisma_forecast_abc_b" class="col-3"/>
+                        </div>
+                    </setting>
+                    <setting id="prisma_forecast_xyz" company_dependent="1" string="XYZ classes" help="Products are ranked by how steady their weekly demand is. X is steady, Y varies, Z is irregular.">
+                        <div class="row mt-2">
+                            <label for="prisma_forecast_xyz_x" class="col-6 o_light_label"/>
+                            <field name="prisma_forecast_xyz_x" class="col-3"/>
+                        </div>
+                        <div class="row">
+                            <label for="prisma_forecast_xyz_y" class="col-6 o_light_label"/>
+                            <field name="prisma_forecast_xyz_y" class="col-3"/>
+                        </div>
+                    </setting>
+                    <setting id="prisma_forecast_dead" company_dependent="1" string="Dead stock" help="Products in stock that were not delivered for this many days count as dead stock.">
+                        <field name="prisma_forecast_dead_days"/> days
+                    </setting>
+                </block>
             </block>
         </field>
     </record>

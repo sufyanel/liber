@@ -1,0 +1,113 @@
+// Stock Forecast dashboard: plain Odoo look
+
+.o_pfd {
+    .o_pfd_content {
+        padding: 16px 20px 32px;
+        background-color: $o-webclient-background-color;
+        position: relative;
+    }
+    .o_pfd_empty {
+        padding: 80px 0;
+        text-align: center;
+        color: $text-muted;
+    }
+    .o_pfd_reloading {
+        position: absolute;
+        top: 8px;
+        right: 16px;
+        color: $text-muted;
+    }
+    .o_pfd_click { cursor: pointer; }
+
+    // key figures, like Odoo stat buttons
+    .o_pfd_stats {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        border: 1px solid $border-color;
+        background-color: $o-view-background-color;
+        margin-bottom: 16px;
+        @media (max-width: 1399.98px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 767.98px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .o_pfd_stat {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
+        padding: 10px 14px;
+        text-align: left;
+        border: 0;
+        border-right: 1px solid $border-color;
+        border-bottom: 1px solid $border-color;
+        background: transparent;
+        min-width: 0;
+        &:hover { background-color: $table-hover-bg; }
+        &.o_pfd_active { box-shadow: inset 0 -3px 0 $o-action; background-color: $table-hover-bg; }
+        .o_pfd_stat_value { order: 2; font-size: 1.1rem; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+        .o_pfd_stat_label { order: 1; font-size: 0.8rem; color: $text-muted; }
+        .o_pfd_stat_note { order: 3; }
+        .o_pfd_stat_note {
+            font-size: 0.8rem;
+            color: $text-muted;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+    }
+
+    .o_pfd_box {
+        background-color: $o-view-background-color;
+        border: 1px solid $border-color;
+        padding: 12px 14px;
+        > header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: -12px -14px 10px;
+            padding: 10px 14px 8px;
+            border-bottom: 1px solid $border-color;
+            h5 { margin: 0; font-weight: 600; font-size: 1rem; }
+            small { font-size: 0.8rem; }
+        }
+    }
+    .o_pfd_canvas { position: relative; height: 240px; }
+    .o_pfd_table {
+        font-size: 0.88rem;
+        th { font-weight: 600; color: $text-muted; white-space: nowrap; }
+        td { vertical-align: middle; }
+        .o_pfd_name { max-width: 260px; }
+    }
+    .o_pfd_main .o_pfd_name { max-width: 320px; min-width: 200px; }
+    .o_pfd_search { width: 220px; }
+    .o_pfd_dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+    .o_pfd_bar {
+        height: 6px;
+        background-color: $table-hover-bg;
+        > span { display: block; height: 100%; }
+    }
+    .o_pfd_matrix {
+        td, th { padding: 6px; }
+        td { line-height: 1.2; }
+        .o_pfd_cell_AX, .o_pfd_cell_AY, .o_pfd_cell_BX { background-color: rgba(1, 126, 132, 0.06); }
+        .o_pfd_cell_AZ, .o_pfd_cell_CZ { background-color: rgba(212, 76, 89, 0.06); }
+        td.table-active { outline: 2px solid $o-action; outline-offset: -2px; }
+    }
+    .o_pfd_status {
+        font-size: 0.8rem;
+        white-space: nowrap;
+        &.o_pfd_status_out, &.o_pfd_status_critical { color: var(--bs-danger); font-weight: 600; }
+        &.o_pfd_status_reorder, &.o_pfd_status_soon { color: var(--bs-warning-text-emphasis, #997404); font-weight: 600; }
+        &.o_pfd_status_ok { color: var(--bs-success); }
+        &.o_pfd_status_overstock { color: var(--bs-info-text-emphasis, #055160); }
+        &.o_pfd_status_dead, &.o_pfd_status_nodemand { color: $text-muted; }
+    }
+}

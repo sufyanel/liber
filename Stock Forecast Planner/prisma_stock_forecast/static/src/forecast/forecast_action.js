@@ -11,19 +11,42 @@ import { standardActionServiceProps } from "@web/webclient/actions/action_plugin
 import { StockForecasted } from "@stock/stock_forecasted/stock_forecasted";
 import { ForecastedButtons } from "@stock/stock_forecasted/forecasted_buttons";
 import { ForecastedDetails } from "@stock/stock_forecasted/forecasted_details";
-import { Component, markup, onWillStart, proxy, useProps } from "@odoo/owl";
+import { Component, markup, onWillStart, proxy, t, useProps } from "@odoo/owl";
 
 import { edition, pf } from "../core/edition";
 import { ForecastChart, DemandChart } from "../core/charts";
 import {
     NO_DEMAND_COVER,
     STATUS_INFO,
+    IN_LABELS,
+    OUT_LABELS,
     computeForecast,
     loadForecastData,
+    loadProductPlanning,
     loadSettings,
 } from "../core/forecast_data";
 
 const RANGES = [30, 90, 180, 365];
+
+/** One label and value line of a detail box. */
+export class ForecastRow extends Component {
+    static template = "prisma_stock_forecast.Row";
+
+    props = useProps({
+        label: t.any(),
+        value: t.any().optional(""),
+        sub: t.any().optional(""),
+        tone: t.any().optional(""),
+        click: t.any().optional(false),
+        name: t.any().optional(""),
+    });
+
+    onClick() {
+        if (this.props.click) {
+            this.props.click();
+        }
+    }
+}
 const HISTORY = [30, 90, 180, 365];
 
 export class PrismaForecastAction extends Component {
@@ -37,6 +60,7 @@ export class PrismaForecastAction extends Component {
         ForecastedDetails,
         ForecastChart,
         DemandChart,
+        Row: ForecastRow,
     };
 
     props = useProps(standardActionServiceProps);
@@ -48,6 +72,16 @@ export class PrismaForecastAction extends Component {
         this.RANGES = RANGES;
         this.HISTORY = HISTORY;
         this.STATUS_INFO = STATUS_INFO;
+        this.inLabels = IN_LABELS;
+        this.outLabels = OUT_LABELS;
+        this.lineFilters = [
+            { key: "all", label: _t("All") },
+            { key: "in", label: _t("Incoming") },
+            { key: "out", label: _t("Outgoing") },
+            { key: "late", label: _t("Late") },
+            { key: "short", label: _t("Short") },
+            { key: "draft", label: _t("Draft") },
+        ];
 
         this.context = proxy(this.props.action.context || {});
         if (!this.context.active_id && this.props.action.params?.active_id) {
@@ -66,6 +100,7 @@ export class PrismaForecastAction extends Component {
             historyDays: 90,
             includeDraft: true,
             showTrend: true,
+            whIds: [],
             tab: "timeline",
             lineFilter: "all",
             data: null,
@@ -93,6 +128,7 @@ export class PrismaForecastAction extends Component {
     }
 
     async start() {
+        this.isManager = await user.hasGroup("stock.group_stock_manager");
         const settings = await loadSettings(this.orm, user.activeCompany.id);
         this.state.settings = settings;
         this.state.classic = Boolean(this.context.prisma_classic) || !settings.newScreen || !this.productId;
@@ -102,15 +138,23 @@ export class PrismaForecastAction extends Component {
         this.state.range = this.context.prisma_range || settings.range;
         this.state.historyDays = this.context.prisma_history || settings.historyDays;
         this.state.includeDraft = this.context.prisma_draft ?? settings.includeDraft;
-        this.state.warehouses = await this.orm.searchRead("stock.warehouse", [],
-            ["id", "name", "code", "view_location_id", "lot_stock_id"]);
+        this.planning = await loadProductPlanning(this.orm, user.activeCompany.id);
+        this.state.warehouses = await this.orm.searchRead("stock.warehouse",
+            [["company_id", "in", user.activeCompanies.map((c) => c.id)]],
+            ["id", "name", "code", "view_location_id", "lot_stock_id", "company_id"]);
         if (!this.state.warehouses.length) {
             this.state.classic = true;
             return;
         }
-        if (!this.context.warehouse_id || !this.state.warehouses.some((w) => w.id === this.context.warehouse_id)) {
-            this.context.warehouse_id = this.state.warehouses[0].id;
+        const known = new Set(this.state.warehouses.map((w) => w.id));
+        let wanted = this.context.prisma_warehouse_ids || this.context.warehouse_id || [];
+        wanted = (Array.isArray(wanted) ? wanted : [wanted]).filter((id) => known.has(id));
+        if (!wanted.length) {
+            const own = this.state.warehouses.find((w) => w.company_id[0] === user.activeCompany.id);
+            wanted = [(own || this.state.warehouses[0]).id];
         }
+        this.state.whIds = wanted;
+        this.context.warehouse_id = wanted[0];
         if (this.resModel === "product.template") {
             const [tmpl] = await this.orm.read("product.template", [this.productId],
                 ["display_name", "product_variant_ids", "uom_id"]);
@@ -121,9 +165,11 @@ export class PrismaForecastAction extends Component {
                 ? await this.orm.read("product.product", tmpl.product_variant_ids, ["display_name"])
                 : [];
             this.templateVariantIds = tmpl.product_variant_ids;
+            this.templateId = tmpl.id;
         } else {
             const [product] = await this.orm.read("product.product", [this.productId],
-                ["display_name", "uom_id"]);
+                ["display_name", "uom_id", "product_tmpl_id"]);
+            this.templateId = product.product_tmpl_id[0];
             this.state.productName = product.display_name;
             this.state.uom = product.uom_id ? product.uom_id[1] : "";
             this.state.imageUrl = `/web/image/product.product/${product.id}/image_128`;
@@ -136,8 +182,25 @@ export class PrismaForecastAction extends Component {
         return this.state.variantId ? [this.state.variantId] : this.templateVariantIds;
     }
 
+    get selectedWarehouses() {
+        const chosen = this.state.warehouses.filter((w) => this.state.whIds.includes(w.id));
+        return chosen.length ? chosen : [this.state.warehouses[0]];
+    }
+
+    /** First selected warehouse: Odoo's own buttons and wizards take one. */
     get warehouse() {
-        return this.state.warehouses.find((w) => w.id === this.context.warehouse_id) || this.state.warehouses[0];
+        return this.selectedWarehouses[0];
+    }
+
+    get warehouseLabel() {
+        const chosen = this.selectedWarehouses;
+        if (chosen.length === this.state.warehouses.length && chosen.length > 1) {
+            return _t("All warehouses");
+        }
+        if (chosen.length > 2) {
+            return _t("%s warehouses", chosen.length);
+        }
+        return chosen.map((w) => w.name).join(", ");
     }
 
     async load() {
@@ -145,26 +208,34 @@ export class PrismaForecastAction extends Component {
         const reportModel = this.state.variantId || this.resModel === "product.product"
             ? "stock.forecasted_product_product" : "stock.forecasted_product_template";
         const docIds = this.state.variantId ? [this.state.variantId] : [this.productId];
-        const context = { ...this.context, warehouse_id: this.warehouse.id };
         try {
-            const [data, report] = await Promise.all([
+            const [data, reports] = await Promise.all([
                 loadForecastData(this.orm, {
                     productIds: this.productIds,
-                    warehouse: this.warehouse,
+                    templateId: this.templateId,
+                    selected: this.selectedWarehouses,
                     warehouses: this.state.warehouses,
                     includeDraft: this.state.includeDraft,
                     historyDays: this.state.historyDays,
                     context: user.context,
                 }),
-                this.orm.call(reportModel, "get_report_values", [], { context, docids: docIds }),
+                Promise.all(this.selectedWarehouses.map((wh) =>
+                    this.orm.call(reportModel, "get_report_values", [], {
+                        context: { ...this.context, warehouse_id: wh.id }, docids: docIds,
+                    }).then((report) => ({
+                        warehouse: wh,
+                        docs: {
+                            ...report.docs,
+                            precision: report.precision,
+                            lead_horizon_date: this.context.lead_horizon_date,
+                            qty_to_order: this.context.qty_to_order,
+                        },
+                    }))
+                )),
             ]);
             this.state.data = data;
-            this.state.docs = {
-                ...report.docs,
-                precision: report.precision,
-                lead_horizon_date: this.context.lead_horizon_date,
-                qty_to_order: this.context.qty_to_order,
-            };
+            this.state.reports = reports;
+            this.state.docs = reports[0].docs;
             this.state.error = false;
             this.state.loadCount++;
             this.recompute();
@@ -180,18 +251,16 @@ export class PrismaForecastAction extends Component {
         if (!this.state.data) {
             return;
         }
+        // lead time of the routes, used when there is no reordering rule
+        const delays = Object.values(this.state.docs?.product || {})
+            .map((p) => p.leadtime?.total_delay || 0).filter((d) => d > 0);
         const forecast = computeForecast(this.state.data, {
             rangeDays: this.state.range,
             historyDays: this.state.historyDays,
             settings: this.state.settings,
+            planning: this.planning,
+            routeLead: delays.length ? Math.min(...delays) : 0,
         });
-        // without a reordering rule, use the lead time of the routes
-        if (!forecast.rules.length && this.state.docs?.product) {
-            const delays = Object.values(this.state.docs.product)
-                .map((p) => p.leadtime?.total_delay || 0);
-            forecast.leadDays = delays.length ? Math.min(...delays) : 0;
-            forecast.routeLead = true;
-        }
         if (forecast.rules.length) {
             const ruleValue = forecast.rules.reduce((t, r) => t + (r[pf("order_value")] || 0), 0);
             if (ruleValue) {
@@ -234,6 +303,12 @@ export class PrismaForecastAction extends Component {
         if (days === 0) {
             return _t("today");
         }
+        if (days === -1) {
+            return _t("yesterday");
+        }
+        if (days === 1) {
+            return _t("tomorrow");
+        }
         if (days < 0) {
             return _t("%s days ago", -days);
         }
@@ -260,7 +335,7 @@ export class PrismaForecastAction extends Component {
     }
 
     get draftInfo() {
-        const products = Object.values(this.state.docs?.product || {});
+        const products = (this.state.reports || []).flatMap((r) => Object.values(r.docs?.product || {}));
         const totals = {};
         for (const product of products) {
             for (const [key, value] of Object.entries(product)) {
@@ -283,58 +358,6 @@ export class PrismaForecastAction extends Component {
             .map(([key, v]) => ({ key, label: labels[key] || key.replace(/_/g, " "), in: v.in, out: v.out }));
     }
 
-    get kpis() {
-        const f = this.state.forecast;
-        const showValue = this.state.settings.showValue;
-        const uom = this.state.uom;
-        const q = (v) => `${this.formatQty(v)}`;
-        const list = [
-            {
-                key: "onhand", icon: "inventory_2", label: _t("On Hand"), value: q(f.onHand), unit: uom,
-                sub: showValue ? this.formatMoney(f.value) : "", click: () => this.openQuants(),
-                tone: f.onHand < 0 ? "danger" : "",
-            },
-            {
-                key: "free", icon: "lock", label: _t("Free to Use"), value: q(f.free), unit: uom,
-                sub: f.reserved ? _t("%s reserved", q(f.reserved)) : _t("Nothing reserved"),
-            },
-            {
-                key: "in", icon: "arrow_downward", label: _t("Incoming"), value: q(f.incoming), unit: uom,
-                sub: f.lateReceipts ? _t("%s late", f.lateReceipts) : _t("On time"),
-                tone: f.lateReceipts ? "warning" : "", click: () => this.setLineFilter("in"),
-            },
-            {
-                key: "out", icon: "arrow_upward", label: _t("Outgoing"), value: q(f.outgoing), unit: uom,
-                sub: f.lateDeliveries ? _t("%s late", f.lateDeliveries) : _t("On time"),
-                tone: f.lateDeliveries ? "warning" : "", click: () => this.setLineFilter("out"),
-            },
-            {
-                key: "forecast", icon: "show_chart", label: _t("Forecasted"), value: q(f.forecast), unit: uom,
-                sub: f.lowest < 0 ? _t("Lowest point %s", q(f.lowest)) : _t("Never below zero"),
-                tone: f.forecast < 0 ? "danger" : (f.lowest < 0 ? "warning" : "success"),
-            },
-            {
-                key: "stockout", icon: "event_busy", label: _t("Runs Out"),
-                value: f.stockout ? this.formatDay(f.stockout) : _t("Not expected"),
-                sub: f.stockout ? this.relative(f.stockout) : _t("No shortage ahead"),
-                tone: f.status === "critical" ? "danger" : (f.stockout ? "warning" : "success"),
-            },
-            {
-                key: "receipt", icon: "local_shipping", label: _t("Next Receipt"),
-                value: f.nextReceipt ? this.formatDay(f.nextReceipt.date) : _t("None planned"),
-                sub: f.nextReceipt ? `+${q(f.nextReceipt.qty)} ${uom}, ${f.nextReceipt.reference}` : "",
-                tone: f.nextReceipt?.late ? "warning" : "",
-                click: f.nextReceipt ? () => this.openLine(f.nextReceipt) : null,
-            },
-            {
-                key: "lead", icon: "schedule", label: _t("Lead Time"),
-                value: _t("%s days", formatFloat(f.leadDays, { digits: [16, 0] })),
-                sub: _t("Earliest arrival %s", this.formatDay(f.today.plus({ days: f.leadDays }))),
-            },
-        ];
-        return list;
-    }
-
     get filteredLines() {
         const f = this.state.forecast;
         const filter = this.state.lineFilter;
@@ -345,6 +368,13 @@ export class PrismaForecastAction extends Component {
             if (filter === "late") {
                 return line.late;
             }
+            if (filter === "draft") {
+                return line.draft;
+            }
+            if (filter.startsWith("src:")) {
+                const [, kind, source] = filter.split(":");
+                return line.kind === kind && line.source === source;
+            }
             if (filter === "short") {
                 return line.short;
             }
@@ -352,16 +382,17 @@ export class PrismaForecastAction extends Component {
         });
     }
 
+    get lineFilterLabel() {
+        const [, kind, source] = this.state.lineFilter.split(":");
+        return ((kind === "in" ? IN_LABELS : OUT_LABELS)[source] || "").toLowerCase();
+    }
+
     get statusInfo() {
         return STATUS_INFO[this.state.forecast.status];
     }
 
-    get warehouseItems() {
-        return this.state.warehouses.map((w) => ({
-            id: w.id,
-            label: w.name,
-            onSelected: () => this.setWarehouse(w.id),
-        }));
+    isSelected(id) {
+        return this.state.whIds.includes(id);
     }
 
     get variantItems() {
@@ -395,6 +426,8 @@ export class PrismaForecastAction extends Component {
             prisma_history: this.state.historyDays,
             prisma_draft: this.state.includeDraft,
             prisma_variant_id: this.state.variantId,
+            prisma_warehouse_ids: [...this.state.whIds],
+            warehouse_id: this.state.whIds[0],
         });
     }
 
@@ -427,11 +460,38 @@ export class PrismaForecastAction extends Component {
     setLineFilter(filter) {
         this.state.tab = "timeline";
         this.state.lineFilter = this.state.lineFilter === filter ? "all" : filter;
+        this.scrollToTimeline();
     }
 
-    async setWarehouse(id) {
-        this.context.warehouse_id = id;
+    scrollToTimeline() {
+        const el = document.querySelector(".o_pfx_documents");
+        if (el && el.scrollIntoView) {
+            el.scrollIntoView({ block: "start", behavior: "instant" });
+        }
+    }
+
+    async setWarehouses(ids) {
+        if (!ids.length) {
+            return;
+        }
+        this.state.whIds = ids;
+        this.rememberInContext();
         await this.load();
+    }
+
+    async toggleWarehouse(id) {
+        const ids = this.isSelected(id)
+            ? this.state.whIds.filter((x) => x !== id)
+            : [...this.state.whIds, id];
+        await this.setWarehouses(ids);
+    }
+
+    async onlyWarehouse(id) {
+        await this.setWarehouses([id]);
+    }
+
+    async allWarehouses() {
+        await this.setWarehouses(this.state.warehouses.map((w) => w.id));
     }
 
     async setVariant(id) {
@@ -484,7 +544,133 @@ export class PrismaForecastAction extends Component {
     }
 
     openWarehouse(row) {
-        return this.setWarehouse(row.warehouse.id);
+        return this.onlyWarehouse(row.warehouse.id);
+    }
+
+    get moveContext() {
+        return { ...user.context, create: false };
+    }
+
+    openMoves(name, domain) {
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name,
+            res_model: "stock.move",
+            views: [[false, "list"], [false, "form"]],
+            domain,
+            context: this.moveContext,
+        });
+    }
+
+    openMoveIds(name, ids) {
+        return this.openMoves(name, [["id", "in", ids]]);
+    }
+
+    get viewIds() {
+        return this.selectedWarehouses.map((w) => w.view_location_id[0]);
+    }
+
+    openDone(kind) {
+        const f = this.state.forecast;
+        const since = f.today.minus({ days: this.state.historyDays - 1 }).toUTC().toFormat("yyyy-MM-dd HH:mm:ss");
+        const base = [["product_id", "in", this.productIds], ["state", "=", "done"], ["date", ">=", since]];
+        const views = this.viewIds;
+        const domains = {
+            sold: [...base, ["location_id", "child_of", views], ["location_dest_id.usage", "in", ["customer", "production"]]],
+            returns: [...base, ["location_dest_id", "child_of", views], ["location_id.usage", "=", "customer"]],
+            received: [...base, ["location_dest_id", "child_of", views], ["location_id.usage", "=", "supplier"]],
+        };
+        const names = { sold: _t("Shipped and used"), returns: _t("Customer returns"), received: _t("Received from vendors") };
+        return this.openMoves(names[kind], domains[kind]);
+    }
+
+    openReserved() {
+        return this.openMoves(_t("Reserved"), [
+            ["product_id", "in", this.productIds], ["state", "in", ["assigned", "partially_available"]],
+            ["location_id", "child_of", this.viewIds],
+        ]);
+    }
+
+    openLocation(row) {
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name: row.name,
+            res_model: "stock.quant",
+            views: [[false, "list"]],
+            domain: [["product_id", "in", this.productIds], ["location_id", "=", row.id]],
+            context: { ...user.context, create: false },
+        });
+    }
+
+    openVendor(row) {
+        return this.openView("product.supplierinfo", "form", row.id);
+    }
+
+    openCustomers() {
+        const ids = [...new Set(this.state.data.done
+            .filter((m) => !m._inbound && m.location_dest_usage === "customer")
+            .map((m) => ((m.picking_id && this.state.data.partnerByPicking[m.picking_id[0]]) || m.partner_id)?.[0])
+            .filter(Boolean))];
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name: _t("Customers"),
+            res_model: "res.partner",
+            views: [[false, "list"], [false, "form"]],
+            domain: [["id", "in", ids]],
+        });
+    }
+
+    openLots() {
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name: _t("Lots and serial numbers"),
+            res_model: "stock.quant",
+            views: [[false, "list"]],
+            domain: [["product_id", "in", this.productIds], ["location_id", "child_of", this.viewIds],
+                ["location_id.usage", "=", "internal"], ["lot_id", "!=", false]],
+            context: { ...user.context, create: false },
+        });
+    }
+
+    openProduct() {
+        if (this.resModel === "product.product" || this.state.variantId) {
+            return this.openView("product.product", "form", this.state.variantId || this.productId);
+        }
+        return this.openView("product.template", "form", this.productId);
+    }
+
+    formatPct(value) {
+        return `${Math.round((value || 0) * 100)}%`;
+    }
+
+    formatDays(value) {
+        if (value >= NO_DEMAND_COVER) {
+            return _t("No demand");
+        }
+        return _t("%s days", formatFloat(value, { digits: [16, value < 10 ? 1 : 0] }));
+    }
+
+    get statusText() {
+        const f = this.state.forecast;
+        const uom = this.state.uom;
+        if (f.status === "critical") {
+            return f.stockout
+                ? _t("Stock runs out on %s, before a new order can arrive.", this.formatDay(f.stockout))
+                : _t("Forecast is below zero.");
+        }
+        if (f.status === "order") {
+            return _t("Below the minimum of the reordering rule: %s %s to order.", this.formatQty(f.toOrder), uom);
+        }
+        if (f.status === "soon") {
+            return _t("Stock lasts %s, order by %s.", this.formatDays(f.cover), this.formatDay(f.orderBy));
+        }
+        if (f.status === "overstock") {
+            return _t("More stock than needed: %s %s above the target.", this.formatQty(f.overstock), uom);
+        }
+        if (f.status === "nodemand") {
+            return f.onHand > 0 ? _t("Nothing shipped in the period while stock is on hand.") : _t("No stock and no demand.");
+        }
+        return _t("Stock covers demand for %s.", this.formatDays(f.cover));
     }
 
     async orderRules() {
@@ -517,8 +703,9 @@ export class PrismaForecastAction extends Component {
             context: {
                 default_product_id: this.productIds[0],
                 default_warehouse_id: this.warehouse.id,
-                default_product_min_qty: f.rules.length ? undefined : Math.ceil(f.daily * (f.leadDays + this.state.settings.soonDays)),
-                search_default_warehouse_id: this.warehouse.id,
+                default_product_min_qty: f.rules.length ? undefined : Math.ceil(f.reorderPoint),
+                default_product_max_qty: f.rules.length ? undefined : Math.ceil(f.reorderPoint + Math.max(f.eoq, f.daily * 30)),
+                
             },
         }, { onClose: () => this.load() });
     }

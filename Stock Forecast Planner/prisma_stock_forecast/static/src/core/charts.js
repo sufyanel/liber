@@ -158,9 +158,12 @@ export class ForecastChart extends Component {
                                 if (!line) {
                                     return `${c.dataset.label}: ${qty}`;
                                 }
-                                const sign = line.kind === "in" ? "+" : "\u2212";
-                                return [`${line.reference}: ${sign}${formatQty(line.qty)} ${uom}`,
-                                    _t("Balance: %s", qty)];
+                                const rows = (c.raw.lines || [line]).slice(0, 6).map((l) =>
+                                    `${l.reference}: ${l.kind === "in" ? "+" : "\u2212"}${formatQty(l.qty)} ${uom}`);
+                                if ((c.raw.lines || []).length > 6) {
+                                    rows.push(_t("%s more", c.raw.lines.length - 6));
+                                }
+                                return [...rows, _t("Balance: %s", qty)];
                             },
                         },
                     },

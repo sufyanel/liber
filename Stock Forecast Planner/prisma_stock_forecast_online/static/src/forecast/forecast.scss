@@ -1,0 +1,109 @@
+// Product forecast screen: plain Odoo look, white boxes with label and value tables.
+
+.o_pfx {
+    .o_pfx_page {
+        padding: 16px 20px 32px;
+        background: $o-webclient-background-color;
+        overflow: auto;
+    }
+    .o_pfx_loading { padding: 80px 0; text-align: center; color: $text-muted; }
+    .o_pfx_link { cursor: pointer; }
+    .o_pfx_link:hover { background: $table-hover-bg; }
+    .o_pfx_sub { display: block; font-size: 0.8rem; color: $text-muted; font-weight: normal; }
+    .o_pfx_hint { font-size: 0.8rem; color: $text-muted; }
+    .o_pfx_empty { text-align: center; color: $text-muted; padding: 18px 0; }
+    .o_pfx_check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.9rem; cursor: pointer; }
+
+    // header
+    .o_pfx_head {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        padding: 12px 16px;
+        margin-bottom: 12px;
+        .o_pfx_img { width: 56px; height: 56px; object-fit: contain; border: 1px solid $border-color; background: #fff; }
+        .o_pfx_head_main { flex: 1 1 auto; min-width: 0; }
+        .o_pfx_title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .o_pfx_name { font-size: 1.25rem; font-weight: 600; color: $o-main-text-color; }
+        .o_pfx_meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.85rem; color: $text-muted; margin-top: 2px; }
+        .o_pfx_status_text { margin-top: 6px; }
+        .o_pfx_head_tools { display: flex; gap: 12px; align-items: center; }
+    }
+    .o_pfx_note {
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-left: 3px solid $o-action;
+        padding: 6px 12px;
+        margin-bottom: 12px;
+        font-size: 0.9rem;
+        .o_pfx_note_item { font-weight: 600; margin-left: 6px; }
+    }
+
+    // summary line
+    .o_pfx_summary {
+        display: grid;
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        margin-bottom: 12px;
+        @media (max-width: 1599.98px) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        @media (max-width: 767.98px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .o_pfx_fig {
+            padding: 10px 14px;
+            border-right: 1px solid $border-color;
+            border-bottom: 1px solid $border-color;
+            margin-bottom: -1px;
+            span { display: block; font-size: 0.8rem; color: $text-muted; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            strong { font-size: 1.1rem; font-weight: 600; white-space: nowrap; small { font-size: 0.75rem; color: $text-muted; font-weight: normal; } }
+        }
+    }
+
+    // boxes
+    .o_pfx_box {
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        padding: 0 0 6px;
+        > header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 10px 14px 8px;
+            border-bottom: 1px solid $border-color;
+            margin-bottom: 4px;
+            h3 { font-size: 1rem; font-weight: 600; margin: 0; }
+        }
+        .o_pfx_tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .o_prisma_fc_canvas { padding: 6px 12px; }
+    }
+    .o_pfx_table {
+        margin: 0;
+        font-size: 0.88rem;
+        th { font-weight: 600; color: $text-muted; border-top: 0; white-space: nowrap; }
+        td, th { padding: 4px 14px; vertical-align: top; }
+        .o_pfx_label { color: $text-muted; width: 55%; }
+        .o_pfx_value { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .o_pfx_value .o_pfx_sub { text-align: right; }
+        td.text-end { font-variant-numeric: tabular-nums; }
+        tr:last-child td { border-bottom: 0; }
+        .o_pfx_total td { font-weight: 600; border-top: 1px solid $border-color; }
+        .o_pfx_zero td { color: $text-muted; }
+        .o_pfx_selected td { background: rgba($o-action, 0.06); }
+        .o_pfx_loc { font-size: 0.8rem; color: $text-muted; }
+    }
+    .o_pfx_actions { display: flex; gap: 6px; padding: 8px 14px 2px; flex-wrap: wrap; }
+    .o_pfx_documents {
+        > header { border-bottom: 0; padding-bottom: 0; }
+        .nav-tabs { border-bottom: 0; .nav-link { padding: 6px 14px; } }
+        .o_pfx_count { color: $text-muted; margin-left: 4px; }
+        .o_pfx_start td { font-weight: 600; background: $gray-100; }
+        .o_pfx_short td { background: rgba($danger, 0.05); }
+        .o_prisma_fc_line { cursor: pointer; }
+        .o_pfx_filter_note { padding: 6px 14px; font-size: 0.85rem; }
+        .o_pfx_rep_title { font-size: 0.95rem; font-weight: 600; padding: 10px 14px 0; margin: 0; }
+        .o_prisma_fc_details { padding: 0 14px; }
+    }
+}

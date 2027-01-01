@@ -184,3 +184,20 @@ class TestStockForecastPlanner(TransactionCase):
         self.assertFalse(self.company.prisma_forecast_new_screen)
         cron = self.env.ref("prisma_stock_forecast.cron_forecast_refresh")
         self.assertTrue(cron.active)
+
+    def test_planning_settings_and_dashboard(self):
+        company = self.company
+        self.assertEqual(company.prisma_forecast_service_level, 95.0)
+        self.assertEqual(company.prisma_forecast_dead_days, 90)
+        settings = self.env["res.config.settings"].create({
+            "prisma_forecast_service_level": 99.0, "prisma_forecast_abc_a": 70.0,
+            "prisma_forecast_order_cost": 80.0,
+        })
+        settings.execute()
+        self.assertEqual(company.prisma_forecast_service_level, 99.0)
+        self.assertEqual(company.prisma_forecast_abc_a, 70.0)
+        action = self.env.ref("prisma_stock_forecast.action_stock_forecast_dashboard")
+        self.assertEqual(action.tag, "prisma_stock_forecast_dashboard")
+        menu = self.env.ref("prisma_stock_forecast.menu_stock_forecast_dashboard")
+        self.assertEqual(menu.parent_id, self.env.ref("stock.menu_warehouse_report"))
+

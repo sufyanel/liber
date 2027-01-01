@@ -39,8 +39,51 @@ Inventory, Configuration, Settings, block Forecast and replenishment:
 * Show Values: show stock and order values.
 * Refresh When Opened: recalculate the Replenishment figures when it opens.
 
+Inventory, Configuration, Settings, block Stock planning:
+
+* Service level and default lead time (safety stock and reorder point).
+* Cost per order and holding cost per year (order quantity).
+* Class A and B limits, class X and Y limits.
+* Dead stock after a number of days.
+
 Usage
 =====
+
+Stock Forecast dashboard
+------------------------
+
+Inventory, Reporting, Stock Forecast shows every stored product at once. Pick
+a warehouse, a product category and the sales period at the top.
+
+* Figures: stock value, out of stock, critical, below reorder point, running
+  out soon, value to order, late receipts and deliveries, overstock value,
+  dead stock value, turnover per year and days of inventory, products without
+  a reordering rule and the service level target. Click a figure to filter the
+  product list.
+* Stock value in the next 12 weeks with planned receipts and deliveries. Click
+  a week to list the products that run out in it.
+* Products by status, products going short per week, ABC and XYZ classes and
+  sales at cost per week. Every row, bar and cell can be clicked.
+* Running out next, late receipts, products without a reordering rule (with
+  suggested minimum and maximum and a Create rule button), categories and top
+  products by sales.
+* Products: on hand, free, incoming, outgoing, forecast, per day, days of
+  stock, stockout date, safety stock, reorder point, order quantity, quantity
+  to order, stock value and status. Sort by any column, search, open as a list
+  or export. Click a product to open its Forecasted screen.
+
+How the figures are worked out:
+
+* ABC: products ranked by sales at cost; class A makes up the first 80
+  percent, B up to 95 percent, C the rest.
+* XYZ: steadiness of weekly sales (coefficient of variation): X up to 0.5, Y
+  up to 1, Z above.
+* Safety stock = service factor × weekly variation ÷ √7 × √lead time.
+* Reorder point = daily demand × lead time + safety stock.
+* Order quantity = √(2 × yearly demand × cost per order ÷ yearly holding cost
+  per unit).
+* Dead stock: in stock but not delivered for the dead stock days.
+* Turnover = sales at cost per year ÷ stock value.
 
 Forecasted screen
 -----------------
