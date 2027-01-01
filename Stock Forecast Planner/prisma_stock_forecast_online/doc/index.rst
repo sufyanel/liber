@@ -52,25 +52,47 @@ Usage
 Stock Forecast dashboard
 ------------------------
 
-Inventory, Reporting, Stock Forecast shows every stored product at once. Pick
-a warehouse, a product category and the sales period at the top.
+Inventory, Reporting, Stock Forecast. It looks like the dashboards of Odoo's
+Dashboards app: score cards at the top, then charts and top lists. Choose one,
+several or all warehouses and a product category at the top.
 
-* Figures: stock value, out of stock, critical, below reorder point, running
-  out soon, value to order, late receipts and deliveries, overstock value,
-  dead stock value, turnover per year and days of inventory, products without
-  a reordering rule and the service level target. Click a figure to filter the
-  product list.
-* Stock value in the next 12 weeks with planned receipts and deliveries. Click
-  a week to list the products that run out in it.
-* Products by status, products going short per week, ABC and XYZ classes and
-  sales at cost per week. Every row, bar and cell can be clicked.
-* Running out next, late receipts, products without a reordering rule (with
-  suggested minimum and maximum and a Create rule button), categories and top
-  products by sales.
-* Products: on hand, free, incoming, outgoing, forecast, per day, days of
-  stock, stockout date, safety stock, reorder point, order quantity, quantity
-  to order, stock value and status. Sort by any column, search, open as a list
-  or export. Click a product to open its Forecasted screen.
+* Score cards: stock value, value to order, out of stock, critical, below
+  reorder point, running out soon, late receipts, late deliveries, overstock,
+  dead stock, turnover per year and products without a reordering rule.
+* Charts: stock value in the next 12 weeks with planned receipts and
+  deliveries, products by status, products running out per week, units
+  delivered per week and the ABC and XYZ grid.
+* Top lists: products to order, products running out first, largest
+  overstock, dead stock, vendors to order from, late receipts, stock value by
+  category and warehouses.
+
+Every card, bar, slice, cell and row opens the standard Odoo screen behind
+it: the Stock Planning list, the transfers, the stock moves or the product's
+Forecasted screen. A warehouse row or an ABC letter filters the whole
+dashboard.
+
+Figures and speed. The figures are worked out on the server with grouped
+database queries and kept as one planning line per product and warehouse, so
+the dashboard opens quickly with tens of thousands of products. They are
+refreshed every hour by a scheduled action, when you click Refresh and, with
+Refresh When Opened in Settings, when the dashboard opens with figures older
+than an hour. With more than 4,000 stored products, Refresh hands the work to
+the scheduled action and the dashboard updates by itself when it is done. The time of the figures shows at the top right.
+
+Stock Planning
+--------------
+
+Inventory, Reporting, Stock Planning is the list of planning lines: status,
+class, on hand, incoming, outgoing, forecast, demand per day, days of stock,
+run out date, order by date, safety stock, reorder point, order quantity,
+suggested order and its value, stock value and vendor. Use the filters (needs
+action, to order, late receipts, class A and more), group by status,
+warehouse, category, vendor or class, and switch to pivot or graph. Each line
+has Forecast and Replenish buttons and a form with every figure.
+
+The line without a warehouse adds up all warehouses of the company, the same
+way Odoo counts them: transfers between two of its warehouses are left out.
+With a single warehouse only these lines are kept.
 
 How the figures are worked out:
 

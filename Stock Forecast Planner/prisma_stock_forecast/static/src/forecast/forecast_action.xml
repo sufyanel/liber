@@ -509,4 +509,9 @@
         </div>
     </t>
 
+    <t t-name="prisma_stock_forecast.ForecastedButtons" t-inherit="stock.ForecastedButtons" t-inherit-mode="extension">
+        <xpath expr="//button[hasclass('o_forecasted_update_qty_btn')]" position="after">
+            <button t-if="this.prismaShowNewView" class="btn btn-secondary o_prisma_fc_new_view" t-on-click="this._onClickPrismaNewView">New View</button>
+        </xpath>
+    </t>
 </templates>

@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_prisma_forecast_line_user,prisma.stock.forecast.line.user,prisma.stock.forecast.line,stock.group_stock_user,r,
+access_prisma_forecast_snapshot_user,prisma.stock.forecast.snapshot.user,prisma.stock.forecast.snapshot,stock.group_stock_user,r,
+prisma_forecast_line_company_rule,Stock planning lines of allowed companies,prisma.stock.forecast.line,,crud,"[('company_id', 'in', company_ids)]"
+prisma_forecast_snapshot_company_rule,Stock planning snapshots of allowed companies,prisma.stock.forecast.snapshot,,crud,"[('company_id', 'in', company_ids)]"

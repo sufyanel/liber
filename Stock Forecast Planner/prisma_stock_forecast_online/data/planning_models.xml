@@ -1,0 +1,654 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="model_x_prisma_forecast_line" model="ir.model">
+        <field name="name">Stock Planning Line</field>
+        <field name="model">x_prisma_forecast_line</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_company_id" model="ir.model.fields">
+        <field name="name">x_company_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Company</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">res.company</field>
+        <field name="on_delete">cascade</field>
+        <field name="readonly" eval="True"/>
+        <field name="required" eval="True"/>
+        <field name="index" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_warehouse_id" model="ir.model.fields">
+        <field name="name">x_warehouse_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Warehouse</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="help">Empty on the line that adds up all warehouses of the company.</field>
+        <field name="relation">stock.warehouse</field>
+        <field name="on_delete">cascade</field>
+        <field name="readonly" eval="True"/>
+        <field name="index" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_product_id" model="ir.model.fields">
+        <field name="name">x_product_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Product</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">product.product</field>
+        <field name="on_delete">cascade</field>
+        <field name="readonly" eval="True"/>
+        <field name="required" eval="True"/>
+        <field name="index" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_product_tmpl_id" model="ir.model.fields">
+        <field name="name">x_product_tmpl_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Product Template</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">product.template</field>
+        <field name="on_delete">cascade</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_categ_id" model="ir.model.fields">
+        <field name="name">x_categ_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Product Category</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">product.category</field>
+        <field name="on_delete">set null</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_vendor_id" model="ir.model.fields">
+        <field name="name">x_vendor_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Vendor</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">res.partner</field>
+        <field name="on_delete">set null</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_currency_id" model="ir.model.fields">
+        <field name="name">x_currency_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Currency</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_on_hand" model="ir.model.fields">
+        <field name="name">x_on_hand</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">On Hand</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_reserved" model="ir.model.fields">
+        <field name="name">x_reserved</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Reserved</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_free_qty" model="ir.model.fields">
+        <field name="name">x_free_qty</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Free to Use</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_incoming" model="ir.model.fields">
+        <field name="name">x_incoming</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Incoming</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_outgoing" model="ir.model.fields">
+        <field name="name">x_outgoing</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Outgoing</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_forecast" model="ir.model.fields">
+        <field name="name">x_forecast</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Forecasted</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_lowest" model="ir.model.fields">
+        <field name="name">x_lowest</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Lowest Point</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="help">Lowest projected stock through the planned documents.</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_late_in" model="ir.model.fields">
+        <field name="name">x_late_in</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Late Receipts</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_late_out" model="ir.model.fields">
+        <field name="name">x_late_out</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Late Deliveries</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_unit_cost" model="ir.model.fields">
+        <field name="name">x_unit_cost</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Unit Cost</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_list_price" model="ir.model.fields">
+        <field name="name">x_list_price</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Sales Price</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_stock_value" model="ir.model.fields">
+        <field name="name">x_stock_value</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Stock Value</field>
+        <field name="ttype">monetary</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+        <field name="currency_field">x_currency_id</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_sales_value" model="ir.model.fields">
+        <field name="name">x_sales_value</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Value at Sales Price</field>
+        <field name="ttype">monetary</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+        <field name="currency_field">x_currency_id</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_demand_qty" model="ir.model.fields">
+        <field name="name">x_demand_qty</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Delivered in History</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="help">Quantity delivered to customers or production over the demand history, returns deducted.</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_demand_30" model="ir.model.fields">
+        <field name="name">x_demand_30</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Delivered 30 Days</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_returned_qty" model="ir.model.fields">
+        <field name="name">x_returned_qty</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Returned</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_daily_demand" model="ir.model.fields">
+        <field name="name">x_daily_demand</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Demand per Day</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_weekly_mean" model="ir.model.fields">
+        <field name="name">x_weekly_mean</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Demand per Week</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_variability" model="ir.model.fields">
+        <field name="name">x_variability</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Variation (CV)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="help">Standard deviation of weekly demand divided by its average.</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_trend" model="ir.model.fields">
+        <field name="name">x_trend</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Trend (%)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="help">Demand in the recent half of the history compared with the older half.</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_lead_days" model="ir.model.fields">
+        <field name="name">x_lead_days</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Lead Time (Days)</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_safety_stock" model="ir.model.fields">
+        <field name="name">x_safety_stock</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Safety Stock</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_reorder_point" model="ir.model.fields">
+        <field name="name">x_reorder_point</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Reorder Point</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_order_qty" model="ir.model.fields">
+        <field name="name">x_order_qty</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Order Quantity</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="help">Economic order quantity from the order and holding costs in Settings.</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_min_qty" model="ir.model.fields">
+        <field name="name">x_min_qty</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Rule Min</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_max_qty" model="ir.model.fields">
+        <field name="name">x_max_qty</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Rule Max</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_rule_count" model="ir.model.fields">
+        <field name="name">x_rule_count</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Reordering Rules</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_has_rule" model="ir.model.fields">
+        <field name="name">x_has_rule</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Has Reordering Rule</field>
+        <field name="ttype">boolean</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_qty_to_order" model="ir.model.fields">
+        <field name="name">x_qty_to_order</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">To Order by Rules</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_suggested_qty" model="ir.model.fields">
+        <field name="name">x_suggested_qty</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Suggested Order</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_suggested_value" model="ir.model.fields">
+        <field name="name">x_suggested_value</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Value to Order</field>
+        <field name="ttype">monetary</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+        <field name="currency_field">x_currency_id</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_days_cover" model="ir.model.fields">
+        <field name="name">x_days_cover</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Days of Stock</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_stockout_date" model="ir.model.fields">
+        <field name="name">x_stockout_date</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Runs Out</field>
+        <field name="ttype">date</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_order_by_date" model="ir.model.fields">
+        <field name="name">x_order_by_date</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Order By</field>
+        <field name="ttype">date</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_last_out_date" model="ir.model.fields">
+        <field name="name">x_last_out_date</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Last Delivery</field>
+        <field name="ttype">date</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_idle_days" model="ir.model.fields">
+        <field name="name">x_idle_days</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Days Without Delivery</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="help">-1 when the product was never delivered.</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_excess_qty" model="ir.model.fields">
+        <field name="name">x_excess_qty</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Excess Quantity</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_excess_value" model="ir.model.fields">
+        <field name="name">x_excess_value</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Excess Value</field>
+        <field name="ttype">monetary</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+        <field name="currency_field">x_currency_id</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_consumption_value" model="ir.model.fields">
+        <field name="name">x_consumption_value</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Delivered Value</field>
+        <field name="ttype">monetary</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+        <field name="currency_field">x_currency_id</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_yearly_value" model="ir.model.fields">
+        <field name="name">x_yearly_value</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Delivered Value per Year</field>
+        <field name="ttype">monetary</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+        <field name="currency_field">x_currency_id</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status" model="ir.model.fields">
+        <field name="name">x_status</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Status</field>
+        <field name="ttype">selection</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+        <field name="index" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status__out" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_status"/>
+        <field name="value">out</field>
+        <field name="name">Out of stock</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status__critical" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_status"/>
+        <field name="value">critical</field>
+        <field name="name">Critical</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status__reorder" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_status"/>
+        <field name="value">reorder</field>
+        <field name="name">Below reorder point</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status__soon" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_status"/>
+        <field name="value">soon</field>
+        <field name="name">Running out soon</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status__ok" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_status"/>
+        <field name="value">ok</field>
+        <field name="name">Covered</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status__overstock" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_status"/>
+        <field name="value">overstock</field>
+        <field name="name">Overstock</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status__dead" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_status"/>
+        <field name="value">dead</field>
+        <field name="name">Dead stock</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status__nodemand" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_status"/>
+        <field name="value">nodemand</field>
+        <field name="name">No demand</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_status_sequence" model="ir.model.fields">
+        <field name="name">x_status_sequence</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Status Order</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_abc" model="ir.model.fields">
+        <field name="name">x_abc</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">ABC Class</field>
+        <field name="ttype">selection</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_abc__a" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_abc"/>
+        <field name="value">A</field>
+        <field name="name">A</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_abc__b" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_abc"/>
+        <field name="value">B</field>
+        <field name="name">B</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_abc__c" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_abc"/>
+        <field name="value">C</field>
+        <field name="name">C</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_xyz" model="ir.model.fields">
+        <field name="name">x_xyz</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">XYZ Class</field>
+        <field name="ttype">selection</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_xyz__x" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_xyz"/>
+        <field name="value">X</field>
+        <field name="name">X</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_xyz__y" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_xyz"/>
+        <field name="value">Y</field>
+        <field name="name">Y</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_xyz__z" model="ir.model.fields.selection">
+        <field name="field_id" ref="field_x_prisma_forecast_line__x_xyz"/>
+        <field name="value">Z</field>
+        <field name="name">Z</field>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_abc_xyz" model="ir.model.fields">
+        <field name="name">x_abc_xyz</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">ABC XYZ</field>
+        <field name="ttype">char</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_refreshed_on" model="ir.model.fields">
+        <field name="name">x_refreshed_on</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Refreshed On</field>
+        <field name="ttype">datetime</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_uom_id" model="ir.model.fields">
+        <field name="name">x_uom_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Unit</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="help">Default unit of measure used for all stock operations.</field>
+        <field name="relation">uom.uom</field>
+        <field name="related">x_product_id.uom_id</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_default_code" model="ir.model.fields">
+        <field name="name">x_default_code</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Internal Reference</field>
+        <field name="ttype">char</field>
+        <field name="state">manual</field>
+        <field name="related">x_product_id.default_code</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="field_x_prisma_forecast_line__x_name" model="ir.model.fields">
+        <field name="name">x_name</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="field_description">Name</field>
+        <field name="ttype">char</field>
+        <field name="state">manual</field>
+        <field name="related">x_product_id.display_name</field>
+        <field name="store" eval="False"/>
+    </record>
+    <record id="model_x_prisma_forecast_line" model="ir.model">
+        <field name="order">x_status_sequence, x_stockout_date, x_product_id</field>
+    </record>
+    <record id="access_x_prisma_forecast_line_user" model="ir.access">
+        <field name="name">x_prisma_forecast_line inventory user</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="group_id" ref="stock.group_stock_user"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="rule_x_prisma_forecast_line_company" model="ir.access">
+        <field name="name">Stock planning lines of allowed companies</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('x_company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="model_x_prisma_forecast_snapshot" model="ir.model">
+        <field name="name">Stock Planning Snapshot</field>
+        <field name="model">x_prisma_forecast_snapshot</field>
+        <field name="state">manual</field>
+    </record>
+    <record id="field_x_prisma_forecast_snapshot__x_company_id" model="ir.model.fields">
+        <field name="name">x_company_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_snapshot"/>
+        <field name="field_description">Company</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">res.company</field>
+        <field name="on_delete">cascade</field>
+        <field name="readonly" eval="True"/>
+        <field name="required" eval="True"/>
+        <field name="index" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_snapshot__x_warehouse_id" model="ir.model.fields">
+        <field name="name">x_warehouse_id</field>
+        <field name="model_id" ref="model_x_prisma_forecast_snapshot"/>
+        <field name="field_description">Warehouse</field>
+        <field name="ttype">many2one</field>
+        <field name="state">manual</field>
+        <field name="relation">stock.warehouse</field>
+        <field name="on_delete">cascade</field>
+        <field name="readonly" eval="True"/>
+        <field name="index" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_snapshot__x_data" model="ir.model.fields">
+        <field name="name">x_data</field>
+        <field name="model_id" ref="model_x_prisma_forecast_snapshot"/>
+        <field name="field_description">Weekly Projection</field>
+        <field name="ttype">text</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_snapshot__x_line_count" model="ir.model.fields">
+        <field name="name">x_line_count</field>
+        <field name="model_id" ref="model_x_prisma_forecast_snapshot"/>
+        <field name="field_description">Line Count</field>
+        <field name="ttype">integer</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_snapshot__x_duration" model="ir.model.fields">
+        <field name="name">x_duration</field>
+        <field name="model_id" ref="model_x_prisma_forecast_snapshot"/>
+        <field name="field_description">Seconds</field>
+        <field name="ttype">float</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_prisma_forecast_snapshot__x_refreshed_on" model="ir.model.fields">
+        <field name="name">x_refreshed_on</field>
+        <field name="model_id" ref="model_x_prisma_forecast_snapshot"/>
+        <field name="field_description">Refreshed On</field>
+        <field name="ttype">datetime</field>
+        <field name="state">manual</field>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="model_x_prisma_forecast_snapshot" model="ir.model">
+        <field name="order">x_refreshed_on desc</field>
+    </record>
+    <record id="access_x_prisma_forecast_snapshot_user" model="ir.access">
+        <field name="name">x_prisma_forecast_snapshot inventory user</field>
+        <field name="model_id" ref="model_x_prisma_forecast_snapshot"/>
+        <field name="group_id" ref="stock.group_stock_user"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="rule_x_prisma_forecast_snapshot_company" model="ir.access">
+        <field name="name">Stock planning snapshots of allowed companies</field>
+        <field name="model_id" ref="model_x_prisma_forecast_snapshot"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('x_company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

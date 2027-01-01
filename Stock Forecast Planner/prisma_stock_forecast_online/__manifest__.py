@@ -1,6 +1,6 @@
 {
     "name": "Stock Forecast Online",
-    "version": "20.0.1.2.0",
+    "version": "20.0.1.3.0",
     "category": "Inventory/Inventory",
     "summary": "Stock forecast dashboard with ABC and XYZ, safety stock and reorder points, plus a clearer Forecasted report and Replenishment screen for Odoo Online",
     "description": """
@@ -21,7 +21,9 @@ demand, vendor and order value.
     "depends": ["stock", "base_automation"],
     "data": [
         "data/forecast_models.xml",
+        "data/planning_models.xml",
         "data/forecast_logic.xml",
+        "views/forecast_line_views.xml",
         "views/stock_orderpoint_views.xml",
         "views/res_config_settings_views.xml",
         "views/dashboard_views.xml",
@@ -30,15 +32,13 @@ demand, vendor and order value.
     ],
     "assets": {
         "web.assets_backend": [
-            "prisma_stock_forecast_online/static/src/core/edition.js",
             "prisma_stock_forecast_online/static/src/core/charts.js",
             "prisma_stock_forecast_online/static/src/core/charts.xml",
             "prisma_stock_forecast_online/static/src/core/days_cover_field.js",
-            "prisma_stock_forecast_online/static/src/core/days_cover_field.xml",
+            "prisma_stock_forecast_online/static/src/core/edition.js",
             "prisma_stock_forecast_online/static/src/core/forecast.scss",
             "prisma_stock_forecast_online/static/src/core/forecast_data.js",
             "prisma_stock_forecast_online/static/src/forecast/classic_buttons.js",
-            "prisma_stock_forecast_online/static/src/forecast/classic_buttons.xml",
             "prisma_stock_forecast_online/static/src/forecast/forecast.scss",
             "prisma_stock_forecast_online/static/src/forecast/forecast_action.js",
             "prisma_stock_forecast_online/static/src/forecast/forecast_action.xml",

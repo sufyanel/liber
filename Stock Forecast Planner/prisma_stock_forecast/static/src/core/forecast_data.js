@@ -145,8 +145,17 @@ export async function loadForecastData(orm, {
     const since = today.minus({ days: lookback - 1 }).toUTC().toFormat("yyyy-MM-dd HH:mm:ss");
     const inside = (field) => [[field, "child_of", views]];
     const outside = (field) => ["!", [field, "child_of", views]];
+    const doneDomain = (from) => [
+        ["product_id", "in", productIds], ["state", "=", "done"], ["date", ">=", from],
+        "|", "&", ...inside("location_id"), ...outside("location_dest_id"),
+        "&", ...inside("location_dest_id"), ...outside("location_id"),
+    ];
+    const historySince = today.minus({ days: historyDays - 1 }).toUTC().toFormat("yyyy-MM-dd HH:mm:ss");
+    const shippedDomain = [["product_id", "in", productIds], ["state", "=", "done"], ["date", ">=", historySince],
+        ...inside("location_id"), ["location_dest_id.usage", "=", "customer"]];
 
-    const [products, incoming, outgoing, done, orderpoints, perWarehouse, sellers, quants, lotFields, insideIds] =
+    const [products, incoming, outgoing, doneGroups, orderpoints, perWarehouse, sellers, quants, lotFields, insideIds,
+        recent, lastReceipts, customerGroups, orderGroups] =
         await Promise.all([
             orm.read("product.product", productIds, [
                 "display_name", "default_code", "categ_id", "uom_id", "qty_available", "free_qty",
@@ -157,11 +166,9 @@ export async function loadForecastData(orm, {
                 MOVE_FIELDS, { order: "date asc, id asc", limit: 3000, context: ctx }),
             orm.searchRead("stock.move", [...base, ...inside("location_id"), ...outside("location_dest_id")],
                 MOVE_FIELDS, { order: "date asc, id asc", limit: 3000, context: ctx }),
-            orm.searchRead("stock.move", [
-                ["product_id", "in", productIds], ["state", "=", "done"], ["date", ">=", since],
-                "|", "&", ...inside("location_id"), ...outside("location_dest_id"),
-                "&", ...inside("location_dest_id"), ...outside("location_id"),
-            ], DONE_FIELDS, { order: "date asc, id asc", limit: 30000, context: ctx }),
+            // past moves as daily totals: a busy product can have tens of thousands
+            orm.formattedReadGroup("stock.move", doneDomain(since),
+                ["date:day", "location_id", "location_dest_id"], ["product_qty:sum", "__count"], { context: ctx }),
             orm.searchRead("stock.warehouse.orderpoint", [
                 ["product_id", "in", productIds], ["warehouse_id", "in", warehouses.map((w) => w.id)],
             ], [
@@ -186,7 +193,41 @@ export async function loadForecastData(orm, {
             { limit: 2000, context: ctx }), []),
             safe(orm.call("stock.lot", "fields_get", [], { attributes: ["type"] }), {}),
             orm.search("stock.location", [["id", "child_of", views]], { context: { ...ctx, active_test: false } }),
+            orm.searchRead("stock.move", doneDomain(since), DONE_FIELDS,
+                { order: "date desc, id desc", limit: 200, context: ctx }),
+            orm.searchRead("stock.move", [["product_id", "in", productIds], ["state", "=", "done"],
+                ...inside("location_dest_id"), ["location_id.usage", "=", "supplier"]],
+            ["date", "product_qty"], { order: "date desc, id desc", limit: 1, context: ctx }),
+            safe(orm.formattedReadGroup("stock.move", shippedDomain, ["picking_id.partner_id"], ["__count"], { context: ctx }), []),
+            orm.formattedReadGroup("stock.move", [["product_id", "in", productIds], ["state", "=", "done"],
+                ["date", ">=", historySince], ...inside("location_id"),
+                ["location_dest_id.usage", "in", ["customer", "production"]]], [], ["picking_id:count_distinct", "__count"], { context: ctx }),
         ]);
+
+    // turn the daily totals into move like rows for the calculations below
+    const locationIds = [...new Set(doneGroups.flatMap((g) => [g.location_id?.[0], g.location_dest_id?.[0]]).filter(Boolean))];
+    const usage = {};
+    if (locationIds.length) {
+        const locations = await orm.read("stock.location", locationIds, ["usage"], { context: { ...ctx, active_test: false } });
+        for (const loc of locations) {
+            usage[loc.id] = loc.usage;
+        }
+    }
+    const done = doneGroups.filter((g) => g["date:day"]).map((g, index) => ({
+        id: -(index + 1),
+        date: g["date:day"][0],
+        product_qty: g["product_qty:sum"] || 0,
+        count: g.__count || 0,
+        location_id: g.location_id,
+        location_dest_id: g.location_dest_id,
+        location_usage: usage[g.location_id?.[0]],
+        location_dest_usage: usage[g.location_dest_id?.[0]],
+        picking_id: false,
+        partner_id: false,
+    })).sort((a, b) => a.date.localeCompare(b.date));
+    const customerIds = customerGroups.map((g) => g["picking_id.partner_id"]?.[0]).filter(Boolean);
+    const orderCount = (orderGroups[0]?.["picking_id:count_distinct"] || 0) ||
+        (orderGroups[0]?.__count || 0);
 
     let lots = [];
     const lotIds = [...new Set(quants.filter((q) => q.lot_id && q.quantity > 0).map((q) => q.lot_id[0]))];
@@ -194,7 +235,7 @@ export async function loadForecastData(orm, {
         lots = await safe(orm.read("stock.lot", lotIds, ["name", "expiration_date"], { context: ctx }), []);
     }
 
-    const pickingIds = [...new Set([...incoming, ...outgoing, ...done]
+    const pickingIds = [...new Set([...incoming, ...outgoing, ...recent]
         .filter((m) => m.picking_id).map((m) => m.picking_id[0]))];
     const pickings = pickingIds.length
         ? await orm.read("stock.picking", pickingIds, ["partner_id"], { context: ctx })
@@ -202,8 +243,9 @@ export async function loadForecastData(orm, {
     const partnerByPicking = Object.fromEntries(pickings.map((p) => [p.id, p.partner_id]));
 
     return {
-        products, incoming, outgoing, done, orderpoints, perWarehouse, sellers, quants, lots,
-        partnerByPicking, views, whIds, insideIds,
+        products, incoming, outgoing, done, recent, orderpoints, perWarehouse, sellers, quants, lots,
+        partnerByPicking, views, whIds, insideIds, customerIds, orderCount,
+        lastReceipt: lastReceipts[0] ? { ...lastReceipts[0], _day: toDate(lastReceipts[0].date) } : null,
     };
 }
 
@@ -392,12 +434,11 @@ export function computeForecast(data, { rangeDays, historyDays, settings, planni
     const olderQty = sum(historyConsumed, "product_qty") - recentQty;
     const trend = olderQty > 0 ? (recentQty - olderQty) / olderQty : (recentQty > 0 ? 1 : 0);
     const partnerOf = (m) => (m.picking_id && data.partnerByPicking[m.picking_id[0]]) || m.partner_id;
-    const customers = new Set(historyConsumed.filter((m) => m.location_dest_usage === "customer")
-        .map((m) => partnerOf(m)?.[0]).filter(Boolean));
-    const orders = new Set(historyConsumed.map((m) => (m.picking_id ? m.picking_id[0] : `m${m.id}`)));
+    const customers = new Set(data.customerIds);
+    const orders = { size: data.orderCount };
     const avgOrder = orders.size ? sum(historyConsumed, "product_qty") / orders.size : 0;
     const lastSale = consumed.length ? consumed[consumed.length - 1]._day : null;
-    const lastReceipt = receivedFromVendors.length ? receivedFromVendors[receivedFromVendors.length - 1] : null;
+    const lastReceipt = data.lastReceipt;
     const received = qtyIn(receivedFromVendors, historyDays);
 
     // weekly demand for variability
@@ -462,7 +503,12 @@ export function computeForecast(data, { rangeDays, historyDays, settings, planni
     const holding = unitCost * (planning.holdingRate / 100);
     const yearly = daily * 365;
     const eoq = holding > 0 && yearly > 0 ? Math.sqrt((2 * yearly * planning.orderCost) / holding) : 0;
-    const cover = daily > 0 ? Math.max(forecast, 0) / daily : NO_DEMAND_COVER;
+    // nothing on hand while there is demand: out today, as on the dashboard
+    const outNow = onHand <= 0 && (daily > 0 || outgoingQty > 0);
+    if (outNow) {
+        stockout = today;
+    }
+    const cover = outNow ? 0 : daily > 0 ? Math.max(forecast, 0) / daily : NO_DEMAND_COVER;
     if (!stockout && daily > 0) {
         stockout = today.plus({ days: Math.max(Math.floor(forecast / daily), 0) });
     }
@@ -564,9 +610,12 @@ export function computeForecast(data, { rangeDays, historyDays, settings, planni
     }));
     const cheapest = activeSellers.length ? Math.min(...activeSellers.map((s) => s.price || 0)) : 0;
 
-    const history = [...data.done].reverse().slice(0, 200).map((m) => ({
+    for (const move of data.recent) {
+        move._inbound = !insideSet.has(move.location_id[0]);
+    }
+    const history = data.recent.map((m) => ({
         id: m.id,
-        date: m._day,
+        date: toDate(m.date),
         reference: (m.picking_id && m.picking_id[1]) || m.reference || m.origin || "",
         pickingId: m.picking_id ? m.picking_id[0] : false,
         partner: partnerOf(m) || false,

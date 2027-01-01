@@ -1,5 +1,6 @@
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
+import { loadBundle } from "@web/core/assets";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { formatDate } from "@web/core/l10n/dates";
@@ -128,7 +129,12 @@ export class PrismaForecastAction extends Component {
     }
 
     async start() {
-        this.isManager = await user.hasGroup("stock.group_stock_manager");
+        // the charts are drawn by child components; Chart.js must be there first
+        const [isManager] = await Promise.all([
+            user.hasGroup("stock.group_stock_manager"),
+            loadBundle("web.chartjs_lib"),
+        ]);
+        this.isManager = isManager;
         const settings = await loadSettings(this.orm, user.activeCompany.id);
         this.state.settings = settings;
         this.state.classic = Boolean(this.context.prisma_classic) || !settings.newScreen || !this.productId;
@@ -607,10 +613,7 @@ export class PrismaForecastAction extends Component {
     }
 
     openCustomers() {
-        const ids = [...new Set(this.state.data.done
-            .filter((m) => !m._inbound && m.location_dest_usage === "customer")
-            .map((m) => ((m.picking_id && this.state.data.partnerByPicking[m.picking_id[0]]) || m.partner_id)?.[0])
-            .filter(Boolean))];
+        const ids = this.state.data.customerIds;
         return this.action.doAction({
             type: "ir.actions.act_window",
             name: _t("Customers"),

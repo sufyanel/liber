@@ -1,0 +1,262 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="server_action_open_moves" model="ir.actions.server">
+        <field name="name">Planned Moves</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="state">code</field>
+        <field name="group_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="code">action = env['ir.actions.act_window']._for_xml_id('stock.stock_move_action')
+action['domain'] = [('product_id', '=', record.x_product_id.id), ('state', 'not in', ('done', 'cancel'))]
+action['context'] = {'search_default_groupby_location_id': False}</field>
+    </record>
+    <record id="server_action_open_rules" model="ir.actions.server">
+        <field name="name">Reordering Rules</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="state">code</field>
+        <field name="group_ids" eval="[(4, ref('stock.group_stock_manager'))]"/>
+        <field name="code">action = env['ir.actions.act_window']._for_xml_id('stock.action_orderpoint')
+domain = [('product_id', '=', record.x_product_id.id)]
+if record.x_warehouse_id:
+    domain.append(('warehouse_id', '=', record.x_warehouse_id.id))
+action['domain'] = domain
+action['context'] = {
+    'default_product_id': record.x_product_id.id,
+    'default_warehouse_id': record.x_warehouse_id.id or False,
+    'search_default_trigger': False,
+}</field>
+    </record>
+    <record id="server_action_replenish" model="ir.actions.server">
+        <field name="name">Replenish</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="state">code</field>
+        <field name="group_ids" eval="[(4, ref('stock.group_stock_manager'))]"/>
+        <field name="code">action = env['ir.actions.act_window']._for_xml_id('stock.action_product_replenish')
+action['context'] = {
+    'default_product_id': record.x_product_id.id,
+    'default_product_tmpl_id': record.x_product_tmpl_id.id,
+    'default_quantity': max(record.x_suggested_qty, 1.0),
+    'default_warehouse_id': record.x_warehouse_id.id or False,
+}</field>
+    </record>
+    <record id="server_action_open_forecast" model="ir.actions.server">
+        <field name="name">Open Forecast</field>
+        <field name="model_id" ref="model_x_prisma_forecast_line"/>
+        <field name="state">code</field>
+        <field name="group_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="code">warehouses = record.x_warehouse_id or env['stock.warehouse'].search([('company_id', '=', record.x_company_id.id)])
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'stock_forecasted',
+    'name': 'Forecasted Report',
+    'context': {
+        'active_model': 'product.product',
+        'active_id': record.x_product_id.id,
+        'prisma_warehouse_ids': warehouses.ids,
+        'warehouse_id': warehouses[:1].id,
+    },
+}</field>
+    </record>
+    <record id="action_stock_forecast_dashboard" model="ir.actions.client">
+        <field name="name">Stock Forecast</field>
+        <field name="tag">prisma_stock_forecast_dashboard</field>
+    </record>
+    <menuitem id="menu_stock_forecast_dashboard" name="Stock Forecast" parent="stock.menu_warehouse_report" action="action_stock_forecast_dashboard" groups="stock.group_stock_user" sequence="1"/>
+    <record id="view_forecast_line_list" model="ir.ui.view">
+        <field name="name">x_prisma_forecast_line.list</field>
+        <field name="model">x_prisma_forecast_line</field>
+        <field name="arch" type="xml">
+            <list string="Stock Planning" create="0" edit="0" delete="0" sample="1" decoration-muted="x_status in ('dead', 'nodemand')">
+                <field name="x_currency_id" column_invisible="1"/>
+                <field name="x_product_id"/>
+                <field name="x_warehouse_id" optional="hide"/>
+                <field name="x_categ_id" optional="hide"/>
+                <field name="x_status" widget="badge" width="120px" decoration-danger="x_status in ('out', 'critical')" decoration-warning="x_status in ('reorder', 'soon')" decoration-success="x_status == 'ok'" decoration-info="x_status == 'overstock'" decoration-muted="x_status in ('dead', 'nodemand')"/>
+                <field name="x_abc_xyz" string="Class" optional="show" width="60px"/>
+                <field name="x_on_hand" sum="Total" optional="show"/>
+                <field name="x_reserved" sum="Total" optional="hide"/>
+                <field name="x_free_qty" sum="Total" optional="hide"/>
+                <field name="x_incoming" sum="Total" optional="hide"/>
+                <field name="x_outgoing" sum="Total" optional="hide"/>
+                <field name="x_forecast" sum="Total" optional="show" decoration-danger="x_forecast &lt; 0"/>
+                <field name="x_daily_demand" optional="show"/>
+                <field name="x_days_cover" optional="show" widget="prisma_days_cover"/>
+                <field name="x_stockout_date" optional="show" decoration-danger="x_stockout_date and x_stockout_date &lt;= current_date"/>
+                <field name="x_order_by_date" optional="hide" decoration-danger="x_order_by_date and x_order_by_date &lt;= current_date"/>
+                <field name="x_lead_days" optional="hide"/>
+                <field name="x_safety_stock" optional="hide"/>
+                <field name="x_reorder_point" optional="hide"/>
+                <field name="x_order_qty" optional="hide"/>
+                <field name="x_suggested_qty" string="To Order" sum="Total" optional="show"/>
+                <field name="x_suggested_value" sum="Total" optional="show"/>
+                <field name="x_stock_value" sum="Total" optional="show"/>
+                <field name="x_excess_value" sum="Total" optional="hide"/>
+                <field name="x_vendor_id" optional="hide"/>
+                <field name="x_last_out_date" optional="hide"/>
+                <field name="x_late_in" sum="Total" optional="hide"/>
+                <field name="x_late_out" sum="Total" optional="hide"/>
+                <button name="%(prisma_stock_forecast_online.server_action_open_forecast)d" type="action" string="Forecast" class="btn-link"/>
+                <button name="%(prisma_stock_forecast_online.server_action_replenish)d" type="action" string="Replenish" class="btn-link" groups="stock.group_stock_manager" invisible="x_suggested_qty &lt;= 0"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_forecast_line_form" model="ir.ui.view">
+        <field name="name">x_prisma_forecast_line.form</field>
+        <field name="model">x_prisma_forecast_line</field>
+        <field name="arch" type="xml">
+            <form string="Stock Planning" create="0" edit="0" delete="0">
+                <header>
+                    <button name="%(prisma_stock_forecast_online.server_action_open_forecast)d" type="action" string="Open Forecast" class="btn-primary"/>
+                    <button name="%(prisma_stock_forecast_online.server_action_replenish)d" type="action" string="Replenish" groups="stock.group_stock_manager"/>
+                    <button name="%(prisma_stock_forecast_online.server_action_open_rules)d" type="action" string="Reordering Rules" groups="stock.group_stock_manager"/>
+                    <button name="%(prisma_stock_forecast_online.server_action_open_moves)d" type="action" string="Planned Moves"/>
+                    <field name="x_status" widget="statusbar" statusbar_visible="status"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="x_product_id" readonly="1"/>
+                        </h1>
+                        <div class="text-muted">
+                            <field name="x_warehouse_id" readonly="1" placeholder="All warehouses"/>
+                        </div>
+                    </div>
+                    <field name="x_currency_id" invisible="1"/>
+                    <group>
+                        <group string="Stock">
+                            <field name="x_on_hand"/>
+                            <field name="x_reserved"/>
+                            <field name="x_free_qty"/>
+                            <field name="x_incoming"/>
+                            <field name="x_outgoing"/>
+                            <field name="x_forecast"/>
+                            <field name="x_lowest"/>
+                            <field name="x_late_in"/>
+                            <field name="x_late_out"/>
+                        </group>
+                        <group string="Demand">
+                            <field name="x_demand_qty"/>
+                            <field name="x_demand_30"/>
+                            <field name="x_returned_qty"/>
+                            <field name="x_daily_demand"/>
+                            <field name="x_weekly_mean"/>
+                            <field name="x_variability"/>
+                            <field name="x_trend"/>
+                            <field name="x_last_out_date"/>
+                            <field name="x_idle_days"/>
+                        </group>
+                        <group string="Planning">
+                            <field name="x_lead_days"/>
+                            <field name="x_safety_stock"/>
+                            <field name="x_reorder_point"/>
+                            <field name="x_order_qty"/>
+                            <field name="x_days_cover"/>
+                            <field name="x_stockout_date"/>
+                            <field name="x_order_by_date"/>
+                            <field name="x_suggested_qty"/>
+                            <field name="x_suggested_value"/>
+                        </group>
+                        <group string="Rules and Value">
+                            <field name="x_rule_count"/>
+                            <field name="x_min_qty"/>
+                            <field name="x_max_qty"/>
+                            <field name="x_qty_to_order"/>
+                            <field name="x_vendor_id"/>
+                            <field name="x_unit_cost"/>
+                            <field name="x_stock_value"/>
+                            <field name="x_sales_value"/>
+                            <field name="x_excess_qty"/>
+                            <field name="x_excess_value"/>
+                            <field name="x_yearly_value"/>
+                            <field name="x_abc"/>
+                            <field name="x_xyz"/>
+                            <field name="x_categ_id"/>
+                            <field name="x_refreshed_on"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_forecast_line_pivot" model="ir.ui.view">
+        <field name="name">x_prisma_forecast_line.pivot</field>
+        <field name="model">x_prisma_forecast_line</field>
+        <field name="arch" type="xml">
+            <pivot string="Stock Planning" sample="1">
+                <field name="x_categ_id" type="row"/>
+                <field name="x_status" type="col"/>
+                <field name="x_stock_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_forecast_line_graph" model="ir.ui.view">
+        <field name="name">x_prisma_forecast_line.graph</field>
+        <field name="model">x_prisma_forecast_line</field>
+        <field name="arch" type="xml">
+            <graph string="Stock Planning" type="bar" sample="1">
+                <field name="x_status"/>
+                <field name="x_stock_value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_forecast_line_search" model="ir.ui.view">
+        <field name="name">x_prisma_forecast_line.search</field>
+        <field name="model">x_prisma_forecast_line</field>
+        <field name="arch" type="xml">
+            <search string="Stock Planning">
+                <field name="x_product_id"/>
+                <field name="x_categ_id" operator="child_of"/>
+                <field name="x_vendor_id"/>
+                <field name="x_warehouse_id"/>
+                <filter string="All Warehouses Together" name="all_warehouses" domain="[('x_warehouse_id', '=', False)]"/>
+                <filter string="Per Warehouse" name="per_warehouse" domain="[('x_warehouse_id', '!=', False)]"/>
+                <separator/>
+                <filter string="Needs Action" name="needs_action" domain="[('x_status', 'in', ('out', 'critical', 'reorder'))]"/>
+                <filter string="Out of Stock" name="out" domain="[('x_status', '=', 'out')]"/>
+                <filter string="Critical" name="critical" domain="[('x_status', '=', 'critical')]"/>
+                <filter string="Below Reorder Point" name="reorder" domain="[('x_status', '=', 'reorder')]"/>
+                <filter string="Running Out Soon" name="soon" domain="[('x_status', '=', 'soon')]"/>
+                <filter string="Covered" name="ok" domain="[('x_status', '=', 'ok')]"/>
+                <filter string="Overstock" name="overstock" domain="[('x_status', '=', 'overstock')]"/>
+                <filter string="Dead Stock" name="dead" domain="[('x_status', '=', 'dead')]"/>
+                <filter string="No Demand" name="nodemand" domain="[('x_status', '=', 'nodemand')]"/>
+                <separator/>
+                <filter string="To Order" name="to_order" domain="[('x_suggested_qty', '&gt;', 0)]"/>
+                <filter string="Late Receipts" name="late_in" domain="[('x_late_in', '&gt;', 0)]"/>
+                <filter string="Late Deliveries" name="late_out" domain="[('x_late_out', '&gt;', 0)]"/>
+                <filter string="Without Reordering Rule" name="no_rule" domain="[('x_has_rule', '=', False), ('x_daily_demand', '&gt;', 0)]"/>
+                <filter string="In Stock" name="in_stock" domain="[('x_on_hand', '&gt;', 0)]"/>
+                <filter string="Negative Forecast" name="negative" domain="[('x_forecast', '&lt;', 0)]"/>
+                <separator/>
+                <filter string="Class A" name="class_a" domain="[('x_abc', '=', 'A')]"/>
+                <filter string="Class B" name="class_b" domain="[('x_abc', '=', 'B')]"/>
+                <filter string="Class C" name="class_c" domain="[('x_abc', '=', 'C')]"/>
+                <separator/>
+                <filter string="Class X" name="class_x" domain="[('x_xyz', '=', 'X')]"/>
+                <filter string="Class Y" name="class_y" domain="[('x_xyz', '=', 'Y')]"/>
+                <filter string="Class Z" name="class_z" domain="[('x_xyz', '=', 'Z')]"/>
+                <group>
+                    <filter string="Status" name="group_status" context="{'group_by': 'x_status'}"/>
+                    <filter string="Warehouse" name="group_warehouse" context="{'group_by': 'x_warehouse_id'}"/>
+                    <filter string="Product Category" name="group_categ" context="{'group_by': 'x_categ_id'}"/>
+                    <filter string="Vendor" name="group_vendor" context="{'group_by': 'x_vendor_id'}"/>
+                    <filter string="ABC Class" name="group_abc" context="{'group_by': 'x_abc'}"/>
+                    <filter string="XYZ Class" name="group_xyz" context="{'group_by': 'x_xyz'}"/>
+                    <filter string="Runs Out" name="group_stockout" context="{'group_by': 'x_stockout_date:week'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_forecast_lines" model="ir.actions.act_window">
+        <field name="name">Stock Planning</field>
+        <field name="res_model">x_prisma_forecast_line</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="search_view_id" ref="view_forecast_line_search"/>
+        <field name="context">{'search_default_all_warehouses': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No planning figures yet</p>
+            <p>Open the Stock Forecast dashboard and click Refresh, or wait for the hourly
+                scheduled action.</p>
+        </field>
+    </record>
+    <menuitem id="menu_forecast_lines" name="Stock Planning" parent="stock.menu_warehouse_report" action="action_forecast_lines" groups="stock.group_stock_user" sequence="2"/>
+</odoo>

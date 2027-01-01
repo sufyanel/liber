@@ -1,6 +1,6 @@
 {
     "name": "Stock Forecast Planner",
-    "version": "20.0.1.2.0",
+    "version": "20.0.1.3.0",
     "category": "Inventory/Inventory",
     "summary": "Stock forecast dashboard with ABC and XYZ, safety stock and reorder points, plus a clearer Forecasted report and Replenishment screen",
     "description": """
@@ -20,10 +20,11 @@ summary with status, demand, vendor and order value.
     "currency": "EUR",
     "depends": ["stock"],
     "data": [
+        "security/ir.access.csv",
         "data/ir_cron.xml",
+        "views/forecast_line_views.xml",
         "views/stock_orderpoint_views.xml",
         "views/res_config_settings_views.xml",
-        "views/dashboard_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

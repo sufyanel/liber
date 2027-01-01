@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="1">
     <record id="cron_forecast_refresh" model="ir.cron">
-        <field name="name">Stock Forecast Planner: refresh replenishment figures</field>
+        <field name="name">Stock Forecast Planner: refresh stock planning</field>
         <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
         <field name="state">code</field>
         <field name="code">model._cron_prisma_refresh_forecast()</field>

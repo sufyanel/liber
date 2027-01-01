@@ -201,3 +201,118 @@ class TestStockForecastPlanner(TransactionCase):
         menu = self.env.ref("prisma_stock_forecast.menu_stock_forecast_dashboard")
         self.assertEqual(menu.parent_id, self.env.ref("stock.menu_warehouse_report"))
 
+
+    # ------------------------------------------------------------------
+    # planning lines behind the dashboard
+
+    def _lines(self, **domain):
+        Line = self.env["prisma.stock.forecast.line"]
+        Line.prisma_refresh(company_ids=self.company.ids)
+        base = [("product_id", "=", self.product.id)]
+        for key, value in domain.items():
+            base.append((key, "=", value))
+        return Line.search(base)
+
+    def test_planning_line_figures(self):
+        self.env["stock.quant"]._update_available_quantity(self.product, self.stock, 400)
+        for day in range(30):
+            self._ship(10, day)
+        self._planned(50, 5, incoming=True)
+        self._planned(20, 3, incoming=False)
+        line = self._lines(warehouse_id=False)
+        self.assertEqual(len(line), 1)
+        self.assertAlmostEqual(line.on_hand, 100.0)
+        self.assertAlmostEqual(line.incoming, 50.0)
+        self.assertAlmostEqual(line.outgoing, 20.0)
+        self.assertAlmostEqual(line.forecast, 130.0)
+        self.assertAlmostEqual(line.daily_demand, 10.0)
+        self.assertAlmostEqual(line.demand_30, 300.0)
+        self.assertAlmostEqual(line.days_cover, 13.0)
+        self.assertAlmostEqual(line.stock_value, 400.0)
+        self.assertEqual(line.vendor_id, self.vendor)
+        self.assertAlmostEqual(line.suggested_value, line.suggested_qty * 3.0)
+        self.assertEqual(line.abc, "A")
+        self.assertEqual(line.xyz, "X")
+        self.assertTrue(line.refreshed_on)
+        snapshot = self.env["prisma.stock.forecast.snapshot"].search(
+            [("company_id", "=", self.company.id), ("warehouse_id", "=", False)])
+        self.assertEqual(len(snapshot), 1)
+        self.assertIn('"value"', snapshot.data)
+
+    def test_statuses(self):
+        # out of stock with demand
+        for day in range(10):
+            self._ship(1, day + 1)
+        self.assertEqual(self._lines(warehouse_id=False).status, "out")
+        # dead stock: in stock, never delivered
+        other = self.env["product.product"].create({"name": "Forecast Shelf Warmer", "is_storable": True,
+                                                    "standard_price": 2.0})
+        self.env["stock.quant"]._update_available_quantity(other, self.stock, 7)
+        self.env["prisma.stock.forecast.line"].prisma_refresh(company_ids=self.company.ids)
+        line = self.env["prisma.stock.forecast.line"].search(
+            [("product_id", "=", other.id), ("warehouse_id", "=", False)])
+        self.assertEqual(line.status, "dead")
+        self.assertAlmostEqual(line.excess_value, 14.0)
+
+    def test_two_warehouses(self):
+        second = self.env["stock.warehouse"].create({"name": "Forecast Second", "code": "FC2"})
+        self.env["stock.quant"]._update_available_quantity(self.product, self.stock, 30)
+        self.env["stock.quant"]._update_available_quantity(self.product, second.lot_stock_id, 12)
+        # a transfer between the two warehouses: out of one, into the other, not for the company
+        move = self.env["stock.move"].create({
+            "product_id": self.product.id, "product_uom_qty": 5,
+            "location_id": self.stock.id, "location_dest_id": second.lot_stock_id.id,
+        })
+        move._action_confirm()
+        first_line = self._lines(warehouse_id=self.warehouse.id)
+        second_line = self.env["prisma.stock.forecast.line"].search(
+            [("product_id", "=", self.product.id), ("warehouse_id", "=", second.id)])
+        total = self.env["prisma.stock.forecast.line"].search(
+            [("product_id", "=", self.product.id), ("warehouse_id", "=", False)])
+        self.assertAlmostEqual(first_line.on_hand, 30.0)
+        self.assertAlmostEqual(first_line.outgoing, 5.0)
+        self.assertAlmostEqual(second_line.on_hand, 12.0)
+        self.assertAlmostEqual(second_line.incoming, 5.0)
+        self.assertAlmostEqual(total.on_hand, 42.0)
+        self.assertAlmostEqual(total.incoming, 0.0)
+        self.assertAlmostEqual(total.outgoing, 0.0)
+        # same figures as Odoo for each warehouse and for both
+        product = self.product.with_context(warehouse_id=second.id)
+        self.assertAlmostEqual(second_line.forecast, product.virtual_available)
+        self.assertAlmostEqual(total.forecast, self.product.with_context(
+            warehouse_id=[self.warehouse.id, second.id]).virtual_available)
+
+    def test_single_warehouse_keeps_company_lines_only(self):
+        self.env["stock.quant"]._update_available_quantity(self.product, self.stock, 3)
+        if self.env["stock.warehouse"].search_count([("company_id", "=", self.company.id)]) == 1:
+            self.assertFalse(self._lines(warehouse_id=self.warehouse.id))
+            self.assertTrue(self.env["prisma.stock.forecast.line"].search(
+                [("product_id", "=", self.product.id), ("warehouse_id", "=", False)]))
+
+    def test_refresh_is_repeatable(self):
+        self.env["stock.quant"]._update_available_quantity(self.product, self.stock, 3)
+        Line = self.env["prisma.stock.forecast.line"]
+        Line.prisma_refresh(company_ids=self.company.ids)
+        first = Line.search_count([("company_id", "=", self.company.id)])
+        Line.prisma_refresh(company_ids=self.company.ids)
+        self.assertEqual(Line.search_count([("company_id", "=", self.company.id)]), first)
+
+    def test_planning_rights(self):
+        user = new_test_user(self.env, login="fc_planner", groups="stock.group_stock_user")
+        self.assertGreaterEqual(self.env["prisma.stock.forecast.line"].with_user(user).prisma_refresh(), 0)
+        outsider = new_test_user(self.env, login="fc_outsider", groups="base.group_user")
+        with self.assertRaises(AccessError):
+            self.env["prisma.stock.forecast.line"].with_user(outsider).prisma_refresh()
+        with self.assertRaises(AccessError):
+            self.env["prisma.stock.forecast.line"].with_user(user).create({
+                "company_id": self.company.id, "product_id": self.product.id})
+
+    def test_line_actions(self):
+        self.env["stock.quant"]._update_available_quantity(self.product, self.stock, 3)
+        line = self._lines(warehouse_id=False)
+        action = line.action_open_forecast()
+        self.assertEqual(action["tag"], "stock_forecasted")
+        self.assertEqual(action["context"]["active_id"], self.product.id)
+        self.assertEqual(line.action_replenish()["res_model"], "product.replenish")
+        self.assertEqual(line.action_open_rules()["res_model"], "stock.warehouse.orderpoint")
+        self.assertEqual(line.action_open_moves()["res_model"], "stock.move")
