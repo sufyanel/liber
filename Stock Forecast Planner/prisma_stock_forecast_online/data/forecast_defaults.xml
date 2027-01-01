@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <!-- runs on every install and upgrade: fills settings added in later versions -->
-    <function model="ir.actions.server" name="run" eval="[ref('action_forecast_library')]" context="{'forecast_op': 'defaults'}"/>
-</odoo>
