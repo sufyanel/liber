@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_doctor" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inventory.doctor</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='stock']" position="inside">
+                <block title="Inventory Doctor" name="inventory_doctor_container">
+                    <setting id="doctor_banner" help="Lists what blocks a transfer at the top of its form, once it has been diagnosed">
+                        <field name="doctor_banner"/>
+                    </setting>
+                    <setting id="doctor_error_hint" help="Adds a line to validation errors pointing to the Diagnose button">
+                        <field name="doctor_error_hint"/>
+                    </setting>
+                    <setting id="doctor_rehearsal" help="Runs the real validation inside a test that is always rolled back, to catch errors the checks cannot predict. Emails are not sent during the test.">
+                        <field name="doctor_rehearsal"/>
+                        <div class="content-group mt-2" invisible="not doctor_rehearsal">
+                            <div class="text-muted">Apps outside Odoo that add their own steps to validation:</div>
+                            <field name="doctor_rehearsal_watch" class="fw-bold"/>
+                            <div class="text-muted mt-2">The test only runs for apps listed below. Allow an app only when you know it does not contact an outside system during validation.</div>
+                            <field name="doctor_rehearsal_allowed" placeholder="app_name, other_app"/>
+                            <button name="action_doctor_allow_watched" type="object" string="Allow all listed apps"
+                                    class="btn-link ps-0" icon="check"/>
+                        </div>
+                    </setting>
+                    <setting id="doctor_age" help="When a transfer past its scheduled date or deadline counts as late or very late">
+                        <div class="content-group">
+                            <div class="row"><label for="doctor_late_days" class="col-6 o_light_label"/><field name="doctor_late_days" class="col-3"/></div>
+                            <div class="row"><label for="doctor_critical_days" class="col-6 o_light_label"/><field name="doctor_critical_days" class="col-3"/></div>
+                        </div>
+                    </setting>
+                    <setting id="doctor_measures" string="Inventory measures" help="Period of activity the health page and the product checkup look at, and when stock counts as dead or slow">
+                        <div class="content-group">
+                            <div class="row"><label for="doctor_period_days" class="col-6 o_light_label"/><field name="doctor_period_days" class="col-3"/></div>
+                            <div class="row"><label for="doctor_dead_days" class="col-6 o_light_label"/><field name="doctor_dead_days" class="col-3"/></div>
+                            <div class="row"><label for="doctor_slow_days" class="col-6 o_light_label"/><field name="doctor_slow_days" class="col-3"/></div>
+                            <div class="row"><label for="doctor_count_variance_min" class="col-6 o_light_label"/><field name="doctor_count_variance_min" class="col-3"/></div>
+                            <div class="row"><label for="doctor_count_pending_days" class="col-6 o_light_label"/><field name="doctor_count_pending_days" class="col-3"/></div>
+                        </div>
+                    </setting>
+                    <setting id="doctor_scan" help="Checks open transfers and stock on a schedule, oldest first">
+                        <field name="doctor_scan_active"/>
+                        <div class="content-group mt-2" invisible="not doctor_scan_active">
+                            <div class="row">
+                                <label for="doctor_scan_interval" class="col-4 o_light_label"/>
+                                <field name="doctor_scan_interval" class="col-2"/>
+                                <field name="doctor_scan_interval_type" class="col-3"/>
+                            </div>
+                            <div class="row"><label for="doctor_scan_limit" class="col-6 o_light_label"/><field name="doctor_scan_limit" class="col-3"/></div>
+                        </div>
+                    </setting>
+                    <setting id="doctor_alerts" help="Who hears about blocked transfers">
+                        <div class="content-group">
+                            <div class="row"><label for="doctor_alert_mode" class="col-5 o_light_label"/><field name="doctor_alert_mode" class="col-6"/></div>
+                            <div class="row" invisible="doctor_alert_mode == 'none'"><label for="doctor_alert_level" class="col-5 o_light_label"/><field name="doctor_alert_level" class="col-6"/></div>
+                            <div class="row" invisible="doctor_alert_mode == 'none'"><label for="doctor_alert_user_id" class="col-5 o_light_label"/><field name="doctor_alert_user_id" class="col-6" options="{'no_create': True}"/></div>
+                        </div>
+                    </setting>
+                    <setting id="doctor_skip" help="Transfers of these operation types are never diagnosed">
+                        <field name="doctor_ignored_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </setting>
+                    <setting id="doctor_lists" help="Switch checks on or off and change their severity, decide who may use each fix, and set up sales channels">
+                        <div class="content-group">
+                            <button name="action_doctor_open_checks" type="object" string="Checks" icon="arrow_right" class="btn-link ps-0"/>
+                            <button name="action_doctor_open_fixes" type="object" string="Fixes" icon="arrow_right" class="btn-link"/>
+                            <button name="action_doctor_open_channels" type="object" string="Sales channels" icon="arrow_right" class="btn-link"/>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

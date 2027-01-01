@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="prisma_inventory_doctor.Health">
+        <div class="o_action o_doctor_health">
+            <ControlPanel>
+                <t t-set-slot="control-panel-buttons">
+                    <button t-if="this.state.data and this.state.data.is_manager" class="btn btn-primary"
+                            t-on-click="() => this.scan()" t-att-disabled="this.state.scanning">
+                        <t t-if="this.state.scanning">Scanning</t><t t-else="">Scan everything now</t>
+                    </button>
+                </t>
+            </ControlPanel>
+            <div class="o_content overflow-auto" t-if="this.state.data">
+                <t t-set="d" t-value="this.state.data"/>
+                <div class="o_doctor_report">
+                    <div class="o_doctor_report_head">
+                        <div>
+                            <h2>Inventory health</h2>
+                            <div class="text-muted">
+                                As of <t t-out="d.as_of"/>. Activity of the last <t t-out="d.period"/> days.
+                                Last scan <t t-out="this.dateText(d.last_scan)"/>.
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div><span class="o_doctor_num" t-out="d.cases_total"/> open diagnoses</div>
+                            <div t-if="d.blockers" class="text-danger"><t t-out="d.blockers"/> block work</div>
+                        </div>
+                    </div>
+                    <table class="table o_doctor_kpis">
+                        <thead>
+                            <tr>
+                                <th class="o_doctor_area_col">Area</th>
+                                <th>Measure</th>
+                                <th class="text-end">Value</th>
+                                <th class="text-end">Target</th>
+                                <th class="text-end">Diagnoses</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="d.sections" t-as="s" t-key="s.area">
+                                <tr t-foreach="s.rows" t-as="r" t-key="r_index" t-att-class="r_first ? 'o_doctor_first' : ''">
+                                    <td class="o_doctor_area_col">
+                                        <a t-if="r_first" href="#" t-on-click.prevent="() => this.openArea(s)" class="fw-bold" t-out="s.label"/>
+                                    </td>
+                                    <td>
+                                        <div t-out="r.label"/>
+                                        <div class="text-muted small" t-out="r.hint"/>
+                                    </td>
+                                    <td t-attf-class="text-end o_doctor_num #{r.status == 'bad' ? 'text-danger' : r.status == 'warn' ? 'text-warning' : r.status == 'ok' ? 'text-success' : ''}" t-out="r.value"/>
+                                    <td class="text-end text-muted" t-out="r.target"/>
+                                    <td class="text-end">
+                                        <a t-if="r_first and s.cases" href="#" t-on-click.prevent="() => this.openArea(s)">
+                                            <t t-out="s.cases"/><span t-if="s.blockers" class="text-danger"> (<t t-out="s.blockers"/> blocking)</span>
+                                        </a>
+                                        <span t-elif="r_first" class="text-muted">none</span>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                    <div class="row g-4 mt-1">
+                        <div class="col-lg-6">
+                            <h4>Open diagnoses by area</h4>
+                            <div class="o_doctor_view o-dashboard-action">
+                                <View t-key="'g1' + this.state.key" type="'graph'" resModel="'prisma.doctor.case'"
+                                      viewId="d.views.case_graph" domain="this.openDomain"
+                                      display="{controlPanel: false}" useSampleModel="false"/>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <h4>Stock value by movement</h4>
+                            <div class="o_doctor_view o-dashboard-action">
+                                <View t-key="'g2' + this.state.key" type="'graph'" resModel="'prisma.doctor.product.health'"
+                                      viewId="d.views.health_graph" domain="this.stockDomain"
+                                      display="{controlPanel: false}" useSampleModel="false"/>
+                            </div>
+                        </div>
+                    </div>
+                    <h4 class="mt-4">Diagnoses to work on</h4>
+                    <div class="o_doctor_view o_doctor_list">
+                        <View t-key="'l1' + this.state.key" type="'list'" resModel="'prisma.doctor.case'"
+                              viewId="d.views.case_list" domain="this.topDomain"
+                              display="{controlPanel: false}" useSampleModel="false"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

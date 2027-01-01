@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_doctor_stock_truth_form" model="ir.ui.view">
+        <field name="name">prisma.doctor.stock.truth.form</field>
+        <field name="model">prisma.doctor.stock.truth</field>
+        <field name="arch" type="xml">
+            <form string="Stock truth">
+                <header>
+                    <button name="action_run" type="object" string="Show" class="btn-primary"/>
+                    <button name="action_scan" type="object" string="Scan stock, then show"
+                            groups="stock.group_stock_manager"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="location_id" options="{'no_create': True}"/>
+                            <field name="categ_id" options="{'no_create': True}"/>
+                            <field name="product_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                            <field name="channel_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="only_problems"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Stock" name="stock">
+                            <field name="line_ids" nolabel="1" readonly="1">
+                                <list decoration-danger="problem">
+                                    <field name="product_id"/>
+                                    <field name="on_hand" sum="On hand"/>
+                                    <field name="reserved"/>
+                                    <field name="free"/>
+                                    <field name="incoming" optional="show"/>
+                                    <field name="outgoing" optional="show"/>
+                                    <field name="forecast" optional="show"/>
+                                    <field name="uom_id" optional="hide"/>
+                                    <field name="cause"/>
+                                    <field name="problem" column_invisible="1"/>
+                                    <button name="action_open_findings" type="object" icon="stethoscope" title="Problems found" invisible="not cause"/>
+                                    <button name="action_open_moves" type="object" icon="list" title="Open reservations"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Sales channels" name="channels">
+                            <field name="channel_line_ids" nolabel="1" readonly="1">
+                                <list decoration-danger="problem">
+                                    <field name="channel_id"/>
+                                    <field name="product_id"/>
+                                    <field name="expected"/>
+                                    <field name="has_published" column_invisible="1"/>
+                                    <field name="published" invisible="not has_published"/>
+                                    <field name="difference" invisible="not has_published"/>
+                                    <field name="problem" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_doctor_stock_truth" model="ir.actions.act_window">
+        <field name="name">Stock truth</field>
+        <field name="res_model">prisma.doctor.stock.truth</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+</odoo>

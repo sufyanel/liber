@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="check_draft" model="prisma.doctor.check">
+            <field name="code">draft</field>
+            <field name="scope">transfer</field>
+            <field name="severity">info</field>
+            <field name="sequence">5</field>
+            <field name="name">Transfer is still a draft</field>
+            <field name="description">Looks at drafts whose scheduled date has passed. A draft is not confirmed, so nothing is reserved and it is not in the forecast; a draft past its date was often forgotten.</field>
+        </record>
+        <record id="check_empty_transfer" model="prisma.doctor.check">
+            <field name="code">empty_transfer</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">10</field>
+            <field name="name">Transfer has no products</field>
+            <field name="description">Looks for transfers with no product lines at all. Odoo refuses to validate them.</field>
+        </record>
+        <record id="check_no_quantity" model="prisma.doctor.check">
+            <field name="code">no_quantity</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">20</field>
+            <field name="name">No quantity entered or reserved</field>
+            <field name="description">Looks at whether every open line is at zero (nothing reserved, nothing entered). Shown only when no availability finding already explains why.</field>
+        </record>
+        <record id="check_lot_missing" model="prisma.doctor.check">
+            <field name="code">lot_missing</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">30</field>
+            <field name="name">Lot or serial number missing</field>
+            <field name="description">For products tracked by lot or serial number, on operation types that ask for lots, looks for lines without a number. Odoo refuses to validate them.</field>
+        </record>
+        <record id="check_serial_quantity" model="prisma.doctor.check">
+            <field name="code">serial_quantity</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">40</field>
+            <field name="name">Serial number with more than one unit</field>
+            <field name="description">Looks for serial numbers with a quantity above one on a line. Odoo refuses them.</field>
+        </record>
+        <record id="check_serial_duplicate" model="prisma.doctor.check">
+            <field name="code">serial_duplicate</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">50</field>
+            <field name="name">Serial number used twice</field>
+            <field name="description">Looks for a serial number used on two lines, or received while it is already in stock. Odoo refuses both.</field>
+        </record>
+        <record id="check_lot_wrong_product" model="prisma.doctor.check">
+            <field name="code">lot_wrong_product</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">60</field>
+            <field name="name">Lot belongs to another product</field>
+            <field name="description">Compares the product of the lot with the product of the line. Odoo refuses a lot of another product.</field>
+        </record>
+        <record id="check_lot_create_not_allowed" model="prisma.doctor.check">
+            <field name="code">lot_create_not_allowed</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">70</field>
+            <field name="name">New lot not allowed here</field>
+            <field name="description">Looks for new lot names on operation types where Create New is off. Odoo refuses them.</field>
+        </record>
+        <record id="check_uom_rounding" model="prisma.doctor.check">
+            <field name="code">uom_rounding</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">80</field>
+            <field name="name">Quantity does not fit the unit</field>
+            <field name="description">Compares each quantity with the decimal accuracy Product Unit, which Odoo 20 uses for every unit. Odoo refuses quantities with more decimals.</field>
+        </record>
+        <record id="check_view_location" model="prisma.doctor.check">
+            <field name="code">view_location</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">90</field>
+            <field name="name">View location used on a line</field>
+            <field name="description">Looks for lines that take from or put into a view location. Odoo refuses them.</field>
+        </record>
+        <record id="check_company_mismatch" model="prisma.doctor.check">
+            <field name="code">company_mismatch</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">100</field>
+            <field name="name">Records from different companies</field>
+            <field name="description">Runs Odoo's own company check on the transfer, its moves and lines. Odoo refuses records of different companies.</field>
+        </record>
+        <record id="check_lot_valuation" model="prisma.doctor.check">
+            <field name="code">lot_valuation</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">110</field>
+            <field name="name">Lot needed for lot valuation</field>
+            <field name="description">For products valued per lot, looks for received lines without a lot. Odoo refuses to value them.</field>
+        </record>
+        <record id="check_access" model="prisma.doctor.check">
+            <field name="code">access</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">120</field>
+            <field name="name">User cannot validate</field>
+            <field name="description">Checks that the user can change transfers, moves and lines, and create lines, as validation does. Odoo refuses otherwise.</field>
+        </record>
+        <record id="check_not_enough_stock" model="prisma.doctor.check">
+            <field name="code">not_enough_stock</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">130</field>
+            <field name="name">Not reserved</field>
+            <field name="description">For each line not fully reserved: counts on hand, reserved for others and free stock in the source location; lists who holds it in Odoo's reservation order (reservation date, urgent first, date), what is on the way and Odoo's forecast, and free stock in other locations. Concludes with one verdict: free now, held by a later transfer, held by earlier ones, free elsewhere, on the way, late, or short.</field>
+        </record>
+        <record id="check_waiting_other" model="prisma.doctor.check">
+            <field name="code">waiting_other</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">140</field>
+            <field name="name">Waiting for an earlier step</field>
+            <field name="description">Looks for lines that wait for an earlier step of a route (for example Pick before Ship) and shows the state of that step.</field>
+        </record>
+        <record id="check_package_location" model="prisma.doctor.check">
+            <field name="code">package_location</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">150</field>
+            <field name="name">Package is somewhere else</field>
+            <field name="description">Compares where the package is with where the line takes it from.</field>
+        </record>
+        <record id="check_archived" model="prisma.doctor.check">
+            <field name="code">archived</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">160</field>
+            <field name="name">Archived product or location</field>
+            <field name="description">Looks for archived products or locations still used on an open transfer.</field>
+        </record>
+        <record id="check_negative_result" model="prisma.doctor.check">
+            <field name="code">negative_result</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">170</field>
+            <field name="name">Will leave negative stock</field>
+            <field name="description">Compares on hand in the source location with what picked lines take out. Odoo allows it, but the location goes below zero.</field>
+        </record>
+        <record id="check_over_demand" model="prisma.doctor.check">
+            <field name="code">over_demand</field>
+            <field name="scope">transfer</field>
+            <field name="severity">warning</field>
+            <field name="sequence">180</field>
+            <field name="name">More than asked for</field>
+            <field name="description">Compares the quantity on each line with its demand. Odoo accepts more without asking.</field>
+        </record>
+        <record id="check_partial_pick" model="prisma.doctor.check">
+            <field name="code">partial_pick</field>
+            <field name="scope">transfer</field>
+            <field name="severity">info</field>
+            <field name="sequence">190</field>
+            <field name="name">Some lines not picked</field>
+            <field name="description">When some lines are picked and others not, says what happens to the others under the backorder setting.</field>
+        </record>
+        <record id="check_not_storable" model="prisma.doctor.check">
+            <field name="code">not_storable</field>
+            <field name="scope">transfer</field>
+            <field name="severity">info</field>
+            <field name="sequence">200</field>
+            <field name="name">Products not tracked in stock</field>
+            <field name="description">Lists products without Track Inventory: they are never reserved and always validate.</field>
+        </record>
+        <record id="check_automations" model="prisma.doctor.check">
+            <field name="code">automations</field>
+            <field name="scope">transfer</field>
+            <field name="severity">info</field>
+            <field name="sequence">210</field>
+            <field name="name">Automation rules will run</field>
+            <field name="description">Lists the active automation rules whose filters match this transfer, its moves or lines. A failing rule stops validation.</field>
+        </record>
+        <record id="check_rehearsal" model="prisma.doctor.check">
+            <field name="code">rehearsal</field>
+            <field name="scope">transfer</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">220</field>
+            <field name="name">Test validation result</field>
+            <field name="description">Runs the real validation in a test that is always undone, and reports the message Odoo would show. Skipped when other apps add their own validation steps, until an administrator allows them.</field>
+        </record>
+        <record id="check_reservation_mismatch" model="prisma.doctor.check">
+            <field name="code">reservation_mismatch</field>
+            <field name="scope">stock</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">10</field>
+            <field name="name">Reserved quantity does not match</field>
+            <field name="description">Compares what stock records say is reserved with what open transfer lines reserve, per product, location, lot and package. A difference causes the &quot;cannot unreserve&quot; error.</field>
+        </record>
+        <record id="check_reservation_on_closed" model="prisma.doctor.check">
+            <field name="code">reservation_on_closed</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">20</field>
+            <field name="name">Stock held by a closed transfer</field>
+            <field name="description">Looks for done or cancelled transfers that still have open lines holding stock.</field>
+        </record>
+        <record id="check_negative_quant" model="prisma.doctor.check">
+            <field name="code">negative_quant</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">30</field>
+            <field name="name">Negative stock</field>
+            <field name="description">Looks for stock below zero in internal locations, and shows the last moves out of that location.</field>
+        </record>
+        <record id="check_quant_in_view" model="prisma.doctor.check">
+            <field name="code">quant_in_view</field>
+            <field name="scope">stock</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">40</field>
+            <field name="name">Stock on a view location</field>
+            <field name="description">Looks for stock recorded on view locations, which cannot hold stock.</field>
+        </record>
+        <record id="check_tracked_without_lot" model="prisma.doctor.check">
+            <field name="code">tracked_without_lot</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">50</field>
+            <field name="name">Tracked stock without a number</field>
+            <field name="description">Looks for stock of tracked products without a lot or serial number.</field>
+        </record>
+        <record id="check_serial_multiple" model="prisma.doctor.check">
+            <field name="code">serial_multiple</field>
+            <field name="scope">stock</field>
+            <field name="severity">warning</field>
+            <field name="sequence">60</field>
+            <field name="name">Serial number in two places</field>
+            <field name="description">Looks for serial numbers with more than one unit or in more than one place.</field>
+        </record>
+        <record id="check_quant_company" model="prisma.doctor.check">
+            <field name="code">quant_company</field>
+            <field name="scope">stock</field>
+            <field name="severity">blocker</field>
+            <field name="sequence">70</field>
+            <field name="name">Stock in the wrong company</field>
+            <field name="description">Looks for stock recorded for a company other than the owner of its location.</field>
+        </record>
+    </data>
+    <function model="prisma.doctor.check" name="_refresh_descriptions"/>
+</odoo>

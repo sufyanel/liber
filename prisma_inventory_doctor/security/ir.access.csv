@@ -1,0 +1,29 @@
+id,name,model_id,group_id/id,operation,domain
+access_doctor_check_user,doctor check user,prisma.doctor.check,stock.group_stock_user,r,
+access_doctor_check_manager,doctor check manager,prisma.doctor.check,stock.group_stock_manager,ru,
+access_doctor_fix_user,doctor fix user,prisma.doctor.fix,stock.group_stock_user,r,
+access_doctor_fix_manager,doctor fix manager,prisma.doctor.fix,stock.group_stock_manager,ru,
+access_doctor_fix_log_user,doctor fix log user,prisma.doctor.fix.log,stock.group_stock_user,r,
+access_doctor_finding_user,doctor finding user,prisma.doctor.finding,stock.group_stock_user,ru,
+access_doctor_finding_manager,doctor finding manager,prisma.doctor.finding,stock.group_stock_manager,crud,
+access_doctor_suggestion_user,doctor suggestion user,prisma.doctor.suggestion,stock.group_stock_user,r,
+access_doctor_suggestion_manager,doctor suggestion manager,prisma.doctor.suggestion,stock.group_stock_manager,crud,
+access_doctor_ledger_user,doctor ledger user,prisma.doctor.ledger,stock.group_stock_user,r,
+access_doctor_ledger_manager,doctor ledger manager,prisma.doctor.ledger,stock.group_stock_manager,crud,
+access_doctor_product_health_user,doctor product health user,prisma.doctor.product.health,stock.group_stock_user,r,
+access_doctor_product_health_manager,doctor product health manager,prisma.doctor.product.health,stock.group_stock_manager,crud,
+access_doctor_case_user,doctor case user,prisma.doctor.case,stock.group_stock_user,r,
+access_doctor_case_manager,doctor case manager,prisma.doctor.case,stock.group_stock_manager,crud,
+access_doctor_channel_user,doctor channel user,prisma.doctor.channel,stock.group_stock_user,r,
+access_doctor_channel_manager,doctor channel manager,prisma.doctor.channel,stock.group_stock_manager,crud,
+access_doctor_route_explainer,doctor route explainer,prisma.doctor.route.explainer,stock.group_stock_user,crud,
+access_doctor_route_step,doctor route step,prisma.doctor.route.step,stock.group_stock_user,crud,
+access_doctor_stock_truth,doctor stock truth,prisma.doctor.stock.truth,stock.group_stock_user,crud,
+access_doctor_stock_truth_line,doctor stock truth line,prisma.doctor.stock.truth.line,stock.group_stock_user,crud,
+access_doctor_stock_truth_channel,doctor stock truth channel,prisma.doctor.stock.truth.channel,stock.group_stock_user,crud,
+access_doctor_fix_location,doctor fix location,prisma.doctor.fix.location,stock.group_stock_manager,crud,
+doctor_finding_company_rule,doctor finding multi company,prisma.doctor.finding,,crud,"[('company_id', 'in', company_ids)]"
+doctor_fix_log_company_rule,doctor fix log multi company,prisma.doctor.fix.log,,crud,"[('company_id', 'in', company_ids)]"
+doctor_channel_company_rule,doctor channel multi company,prisma.doctor.channel,,crud,"[('company_id', 'in', company_ids)]"
+doctor_product_health_company_rule,doctor product health multi company,prisma.doctor.product.health,,crud,"[('company_id', 'in', company_ids)]"
+doctor_case_company_rule,doctor case multi company,prisma.doctor.case,,crud,"[('company_id', 'in', company_ids)]"

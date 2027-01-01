@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_doctor" model="ir.actions.report">
+        <field name="name">Diagnosis</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">prisma_inventory_doctor.report_doctor</field>
+        <field name="print_report_name">'Diagnosis %s' % object.name</field>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_doctor">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Diagnosis of <span t-field="o.name"/></h2>
+                        <div class="row mb-3">
+                            <div class="col-4"><strong>Operation</strong><div t-field="o.picking_type_id"/></div>
+                            <div class="col-4"><strong>Status</strong><div t-field="o.doctor_status"/></div>
+                            <div class="col-4"><strong>Checked on</strong><div t-field="o.doctor_checked_on"/></div>
+                        </div>
+                        <t t-set="findings" t-value="o.doctor_finding_ids"/>
+                        <p t-if="not findings">No problem found.</p>
+                        <table t-if="findings" class="table table-sm">
+                            <thead>
+                                <tr><th>Severity</th><th>Problem</th><th>What it means</th><th>Fix</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="findings" t-as="f">
+                                    <td><span t-field="f.severity"/></td>
+                                    <td><span t-field="f.name"/></td>
+                                    <td><span t-field="f.message"/></td>
+                                    <td><span t-field="f.fix_id"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <h4 class="mt-4">Transfer story</h4>
+                        <div t-out="o.doctor_story"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

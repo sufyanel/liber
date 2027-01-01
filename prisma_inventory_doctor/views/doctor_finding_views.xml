@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_doctor_finding_list_picking" model="ir.ui.view">
+        <field name="name">prisma.doctor.finding.list.picking</field>
+        <field name="model">prisma.doctor.finding</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-danger="severity == 'blocker'" decoration-warning="severity == 'warning'"
+                  decoration-muted="severity == 'info'">
+                <field name="severity" widget="badge" width="140px" decoration-danger="severity == 'blocker'"
+                       decoration-warning="severity == 'warning'" decoration-info="severity == 'info'"/>
+                <field name="name" string="Problem" width="150px" class="text-wrap fw-bold"/>
+                <field name="message" string="What we found" width="300px" class="text-wrap"/>
+                <field name="cause" string="Why" class="text-wrap" optional="hide"/>
+                <field name="action_text" string="What to do" class="text-wrap" optional="show"/>
+                <field name="fix_id" column_invisible="1"/>
+                <field name="fix_allowed" column_invisible="1"/>
+                <field name="fix_needs_confirmation" column_invisible="1"/>
+                <button name="action_apply_fix" type="object" icon="build" title="Apply the fix"
+                        string="Fix" class="btn-link text-primary"
+                        invisible="not fix_allowed or fix_needs_confirmation"/>
+                <button name="action_apply_fix" type="object" icon="build" title="Apply the fix"
+                        string="Fix" class="btn-link text-primary"
+                        confirm="This fix changes the transfer or the stock. Continue?"
+                        invisible="not fix_allowed or not fix_needs_confirmation"/>
+                <button name="action_ignore" type="object" icon="visibility_off" title="Ignore this finding"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_doctor_finding_list" model="ir.ui.view">
+        <field name="name">prisma.doctor.finding.list</field>
+        <field name="model">prisma.doctor.finding</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="severity == 'blocker' and state == 'open'"
+                  decoration-warning="severity == 'warning' and state == 'open'" decoration-muted="state != 'open'">
+                <field name="found_on" optional="show"/>
+                <field name="severity" widget="badge" width="140px" decoration-danger="severity == 'blocker'"
+                       decoration-warning="severity == 'warning'" decoration-info="severity == 'info'"/>
+                <field name="name" string="Problem" width="190px" class="text-wrap"/>
+                <field name="scope" optional="hide" string="Area"/>
+                <field name="picking_id" optional="show"/>
+                <field name="record_name" optional="show" string="Record"/>
+                <field name="picking_type_id" optional="hide"/>
+                <field name="product_id" optional="show"/>
+                <field name="location_id" optional="hide"/>
+                <field name="message" optional="show" class="text-wrap"/>
+                <field name="fix_id" optional="show" string="Fix"/>
+                <field name="state" widget="badge" decoration-success="state == 'solved'" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="fix_allowed" column_invisible="1"/>
+                <field name="fix_needs_confirmation" column_invisible="1"/>
+                <button name="action_apply_fix" type="object" icon="build" title="Apply the fix" string="Fix"
+                        class="btn-link" invisible="not fix_allowed or fix_needs_confirmation"/>
+                <button name="action_apply_fix" type="object" icon="build" title="Apply the fix" string="Fix"
+                        class="btn-link" confirm="This fix changes the transfer or the stock. Continue?"
+                        invisible="not fix_allowed or not fix_needs_confirmation"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_doctor_finding_form" model="ir.ui.view">
+        <field name="name">prisma.doctor.finding.form</field>
+        <field name="model">prisma.doctor.finding</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <field name="fix_allowed" invisible="1"/>
+                    <field name="fix_needs_confirmation" invisible="1"/>
+                    <button name="action_apply_fix" type="object" class="btn-primary"
+                            string="Apply the fix" invisible="not fix_allowed or fix_needs_confirmation"/>
+                    <button name="action_apply_fix" type="object" class="btn-primary" string="Apply the fix"
+                            confirm="This fix changes the transfer or the stock. Continue?"
+                            invisible="not fix_allowed or not fix_needs_confirmation"/>
+                    <button name="action_ignore" type="object" string="Ignore" invisible="state != 'open'"/>
+                    <button name="action_reopen" type="object" string="Open again" invisible="state == 'open'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_picking" type="object" class="oe_stat_button" icon="local_shipping"
+                                invisible="not picking_id" string="Transfer"/>
+                        <button name="action_open_related" type="object" class="oe_stat_button" icon="link"
+                                invisible="not related_picking_ids" string="Related transfers"/>
+                        <button name="action_open_record" type="object" class="oe_stat_button" icon="open_in_new"
+                                invisible="not res_model" string="Open record"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <field name="severity" widget="badge" readonly="1" decoration-danger="severity == 'blocker'"
+                               decoration-warning="severity == 'warning'" decoration-info="severity == 'info'"/>
+                    </div>
+                    <div class="mt-3 mb-2 fs-5"><field name="message" readonly="1"/></div>
+                    <div class="mb-3" invisible="not verdict">
+                        <span class="text-muted me-2">Conclusion</span>
+                        <field name="verdict" readonly="1" widget="badge"
+                               decoration-success="verdict in ('free_now', 'incoming')"
+                               decoration-warning="verdict in ('held_by_later', 'elsewhere', 'incoming_late')"
+                               decoration-danger="verdict in ('held_by_earlier', 'short')"/>
+                    </div>
+                    <group col="1" class="o_doctor_reasoning">
+                        <field name="facts" readonly="1" invisible="not facts"/>
+                        <field name="cause" readonly="1" invisible="not cause"/>
+                        <field name="scope" invisible="1"/>
+                        <field name="res_model" invisible="1"/>
+                        <field name="impact" readonly="1" invisible="not impact or scope != 'transfer'"/>
+                        <field name="impact" readonly="1" string="What happens" invisible="not impact or scope == 'transfer'"/>
+                        <field name="action_text" readonly="1" invisible="not action_text"/>
+                    </group>
+                    <div invisible="not ledger_ids">
+                        <separator string="Availability, in Odoo's order"/>
+                        <field name="ledger_ids" readonly="1" nolabel="1">
+                            <list decoration-bf="kind == 'this'" decoration-success="kind in ('free', 'incoming')"
+                                  decoration-warning="kind == 'behind'" decoration-muted="kind == 'on_hand'">
+                                <field name="kind"/>
+                                <field name="reference" string="Document"/>
+                                <field name="label"/>
+                                <field name="date"/>
+                                <field name="priority" widget="boolean_favorite" nolabel="1" optional="show"/>
+                                <field name="quantity"/>
+                                <field name="picking_id" column_invisible="1"/>
+                                <button name="action_open" type="object" icon="open_in_new" title="Open"
+                                        invisible="not picking_id"/>
+                            </list>
+                        </field>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="picking_id" readonly="1" invisible="not picking_id"/>
+                            <field name="record_name" readonly="1" invisible="not record_name"/>
+                            <field name="product_id" readonly="1" invisible="not product_id"/>
+                            <field name="location_id" readonly="1" invisible="not location_id"/>
+                            <field name="lot_id" readonly="1" invisible="not lot_id"/>
+                        </group>
+                        <group>
+                            <field name="fix_id" readonly="1" invisible="not fix_id"/>
+                            <field name="found_on" readonly="1"/>
+                            <field name="solved_on" readonly="1" invisible="not solved_on"/>
+                            <field name="solved_by_id" readonly="1" invisible="not solved_by_id"/>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="related_picking_ids" invisible="1"/>
+                    <div invisible="not suggestion_ids">
+                        <separator string="Where free stock of this product is"/>
+                        <field name="suggestion_ids" readonly="1" nolabel="1">
+                            <list>
+                                <field name="kind"/>
+                                <field name="location_name" string="Location"/>
+                                <field name="company_name" string="Company" optional="hide"/>
+                                <field name="free_qty"/>
+                                <field name="can_take" column_invisible="1"/>
+                                <button name="action_take_from_here" type="object" string="Take from here"
+                                        icon="move_down" invisible="not can_take"
+                                        groups="stock.group_stock_manager"/>
+                            </list>
+                        </field>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_doctor_finding_search" model="ir.ui.view">
+        <field name="name">prisma.doctor.finding.search</field>
+        <field name="model">prisma.doctor.finding</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="picking_id"/>
+                <field name="product_id"/>
+                <field name="location_id"/>
+                <field name="check_id"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="solved" string="Solved" domain="[('state', '=', 'solved')]"/>
+                <filter name="ignored" string="Ignored" domain="[('state', '=', 'ignored')]"/>
+                <separator/>
+                <filter name="blockers" string="Blocks validation" domain="[('severity', '=', 'blocker')]"/>
+                <filter name="warnings" string="Needs attention" domain="[('severity', '=', 'warning')]"/>
+                <separator/>
+                <filter name="scope_transfer" string="Transfers" domain="[('scope', '=', 'transfer')]"/>
+                <filter name="scope_stock" string="Stock on hand" domain="[('scope', '=', 'stock')]"/>
+                <filter name="scope_product" string="Products and replenishment" domain="[('scope', '=', 'product')]"/>
+                <filter name="scope_lot" string="Lots and expiry" domain="[('scope', '=', 'lot')]"/>
+                <filter name="scope_location" string="Locations and counts" domain="[('scope', '=', 'location')]"/>
+                <filter name="scope_order" string="Orders" domain="[('scope', '=', 'order')]"/>
+                <filter name="scope_setup" string="Setup" domain="[('scope', '=', 'setup')]"/>
+                <separator/>
+                <filter name="found_on" string="Found on" date="found_on"/>
+                <filter name="group_scope" string="Area" context="{'group_by': 'scope'}"/>
+                <filter name="group_check" string="Problem" context="{'group_by': 'check_id'}"/>
+                <filter name="group_type" string="Operation type" context="{'group_by': 'picking_type_id'}"/>
+                <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                <filter name="group_severity" string="Severity" context="{'group_by': 'severity'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_doctor_finding_pivot" model="ir.ui.view">
+        <field name="name">prisma.doctor.finding.pivot</field>
+        <field name="model">prisma.doctor.finding</field>
+        <field name="arch" type="xml">
+            <pivot string="Findings">
+                <field name="check_id" type="row"/>
+                <field name="severity" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_doctor_finding_graph" model="ir.ui.view">
+        <field name="name">prisma.doctor.finding.graph</field>
+        <field name="model">prisma.doctor.finding</field>
+        <field name="arch" type="xml">
+            <graph string="Findings" type="bar">
+                <field name="check_id"/>
+                <field name="severity"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_doctor_finding" model="ir.actions.act_window">
+        <field name="name">Findings</field>
+        <field name="res_model">prisma.doctor.finding</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No problems found</p>
+            <p>Click Diagnose on a transfer, or Scan everything now, to fill this list.</p>
+        </field>
+    </record>
+
+    <record id="view_doctor_fix_log_list" model="ir.ui.view">
+        <field name="name">prisma.doctor.fix.log.list</field>
+        <field name="model">prisma.doctor.fix.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="result == 'failed'">
+                <field name="create_date" string="When"/>
+                <field name="user_id"/>
+                <field name="fix_id"/>
+                <field name="check_id"/>
+                <field name="picking_id"/>
+                <field name="product_id"/>
+                <field name="result" widget="badge" decoration-success="result == 'done'" decoration-danger="result == 'failed'"/>
+                <field name="note" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_doctor_fix_log_search" model="ir.ui.view">
+        <field name="name">prisma.doctor.fix.log.search</field>
+        <field name="model">prisma.doctor.fix.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="fix_id"/>
+                <field name="user_id"/>
+                <field name="picking_id"/>
+                <field name="product_id"/>
+                <filter name="failed" string="Failed" domain="[('result', '=', 'failed')]"/>
+                <filter name="group_fix" string="Fix" context="{'group_by': 'fix_id'}"/>
+                <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_doctor_fix_log" model="ir.actions.act_window">
+        <field name="name">Fix log</field>
+        <field name="res_model">prisma.doctor.fix.log</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No fix applied yet</p>
+            <p>Every fix that changes a transfer or the stock is recorded here with the user and the result.</p>
+        </field>
+    </record>
+</odoo>
