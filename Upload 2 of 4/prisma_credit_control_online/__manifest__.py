@@ -1,6 +1,6 @@
 {
     "name": "Credit Control Online",
-    "version": "20.0.1.0.2",
+    "version": "20.0.1.0.4",
     "category": "Accounting/Accounting",
     "summary": "Customer credit limits, overdue rules, holds, approvals and a dashboard for Odoo Online",
     "description": """

@@ -102,15 +102,29 @@ The screens
 Dashboard
 ---------
 
-Credit Control, Dashboard shows your total exposure, the limits in use, the
-overdue amount and the share of credit used. Tiles count customers over the
-limit, close to the limit, paying late and on hold, requests waiting for
-approval, orders held, documents stopped and released in the last 30 days,
-reviews due and temporary increases. Click any tile to open the records
-behind it. The ageing row splits open invoices into not due, 1 to 30, 31 to
-60, 61 to 90 and over 90 days. The tabs list customers that need attention,
-requests waiting and the largest exposures. Refresh Figures recalculates
-everything at once.
+Credit Control, Dashboard shows the credit position of the current company in
+the look of Odoo's own Dashboards app: score cards at the top, then charts and
+top lists. Filter the whole dashboard by salesperson or policy at the top.
+
+* Score cards: exposure, open invoices with days sales outstanding, overdue
+  and its share, orders not invoiced, limits in use and the share used, credit
+  still available, customers over the limit, customers paying late, customers
+  on hold, requests waiting for approval, invoices due in 30 days and payments
+  collected in 30 days.
+* Charts: receivable ageing (not due, 1 to 30, 31 to 60, 61 to 90 and over 90
+  days), customers by status, credit checks per day for the last 30 days and
+  the largest exposure against the limit.
+* Lists: needs attention, waiting for approval, recent checks, by salesperson,
+  by policy, approvals in the last 30 days (approved, refused, time to decide,
+  temporary increases, reviews due, exempt customers) and where checks happen.
+* Credit files: every customer with limit, open invoices, orders, unallocated
+  payments, exposure, available, share used, overdue, days late, next review
+  and status. Search, sort by any column, open as a list or export.
+
+Every card, bar, slice and row opens the standard Odoo screen behind it: the
+credit files, the invoices, the payments, the requests or the check log. A
+check on a document you are not allowed to open shows the check itself.
+Refresh recalculates every credit file.
 
 Credit files
 ------------
