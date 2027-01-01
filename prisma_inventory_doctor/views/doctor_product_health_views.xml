@@ -11,15 +11,22 @@
                        decoration-danger="status == 'blocker'"/>
                 <field name="product_id" width="220px" class="text-wrap"/>
                 <field name="categ_id" optional="hide"/>
-                <field name="summary" string="Why" class="text-wrap"/>
+                <field name="summary" string="Why" width="380px" class="text-wrap"/>
                 <field name="on_hand" optional="show"/>
-                <field name="free" optional="show"/>
+                <field name="free" optional="hide"/>
                 <field name="incoming" optional="hide"/>
                 <field name="outgoing" optional="hide"/>
                 <field name="forecast" optional="show"/>
                 <field name="finding_count" optional="show"/>
+                <field name="value" optional="show" sum="Total"/>
+                <field name="stock_class" optional="show"/>
+                <field name="abc_class" optional="show"/>
+                <field name="days_of_supply" optional="hide"/>
+                <field name="turnover" optional="hide"/>
+                <field name="days_since_out" optional="hide"/>
+                <field name="adj_count" optional="hide"/>
                 <field name="checked_on" optional="hide"/>
-                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <button name="action_open_findings" type="object" icon="stethoscope" title="Problems"
                         string="Problems" class="btn-link" invisible="not finding_count"/>
                 <button name="action_open_product" type="object" icon="open_in_new" title="Open the product"/>
@@ -41,6 +48,13 @@
                 <separator/>
                 <filter name="in_stock" string="In stock" domain="[('on_hand', '>', 0)]"/>
                 <filter name="negative_forecast" string="Forecast below zero" domain="[('forecast', '&lt;', 0)]"/>
+                <separator/>
+                <filter name="dead" string="Dead stock" domain="[('stock_class', '=', 'dead')]"/>
+                <filter name="slow" string="Slow moving" domain="[('stock_class', '=', 'slow')]"/>
+                <filter name="abc_a" string="A products" domain="[('abc_class', '=', 'a')]"/>
+                <filter name="counted_often" string="Corrected by counts" domain="[('adj_count', '&gt;', 0)]"/>
+                <filter name="group_movement" string="Movement" context="{'group_by': 'stock_class'}"/>
+                <filter name="group_abc" string="ABC" context="{'group_by': 'abc_class'}"/>
                 <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
                 <filter name="group_categ" string="Category" context="{'group_by': 'categ_id'}"/>
             </search>
@@ -58,10 +72,21 @@
         </field>
     </record>
 
+    <record id="view_doctor_product_health_graph" model="ir.ui.view">
+        <field name="name">prisma.doctor.product.health.graph</field>
+        <field name="model">prisma.doctor.product.health</field>
+        <field name="arch" type="xml">
+            <graph string="Stock value" type="pie">
+                <field name="stock_class" type="row"/>
+                <field name="value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
     <record id="action_doctor_product_health" model="ir.actions.act_window">
         <field name="name">Product checkup</field>
         <field name="res_model">prisma.doctor.product.health</field>
-        <field name="view_mode">list,pivot</field>
+        <field name="view_mode">list,pivot,graph</field>
         <field name="context">{'search_default_not_ok': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Every stored product gets a checkup</p>

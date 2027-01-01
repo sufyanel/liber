@@ -18,6 +18,12 @@ class ResConfigSettings(models.TransientModel):
         'Apps allowed during the test', config_parameter=PARAM + 'rehearsal_allowed')
     doctor_rehearsal_watch = fields.Char(
         'Apps that change validation', compute='_compute_doctor_rehearsal_watch')
+    doctor_period_days = fields.Integer('Period analysed (days)', config_parameter=PARAM + 'period_days', default=90,
+                                        help="Counts, use, scrap, deliveries and receipts of this many days.")
+    doctor_dead_days = fields.Integer('Dead stock after (days)', config_parameter=PARAM + 'dead_days', default=180)
+    doctor_slow_days = fields.Integer('Slow when stock lasts (days)', config_parameter=PARAM + 'slow_days', default=180)
+    doctor_count_variance_min = fields.Integer('Repeated count corrections from', config_parameter=PARAM + 'count_variance_min',
+                                               default=2)
     doctor_count_pending_days = fields.Integer(
         'Counts not applied after (days)', config_parameter=PARAM + 'count_pending_days', default=7)
     doctor_late_days = fields.Integer(

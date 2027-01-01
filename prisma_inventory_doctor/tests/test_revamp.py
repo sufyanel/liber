@@ -105,11 +105,13 @@ class TestRevamp(DoctorCase):
         self.picking(self.type_out, [(self.product, 2)])
         self.engine.scan_everything(self.company)
         data = self.env['prisma.doctor.dashboard'].get_data()
-        self.assertTrue(0 <= data['score'] <= 100)
-        self.assertEqual(len(data['trend']), 30)
-        self.assertTrue(data['top_cases'])
-        self.assertIn('transfer', [a['scope'] for a in data['areas']])
-        self.assertGreaterEqual(data['transfers']['open'], 1)
+        areas = [s['area'] for s in data['sections']]
+        self.assertEqual(areas, ['accuracy', 'availability', 'replenishment', 'aging', 'valuation'])
+        for section in data['sections']:
+            for row in section['rows']:
+                self.assertTrue(row['label'] and row['value'] is not None)
+        self.assertTrue(data['views']['case_graph'] and data['views']['case_list'])
+        self.assertGreaterEqual(data['cases_total'], 1)
 
     # Route explainer ---------------------------------------------------------
     def test_explainer_says_what_happens_when_short(self):

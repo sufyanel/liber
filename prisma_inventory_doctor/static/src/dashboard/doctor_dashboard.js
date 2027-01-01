@@ -4,38 +4,29 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
+import { View } from "@web/views/view";
 import { formatDateTime, deserializeDateTime } from "@web/core/l10n/dates";
 
-export class DoctorDashboard extends Component {
-    static template = "prisma_inventory_doctor.Dashboard";
-    static components = { ControlPanel };
+export class DoctorHealth extends Component {
+    static template = "prisma_inventory_doctor.Health";
+    static components = { ControlPanel, View };
     props = useProps(standardActionServiceProps);
 
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
-        this.state = proxy({ data: null, scanning: false });
+        this.state = proxy({ data: null, scanning: false, key: 1 });
         onWillStart(() => this.load());
     }
 
     async load() {
         this.state.data = await this.orm.call("prisma.doctor.dashboard", "get_data", []);
-    }
-
-    get scoreStyle() {
-        const score = this.state.data.score;
-        const color = score >= 90 ? "#28a745" : score >= 70 ? "#f0ad4e" : "#dc3545";
-        return `background: conic-gradient(${color} ${score * 3.6}deg, #e9ecef 0deg);`;
+        this.state.key++;
     }
 
     dateText(value) {
         return value ? formatDateTime(deserializeDateTime(value)) : _t("not yet");
-    }
-
-    barStyle(value) {
-        const max = this.state.data.trend_max || 1;
-        return `height: ${Math.max(2, Math.round((value / max) * 60))}px;`;
     }
 
     async scan() {
@@ -49,32 +40,27 @@ export class DoctorDashboard extends Component {
         }
     }
 
-    openCases() {
-        return this.action.doAction("prisma_inventory_doctor.action_doctor_case");
-    }
-
-    openArea(area) {
+    openArea(section) {
         return this.action.doAction({
             type: "ir.actions.act_window",
-            name: area.label,
+            name: section.label,
             res_model: "prisma.doctor.case",
             views: [[false, "list"], [false, "form"]],
-            domain: [["scope", "=", area.scope], ["state", "=", "open"]],
+            domain: [["area", "=", section.area], ["state", "=", "open"]],
         });
     }
 
-    openCase(id) {
-        return this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "prisma.doctor.case",
-            res_id: id,
-            views: [[false, "form"]],
-        });
+    get openDomain() {
+        return [["state", "=", "open"]];
     }
 
-    openXml(xmlId, context = {}) {
-        return this.action.doAction(xmlId, { additionalContext: context });
+    get topDomain() {
+        return [["state", "=", "open"], ["root_case_id", "=", false]];
+    }
+
+    get stockDomain() {
+        return [["on_hand", ">", 0]];
     }
 }
 
-registry.category("actions").add("prisma_doctor_dashboard", DoctorDashboard);
+registry.category("actions").add("prisma_doctor_dashboard", DoctorHealth);

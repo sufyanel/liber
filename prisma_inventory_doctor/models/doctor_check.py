@@ -28,6 +28,14 @@ class PrismaDoctorCheck(models.Model):
         ('order', 'Orders: purchase, sales, manufacturing, repair'),
         ('setup', 'Warehouse and accounting setup'),
     ], required=True, default='transfer', readonly=True)
+    area = fields.Selection([
+        ('accuracy', 'Accuracy'),
+        ('availability', 'Availability'),
+        ('replenishment', 'Replenishment'),
+        ('valuation', 'Valuation'),
+        ('aging', 'Aging'),
+        ('setup', 'Setup'),
+    ], compute='_compute_area', store=True, help="The Doctor menu this check belongs to.")
     requires = fields.Char(readonly=True, help="Technical names of the apps this check needs, separated by commas.")
     applicable = fields.Boolean(default=True, readonly=True,
                                 help="False when an app this check needs is not installed.")
@@ -39,6 +47,31 @@ class PrismaDoctorCheck(models.Model):
     finding_ids = fields.One2many('prisma.doctor.finding', 'check_id')
     open_count = fields.Integer(compute='_compute_open_count', string='Open findings')
     color = fields.Integer(compute='_compute_open_count')
+
+    AREA_BY_CODE = {
+        # Accuracy: do the records match the shelf and the move history?
+        'archived_stock': 'accuracy', 'count_variance': 'accuracy', 'large_adjustment': 'accuracy',
+        'phantom_stock': 'accuracy', 'scrap_rate': 'accuracy',
+        # Availability: can orders be served?
+        'so_no_delivery': 'availability', 'mo_components': 'availability', 'repair_parts': 'availability',
+        'short_shipped': 'availability', 'late_delivery': 'availability',
+        # Replenishment: does stock come in on time and in the right quantity?
+        'replenish_failed': 'replenishment', 'no_supply': 'replenishment', 'shortage': 'replenishment',
+        'order_waiting': 'replenishment', 'po_no_receipt': 'replenishment', 'mo_no_bom': 'replenishment',
+        'over_received': 'replenishment', 'vendor_late': 'replenishment', 'min_too_low': 'replenishment',
+        # Valuation
+        'cost_zero': 'valuation', 'landed_draft': 'valuation',
+        # Aging: stock that sits, expires or exceeds what is needed
+        'dead_stock': 'aging', 'slow_moving': 'aging', 'excess_stock': 'aging',
+    }
+    AREA_BY_SCOPE = {'transfer': 'availability', 'stock': 'accuracy', 'location': 'accuracy', 'lot': 'aging',
+                     'valuation': 'valuation', 'setup': 'setup', 'product': 'replenishment',
+                     'order': 'availability'}
+
+    @api.depends('code', 'scope')
+    def _compute_area(self):
+        for check in self:
+            check.area = self.AREA_BY_CODE.get(check.code) or self.AREA_BY_SCOPE.get(check.scope, 'setup')
 
     @api.model
     def _refresh_applicable(self):

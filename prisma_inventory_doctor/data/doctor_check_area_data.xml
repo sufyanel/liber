@@ -316,6 +316,114 @@
             <field name="name">Receipt valued at zero</field>
             <field name="description">For FIFO and Average cost products, looks for receipts of the last 90 days valued at zero. They lower the cost of what is delivered later.</field>
         </record>
+        <record id="check_count_variance" model="prisma.doctor.check">
+            <field name="code">count_variance</field>
+            <field name="scope">product</field>
+            <field name="severity">warning</field>
+            <field name="sequence">100</field>
+            <field name="requires"></field>
+            <field name="name">Counts keep correcting the same product</field>
+            <field name="description">Per product, counts the stock counts of the period that changed the quantity. From two corrections (setting), the error is in a process, not in one count.</field>
+        </record>
+        <record id="check_large_adjustment" model="prisma.doctor.check">
+            <field name="code">large_adjustment</field>
+            <field name="scope">product</field>
+            <field name="severity">warning</field>
+            <field name="sequence">110</field>
+            <field name="requires"></field>
+            <field name="name">Large count correction</field>
+            <field name="description">Looks for counts of the period that changed the stock of a location by a quarter or more (setting).</field>
+        </record>
+        <record id="check_phantom_stock" model="prisma.doctor.check">
+            <field name="code">phantom_stock</field>
+            <field name="scope">product</field>
+            <field name="severity">warning</field>
+            <field name="sequence">120</field>
+            <field name="requires"></field>
+            <field name="name">Stock on record that orders do not find</field>
+            <field name="description">Products that show stock while deliveries of the period were validated with less than ordered: the stock is often not where the record says.</field>
+        </record>
+        <record id="check_scrap_rate" model="prisma.doctor.check">
+            <field name="code">scrap_rate</field>
+            <field name="scope">product</field>
+            <field name="severity">info</field>
+            <field name="sequence">130</field>
+            <field name="requires"></field>
+            <field name="name">High scrap share</field>
+            <field name="description">Products where scrap is 5 percent or more (setting) of what left stock in the period.</field>
+        </record>
+        <record id="check_short_shipped" model="prisma.doctor.check">
+            <field name="code">short_shipped</field>
+            <field name="scope">order</field>
+            <field name="severity">warning</field>
+            <field name="sequence">140</field>
+            <field name="requires"></field>
+            <field name="name">Deliveries shipped incomplete</field>
+            <field name="description">Per product, deliveries of the period validated with less than ordered, so a backorder was created.</field>
+        </record>
+        <record id="check_late_delivery" model="prisma.doctor.check">
+            <field name="code">late_delivery</field>
+            <field name="scope">order</field>
+            <field name="severity">warning</field>
+            <field name="sequence">150</field>
+            <field name="requires"></field>
+            <field name="name">Deliveries leaving late</field>
+            <field name="description">Per delivery operation type, deliveries of the period validated after their deadline or scheduled date (10 percent or more late).</field>
+        </record>
+        <record id="check_vendor_late" model="prisma.doctor.check">
+            <field name="code">vendor_late</field>
+            <field name="scope">order</field>
+            <field name="severity">warning</field>
+            <field name="sequence">160</field>
+            <field name="requires"></field>
+            <field name="name">Vendor delivers late</field>
+            <field name="description">Per vendor, receipts of the period validated after their expected date (20 percent or more late).</field>
+        </record>
+        <record id="check_over_received" model="prisma.doctor.check">
+            <field name="code">over_received</field>
+            <field name="scope">order</field>
+            <field name="severity">warning</field>
+            <field name="sequence">170</field>
+            <field name="requires">purchase_stock</field>
+            <field name="name">More received than ordered</field>
+            <field name="description">Purchase lines where more was received than ordered.</field>
+        </record>
+        <record id="check_min_too_low" model="prisma.doctor.check">
+            <field name="code">min_too_low</field>
+            <field name="scope">product</field>
+            <field name="severity">warning</field>
+            <field name="sequence">180</field>
+            <field name="requires"></field>
+            <field name="name">Reordering minimum below lead time use</field>
+            <field name="description">Reordering rules whose minimum is below what is used during the lead time Odoo counts, at the pace of the period.</field>
+        </record>
+        <record id="check_dead_stock" model="prisma.doctor.check">
+            <field name="code">dead_stock</field>
+            <field name="scope">product</field>
+            <field name="severity">warning</field>
+            <field name="sequence">190</field>
+            <field name="requires"></field>
+            <field name="name">Dead stock</field>
+            <field name="description">Products with stock that nothing delivered or consumed for 180 days (setting), and that were not received recently either.</field>
+        </record>
+        <record id="check_slow_moving" model="prisma.doctor.check">
+            <field name="code">slow_moving</field>
+            <field name="scope">product</field>
+            <field name="severity">info</field>
+            <field name="sequence">200</field>
+            <field name="requires"></field>
+            <field name="name">Slow moving stock</field>
+            <field name="description">Products whose stock lasts 180 days (setting) or more at the pace of the period.</field>
+        </record>
+        <record id="check_excess_stock" model="prisma.doctor.check">
+            <field name="code">excess_stock</field>
+            <field name="scope">product</field>
+            <field name="severity">info</field>
+            <field name="sequence">210</field>
+            <field name="requires"></field>
+            <field name="name">Stock above the reordering maximum</field>
+            <field name="description">Reordering rules where stock on hand is 1.5 times (setting) the maximum or more.</field>
+        </record>
     </data>
     <function model="prisma.doctor.check" name="_refresh_applicable"/>
 </odoo>

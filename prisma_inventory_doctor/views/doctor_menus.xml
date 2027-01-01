@@ -3,37 +3,79 @@
     <menuitem id="menu_doctor_root" name="Doctor" parent="stock.menu_stock_root" sequence="7"
               groups="stock.group_stock_user"/>
 
-    <menuitem id="menu_doctor_dashboard" name="Overview" parent="menu_doctor_root" sequence="1"
+    <!-- Health -->
+    <menuitem id="menu_doctor_health" name="Health" parent="menu_doctor_root" sequence="1"/>
+    <menuitem id="menu_doctor_dashboard" name="Inventory health" parent="menu_doctor_health" sequence="1"
               action="action_doctor_overview"/>
-    <menuitem id="menu_doctor_cases" name="Diagnoses" parent="menu_doctor_root" sequence="2"
+    <menuitem id="menu_doctor_cases" name="All diagnoses" parent="menu_doctor_health" sequence="2"
               action="action_doctor_case"/>
-    <menuitem id="menu_doctor_product_health" name="Products" parent="menu_doctor_root" sequence="3"
+    <menuitem id="menu_doctor_product_health" name="Product checkup" parent="menu_doctor_health" sequence="3"
               action="action_doctor_product_health"/>
-    <menuitem id="menu_doctor_stuck" name="Transfers" parent="menu_doctor_root" sequence="4"
-              action="action_doctor_stuck_pickings"/>
-
-    <menuitem id="menu_doctor_tools" name="Tools" parent="menu_doctor_root" sequence="10"/>
-    <menuitem id="menu_doctor_stock_truth" name="Stock truth" parent="menu_doctor_tools" sequence="1"
-              action="action_doctor_stock_truth"/>
-    <menuitem id="menu_doctor_route_explainer" name="Route explainer" parent="menu_doctor_tools" sequence="2"
+    <menuitem id="menu_doctor_route_explainer" name="Route explainer" parent="menu_doctor_health" sequence="4"
               action="action_doctor_route_explainer"/>
-    <menuitem id="menu_doctor_scan" name="Scan everything now" parent="menu_doctor_tools" sequence="3"
+    <menuitem id="menu_doctor_stock_truth" name="Stock truth" parent="menu_doctor_health" sequence="5"
+              action="action_doctor_stock_truth"/>
+    <menuitem id="menu_doctor_scan" name="Scan everything now" parent="menu_doctor_health" sequence="6"
               action="action_server_doctor_scan" groups="stock.group_stock_manager"/>
 
-    <menuitem id="menu_doctor_history" name="History" parent="menu_doctor_root" sequence="20"/>
-    <menuitem id="menu_doctor_findings" name="Every finding" parent="menu_doctor_history" sequence="1"
-              action="action_doctor_finding"/>
-    <menuitem id="menu_doctor_fix_log" name="Fixes applied" parent="menu_doctor_history" sequence="2"
-              action="action_doctor_fix_log"/>
+    <!-- Accuracy -->
+    <menuitem id="menu_doctor_accuracy" name="Accuracy" parent="menu_doctor_root" sequence="2"/>
+    <menuitem id="menu_doctor_accuracy_cases" name="Accuracy diagnoses" parent="menu_doctor_accuracy" sequence="1"
+              action="action_doctor_case_accuracy"/>
+    <menuitem id="menu_doctor_count_corrections" name="Count corrections" parent="menu_doctor_accuracy" sequence="2"
+              action="action_doctor_count_corrections"/>
+    <menuitem id="menu_doctor_scrap" name="Scrapped stock" parent="menu_doctor_accuracy" sequence="3"
+              action="stock.stock_scrapped_moves_action"/>
 
-    <menuitem id="menu_doctor_setup" name="Configuration" parent="menu_doctor_root" sequence="30"
+    <!-- Availability -->
+    <menuitem id="menu_doctor_availability" name="Availability" parent="menu_doctor_root" sequence="3"/>
+    <menuitem id="menu_doctor_availability_cases" name="Availability diagnoses" parent="menu_doctor_availability"
+              sequence="1" action="action_doctor_case_availability"/>
+    <menuitem id="menu_doctor_stuck" name="Transfers with problems" parent="menu_doctor_availability" sequence="2"
+              action="action_doctor_stuck_pickings"/>
+    <menuitem id="menu_doctor_incomplete" name="Deliveries shipped incomplete" parent="menu_doctor_availability"
+              sequence="3" action="action_doctor_incomplete_deliveries"/>
+
+    <!-- Replenishment -->
+    <menuitem id="menu_doctor_replenishment" name="Replenishment" parent="menu_doctor_root" sequence="4"/>
+    <menuitem id="menu_doctor_replenishment_cases" name="Replenishment diagnoses" parent="menu_doctor_replenishment"
+              sequence="1" action="action_doctor_case_replenishment"/>
+    <menuitem id="menu_doctor_products_short" name="Products short" parent="menu_doctor_replenishment" sequence="2"
+              action="action_doctor_products_short"/>
+    <menuitem id="menu_doctor_replenish_odoo" name="Replenishment" parent="menu_doctor_replenishment" sequence="3"
+              action="stock.action_orderpoint_replenish"/>
+
+    <!-- Valuation -->
+    <menuitem id="menu_doctor_valuation" name="Valuation" parent="menu_doctor_root" sequence="5"/>
+    <menuitem id="menu_doctor_valuation_cases" name="Valuation diagnoses" parent="menu_doctor_valuation" sequence="1"
+              action="action_doctor_case_valuation"/>
+    <menuitem id="menu_doctor_stock_value" name="Stock value by product" parent="menu_doctor_valuation" sequence="2"
+              action="action_doctor_stock_value"/>
+
+    <!-- Aging -->
+    <menuitem id="menu_doctor_aging" name="Aging" parent="menu_doctor_root" sequence="6"/>
+    <menuitem id="menu_doctor_aging_cases" name="Aging diagnoses" parent="menu_doctor_aging" sequence="1"
+              action="action_doctor_case_aging"/>
+    <menuitem id="menu_doctor_dead_stock" name="Dead stock" parent="menu_doctor_aging" sequence="2"
+              action="action_doctor_dead_stock"/>
+    <menuitem id="menu_doctor_slow_stock" name="Slow moving stock" parent="menu_doctor_aging" sequence="3"
+              action="action_doctor_slow_stock"/>
+
+    <!-- Configuration -->
+    <menuitem id="menu_doctor_setup" name="Configuration" parent="menu_doctor_root" sequence="7"
               groups="stock.group_stock_manager"/>
-    <menuitem id="menu_doctor_checks_overview" name="Checks by area" parent="menu_doctor_setup" sequence="1"
-              action="action_doctor_dashboard"/>
+    <menuitem id="menu_doctor_setup_cases" name="Setup problems" parent="menu_doctor_setup" sequence="1"
+              action="action_doctor_case_setup"/>
     <menuitem id="menu_doctor_config_checks" name="Checks" parent="menu_doctor_setup" sequence="2"
               action="action_doctor_check"/>
-    <menuitem id="menu_doctor_config_fixes" name="Fixes" parent="menu_doctor_setup" sequence="3"
+    <menuitem id="menu_doctor_checks_overview" name="Checks by area" parent="menu_doctor_setup" sequence="3"
+              action="action_doctor_dashboard"/>
+    <menuitem id="menu_doctor_config_fixes" name="Fixes" parent="menu_doctor_setup" sequence="4"
               action="action_doctor_fix"/>
-    <menuitem id="menu_doctor_config_channels" name="Sales channels" parent="menu_doctor_setup" sequence="4"
+    <menuitem id="menu_doctor_config_channels" name="Sales channels" parent="menu_doctor_setup" sequence="5"
               action="action_doctor_channel"/>
+    <menuitem id="menu_doctor_findings" name="Every finding" parent="menu_doctor_setup" sequence="6"
+              action="action_doctor_finding"/>
+    <menuitem id="menu_doctor_fix_log" name="Fixes applied" parent="menu_doctor_setup" sequence="7"
+              action="action_doctor_fix_log"/>
 </odoo>

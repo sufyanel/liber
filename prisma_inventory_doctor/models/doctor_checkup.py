@@ -29,6 +29,8 @@ class PrismaDoctorEngine(models.AbstractModel):
     def scan_areas(self, companies=None, areas=AREAS):
         companies = companies or self.env.companies
         self.env['prisma.doctor.check']._refresh_applicable()
+        if self.env.context.get('prisma_doctor_stats_cache') is None:
+            self = self.with_context(prisma_doctor_stats_cache={})
         total = 0
         for area in areas:
             checks = self._active_checks(area)
@@ -953,6 +955,18 @@ class PrismaDoctorProductHealth(models.Model):
     forecast = fields.Float(digits='Product Unit', readonly=True)
     finding_count = fields.Integer('Problems', readonly=True)
     checked_on = fields.Datetime('Checked on', readonly=True)
+    value = fields.Float('Stock value', digits='Product Price', readonly=True)
+    out_qty = fields.Float('Used or sold', digits='Product Unit', readonly=True,
+                           help="Delivered or consumed during the period set in the settings.")
+    days_since_out = fields.Integer('Days since last use', readonly=True)
+    days_of_supply = fields.Integer('Days of supply', readonly=True,
+                                    help="How long the stock lasts at the pace of the period. 9999: no use at all.")
+    turnover = fields.Float('Turnover', digits=(16, 1), readonly=True, help="Times a year the stock is used up.")
+    abc_class = fields.Selection([('a', 'A'), ('b', 'B'), ('c', 'C')], 'ABC', readonly=True,
+                                 help="A: products making 80 percent of the value used, B: the next 15 percent, C: the rest.")
+    stock_class = fields.Selection([('dead', 'Dead'), ('slow', 'Slow'), ('normal', 'Moving'), ('none', 'No stock')],
+                                   'Movement', readonly=True)
+    adj_count = fields.Integer('Count corrections', readonly=True)
 
     _product_company_unique = models.Constraint('unique(product_id, company_id)',
                                                 'One checkup line per product and company.')
@@ -973,8 +987,11 @@ class PrismaDoctorProductHealth(models.Model):
     def _checkup(self, companies):
         t = self.env._
         Finding = self.env['prisma.doctor.finding'].sudo()
+        engine = self.env['prisma.doctor.engine'].with_context(
+            prisma_doctor_stats_cache=self.env.context.get('prisma_doctor_stats_cache', {}))
         now = fields.Datetime.now()
         for company in companies:
+            stats = engine._product_stats(company)
             products = self.env['product.product'].sudo().search([
                 ('is_storable', '=', True), '|', ('company_id', '=', False), ('company_id', '=', company.id)])
             existing = {h.product_id.id: h for h in self.sudo().search([('company_id', '=', company.id)])}
@@ -1017,7 +1034,19 @@ class PrismaDoctorProductHealth(models.Model):
                             summary += ' ' + t("Reordering rules: %(list)s.", list=', '.join(
                                 '%s min %s max %s' % (op.warehouse_id.name, qty_text(op.product_min_qty),
                                                       qty_text(op.product_max_qty)) for op in ops[:3]))
-                    vals = {'status': status, 'status_rank': RANK[status], 'summary': summary,
+                    r = stats.get(product.id)
+                    if r:
+                        vals_stats = {
+                            'value': r['value'], 'out_qty': r['out_qty'],
+                            'days_since_out': r['days_since_out'] if r['days_since_out'] is not False else 0,
+                            'days_of_supply': int(min(r['days_of_supply'], 9999)), 'turnover': r['turnover'],
+                            'abc_class': r.get('abc') or False, 'stock_class': engine._stock_class(product, r),
+                            'adj_count': r['adj_nonzero'],
+                        }
+                    else:
+                        vals_stats = {'value': 0.0, 'out_qty': 0.0, 'days_since_out': 0, 'days_of_supply': 0,
+                                      'turnover': 0.0, 'abc_class': False, 'stock_class': 'none', 'adj_count': 0}
+                    vals = {'status': status, 'status_rank': RANK[status], 'summary': summary, **vals_stats,
                             'on_hand': on_hand, 'free': free, 'incoming': incoming, 'outgoing': outgoing,
                             'forecast': forecast, 'finding_count': len(found), 'checked_on': now}
                     line = existing.pop(product.id, None)

@@ -26,7 +26,8 @@ class PrismaDoctorCase(models.Model):
 
     name = fields.Char('Diagnosis', required=True, readonly=True)
     check_id = fields.Many2one('prisma.doctor.check', required=True, readonly=True, ondelete='cascade', index=True)
-    scope = fields.Selection(related='check_id.scope', store=True, string='Area')
+    scope = fields.Selection(related='check_id.scope', store=True, string='Checked')
+    area = fields.Selection(related='check_id.area', store=True, string='Area')
     severity = fields.Selection([
         ('blocker', 'Blocks work'),
         ('warning', 'Needs attention'),
@@ -210,95 +211,123 @@ class PrismaDoctorDashboard(models.AbstractModel):
     def get_data(self):
         t = self.env._
         companies = self.env.companies
+        company = self.env.company
+        currency = company.currency_id
+        engine = self.env['prisma.doctor.engine'].sudo().with_context(prisma_doctor_stats_cache={})
+        k = engine._kpis(companies)
         Case = self.env['prisma.doctor.case']
         Finding = self.env['prisma.doctor.finding']
-        Health = self.env['prisma.doctor.product.health']
         Picking = self.env['stock.picking']
-        now = fields.Datetime.now()
+        Health = self.env['prisma.doctor.product.health']
         cdom = [('company_id', 'in', companies.ids)]
+        open_cases = Case.search(cdom + [('state', '=', 'open')])
 
-        # Products
-        health = dict(Health._read_group(cdom, ['status'], ['__count']))
-        products_total = sum(health.values())
-        products_ok = health.get('ok', 0)
-        # Transfers
+        def pct(value):
+            return '%s%%' % value if value is not None else t('no data')
+
+        def status(value, good, fair, higher=True):
+            if value is None:
+                return 'none'
+            if higher:
+                return 'ok' if value >= good else 'warn' if value >= fair else 'bad'
+            return 'ok' if value <= good else 'warn' if value <= fair else 'bad'
+
+        def count_status(n):
+            return 'ok' if not n else 'warn'
+
+        def area_cases(area):
+            cases = open_cases.filtered(lambda c: c.area == area)
+            return len(cases), cases.filtered(lambda c: c.severity == 'blocker')
+
+        def findings(code):
+            return Finding.search_count(cdom + [('state', '=', 'open'), ('check_id.code', '=', code)])
+
         open_dom = cdom + [('state', 'not in', ('draft', 'done', 'cancel'))]
-        transfers_open = Picking.search_count(open_dom)
         blocked = Picking.search_count(open_dom + [('doctor_status', '=', 'blocked')])
         attention = Picking.search_count(open_dom + [('doctor_status', '=', 'warning')])
-        late = Picking.search_count(open_dom + [('scheduled_date', '<', now)])
-        transfers_ok = max(transfers_open - blocked - attention, 0)
-        denominator = products_total + transfers_open
-        score = round(100.0 * (products_ok + transfers_ok) / denominator) if denominator else 100
+        value = k['value']
+        share = lambda amount: (' (%s%%)' % round(100.0 * amount / value)) if value else ''
+        valuation_gap = 0.0
+        if hasattr(company, 'get_inventory_accounting_value') and 'total_value' in self.env['product.product']._fields:
+            for comp in companies:
+                try:
+                    inv = comp.with_company(comp).get_inventory_value()
+                    acc = comp.with_company(comp).get_inventory_accounting_value()
+                    valuation_gap += sum(inv.values()) - sum(acc.values())
+                except Exception:  # missing accounts are their own finding
+                    pass
+        sections = []
 
-        # Diagnoses
-        open_cases = Case.search(cdom + [('state', '=', 'open')])
-        by_severity = {s: len(open_cases.filtered(lambda c, s=s: c.severity == s)) for s in RANK}
-        scope_labels = dict(self.env['prisma.doctor.check']._fields['scope']._description_selection(self.env))
-        areas = []
-        for scope, label in scope_labels.items():
-            cases = open_cases.filtered(lambda c, s=scope: c.scope == s)
-            worst = min(cases.mapped('severity_rank'), default=3)
-            areas.append({
-                'scope': scope, 'label': label, 'icon': self.AREA_ICONS.get(scope, 'fa-circle'),
-                'cases': len(cases), 'records': sum(cases.mapped('finding_count')),
-                'severity': {0: 'blocker', 1: 'warning', 2: 'info'}.get(worst, 'ok'),
-            })
-        top = open_cases.filtered(lambda c: not c.root_case_id).sorted(
-            lambda c: (c.severity_rank, not c.is_root, -c.finding_count, c.id))[:8]
-        severity_labels = dict(Case._fields['severity']._description_selection(self.env))
-        top_cases = [{
-            'id': c.id, 'name': c.name, 'severity': c.severity, 'severity_label': severity_labels.get(c.severity),
-            'summary': c.summary, 'count': c.finding_count, 'explains': c.child_count,
-            'area': scope_labels.get(c.scope), 'action': c.action_text or '',
-        } for c in top]
+        def section(area, label, rows):
+            n, blockers = area_cases(area)
+            sections.append({'area': area, 'label': label, 'rows': rows, 'cases': n, 'blockers': len(blockers)})
 
-        # Value at risk (Inventory valuation installed)
-        value = {}
-        Product = self.env['product.product']
-        if 'total_value' in Product._fields:
-            currency = self.env.company.currency_id
-            sick = Health.search(cdom + [('status', '!=', 'ok'), ('on_hand', '>', 0)]).product_id
-            stocked = Health.search(cdom + [('on_hand', '>', 0)]).product_id
-            total = sum(stocked.mapped('total_value'))
-            at_risk = sum(sick.mapped('total_value'))
-            value = {'total': currency.format(total), 'at_risk': currency.format(at_risk),
-                     'share': round(100.0 * at_risk / total) if total else 0}
-
-        # Trend over 30 days
-        start = fields.Date.context_today(self) - timedelta(days=29)
-        opened = dict((d.date() if hasattr(d, 'date') else d, n) for d, n in Finding._read_group(
-            cdom + [('found_on', '>=', start)], ['found_on:day'], ['__count']))
-        solved = dict((d.date() if hasattr(d, 'date') else d, n) for d, n in Finding._read_group(
-            cdom + [('solved_on', '>=', start), ('state', '=', 'solved')], ['solved_on:day'], ['__count']))
-        trend = []
-        top_value = 1
-        for i in range(30):
-            day = start + timedelta(days=i)
-            trend.append({'day': fields.Date.to_string(day), 'opened': opened.get(day, 0),
-                          'solved': solved.get(day, 0)})
-            top_value = max(top_value, opened.get(day, 0), solved.get(day, 0))
-        fixes = self.env['prisma.doctor.fix.log'].search_count(cdom + [('create_date', '>=', start)]) \
-            if 'company_id' in self.env['prisma.doctor.fix.log']._fields else \
-            self.env['prisma.doctor.fix.log'].search_count([('create_date', '>=', start)])
-
-        cron = self.env.ref('prisma_inventory_doctor.ir_cron_doctor_scan', raise_if_not_found=False)
-        cron = cron.sudo() if cron else cron
+        section('accuracy', t("Accuracy"), [
+            {'label': t("Inventory accuracy"), 'hint': t("Counts that matched the system, out of %s recounts (first counts excluded)", k['counts']),
+             'value': pct(k['accuracy']), 'target': '97%', 'status': status(k['accuracy'], 97, 90)},
+            {'label': t("Shrinkage"), 'hint': t("Stock lost in counts, at cost"),
+             'value': currency.format(k['shrink']), 'target': '', 'status': 'warn' if k['shrink'] else 'ok'},
+            {'label': t("Scrap"), 'hint': t("Scrapped stock, at cost"),
+             'value': currency.format(k['scrap']), 'target': '', 'status': 'warn' if k['scrap'] else 'ok'},
+            {'label': t("Stock that does not match its moves"), 'hint': t("Product and location pairs"),
+             'value': str(findings('quant_vs_moves')), 'target': '0', 'status': count_status(findings('quant_vs_moves'))},
+        ])
+        section('availability', t("Availability"), [
+            {'label': t("Order fill rate"), 'hint': t("Deliveries shipped complete, out of %s", k['deliveries']),
+             'value': pct(k['fill_rate']), 'target': '95%', 'status': status(k['fill_rate'], 95, 85)},
+            {'label': t("On time delivery"), 'hint': t("Validated by their deadline or scheduled date"),
+             'value': pct(k['on_time']), 'target': '95%', 'status': status(k['on_time'], 95, 85)},
+            {'label': t("Transfers blocked"), 'hint': t("Open transfers that cannot be validated"),
+             'value': str(blocked), 'target': '0', 'status': 'bad' if blocked else 'ok'},
+            {'label': t("Transfers needing attention"), 'hint': t("Not reserved, waiting or other warnings"),
+             'value': str(attention), 'target': '', 'status': count_status(attention)},
+        ])
+        section('replenishment', t("Replenishment"), [
+            {'label': t("Vendor on time"), 'hint': t("Receipts by their expected date, out of %s", k['receipts']),
+             'value': pct(k['vendor_on_time']), 'target': '90%', 'status': status(k['vendor_on_time'], 90, 75)},
+            {'label': t("Products short for confirmed orders"), 'hint': t("Per warehouse"),
+             'value': str(findings('shortage')), 'target': '0', 'status': count_status(findings('shortage'))},
+            {'label': t("Replenishment failing"), 'hint': t("Scheduler errors and rules that cannot supply"),
+             'value': str(findings('replenish_failed') + findings('no_supply')), 'target': '0',
+             'status': count_status(findings('replenish_failed') + findings('no_supply'))},
+        ])
+        section('aging', t("Stock levels and aging"), [
+            {'label': t("Stock value"), 'hint': t("Stored products, all locations"),
+             'value': currency.format(value), 'target': '', 'status': 'none'},
+            {'label': t("Turnover"), 'hint': t("Times a year stock is used up"),
+             'value': ('%sx' % k['turnover']) if k['turnover'] is not None else t('no data'), 'target': '',
+             'status': 'none'},
+            {'label': t("Days of supply"), 'hint': t("How long the stock lasts at the current pace"),
+             'value': str(k['days_of_supply']) if k['days_of_supply'] is not None else t('no data'), 'target': '',
+             'status': 'none'},
+            {'label': t("Dead stock"), 'hint': t("%s products with no use for the dead stock period", k['dead_n']),
+             'value': currency.format(k['dead']) + share(k['dead']), 'target': '', 'status': 'warn' if k['dead'] else 'ok'},
+            {'label': t("Slow moving stock"), 'hint': t("%s products lasting longer than the slow period", k['slow_n']),
+             'value': currency.format(k['slow']) + share(k['slow']), 'target': '', 'status': 'warn' if k['slow'] else 'ok'},
+        ])
+        section('valuation', t("Valuation"), [
+            {'label': t("Inventory value not in the accounting"), 'hint': t("Inventory app value minus accounting balance"),
+             'value': currency.format(valuation_gap), 'target': currency.format(0),
+             'status': 'ok' if currency.is_zero(valuation_gap) else 'warn'},
+            {'label': t("Products valued at zero or below"), 'hint': t("Stock with no cost or a negative value"),
+             'value': str(findings('cost_zero') + findings('value_sign')), 'target': '0',
+             'status': count_status(findings('cost_zero') + findings('value_sign'))},
+        ])
         last_scan = max(Health.search(cdom, limit=1, order='checked_on desc').mapped('checked_on') or [False])
+        ref = lambda xmlid: self.env.ref(xmlid).id
         return {
-            'score': score,
-            'score_label': t("Healthy") if score >= 90 else t("Needs attention") if score >= 70 else t("Needs care"),
+            'as_of': fields.Date.to_string(fields.Date.context_today(self)),
+            'period': k['period'],
             'last_scan': fields.Datetime.to_string(last_scan) if last_scan else False,
-            'next_scan': fields.Datetime.to_string(cron.nextcall) if cron and cron.active else False,
             'is_manager': self.env.user.has_group('stock.group_stock_manager'),
-            'products': {'total': products_total, 'ok': products_ok,
-                         'warning': health.get('warning', 0) + health.get('info', 0),
-                         'blocker': health.get('blocker', 0)},
-            'transfers': {'open': transfers_open, 'blocked': blocked, 'attention': attention, 'late': late},
-            'cases': by_severity, 'cases_total': len(open_cases),
-            'areas': areas, 'top_cases': top_cases, 'value': value,
-            'trend': trend, 'trend_max': top_value,
-            'solved_30': sum(solved.values()), 'opened_30': sum(opened.values()), 'fixes_30': fixes,
+            'sections': sections,
+            'cases_total': len(open_cases),
+            'blockers': len(open_cases.filtered(lambda c: c.severity == 'blocker')),
+            'views': {
+                'case_graph': ref('prisma_inventory_doctor.view_doctor_case_graph'),
+                'case_list': ref('prisma_inventory_doctor.view_doctor_case_list'),
+                'health_graph': ref('prisma_inventory_doctor.view_doctor_product_health_graph'),
+            },
         }
 
     @api.model

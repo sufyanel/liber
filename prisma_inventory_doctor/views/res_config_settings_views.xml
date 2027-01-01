@@ -27,8 +27,16 @@
                     <setting id="doctor_age" help="When a transfer past its scheduled date or deadline counts as late or very late">
                         <div class="content-group">
                             <div class="row"><label for="doctor_late_days" class="col-6 o_light_label"/><field name="doctor_late_days" class="col-3"/></div>
-                            <div class="row"><label for="doctor_count_pending_days" class="col-6 o_light_label"/><field name="doctor_count_pending_days" class="col-3"/></div>
                             <div class="row"><label for="doctor_critical_days" class="col-6 o_light_label"/><field name="doctor_critical_days" class="col-3"/></div>
+                        </div>
+                    </setting>
+                    <setting id="doctor_measures" string="Inventory measures" help="Period of activity the health page and the product checkup look at, and when stock counts as dead or slow">
+                        <div class="content-group">
+                            <div class="row"><label for="doctor_period_days" class="col-6 o_light_label"/><field name="doctor_period_days" class="col-3"/></div>
+                            <div class="row"><label for="doctor_dead_days" class="col-6 o_light_label"/><field name="doctor_dead_days" class="col-3"/></div>
+                            <div class="row"><label for="doctor_slow_days" class="col-6 o_light_label"/><field name="doctor_slow_days" class="col-3"/></div>
+                            <div class="row"><label for="doctor_count_variance_min" class="col-6 o_light_label"/><field name="doctor_count_variance_min" class="col-3"/></div>
+                            <div class="row"><label for="doctor_count_pending_days" class="col-6 o_light_label"/><field name="doctor_count_pending_days" class="col-3"/></div>
                         </div>
                     </setting>
                     <setting id="doctor_scan" help="Checks open transfers and stock on a schedule, oldest first">
