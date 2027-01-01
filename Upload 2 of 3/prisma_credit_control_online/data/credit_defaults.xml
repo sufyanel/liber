@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_credit_request" model="ir.sequence">
+            <field name="name">Credit Request</field>
+            <field name="code">x_prisma_credit_request</field>
+            <field name="prefix">CR/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="activity_credit_approval" model="mail.activity.type">
+            <field name="name">Credit Approval</field>
+            <field name="summary">Credit approval</field>
+            <field name="icon">credit_score</field>
+            <field name="res_model">x_prisma_credit_request</field>
+        </record>
+        <record id="activity_credit_review" model="mail.activity.type">
+            <field name="name">Credit Review</field>
+            <field name="summary">Credit review due</field>
+            <field name="icon">fact_check</field>
+            <field name="res_model">x_prisma_credit_account</field>
+        </record>
+
+        <record id="mail_template_order_on_hold" model="mail.template">
+            <field name="name">Credit Control: Order Waiting for Approval</field>
+            <field name="model_id" ref="sale.model_sale_order"/>
+            <field name="subject">{{ object.company_id.name }}: order {{ object.name }} is being reviewed</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="description">Sent to the customer when an order waits for credit approval</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p>Thank you for your order <strong t-out="object.name or ''">S00010</strong>
+    of <strong t-out="format_amount(object.amount_total, object.currency_id) or ''">$ 100.00</strong>.</p>
+    <p>Before we confirm it we need to review your account. This usually happens quickly.
+    You can speed it up by settling any open invoices.</p>
+    <p>Kind regards,<br/><t t-out="object.user_id.name or object.company_id.name or ''">Sales team</t></p>
+</div>
+            </field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="policy_standard" model="x_prisma_credit_policy">
+            <field name="x_name">Standard terms</field>
+            <field name="x_active" eval="True"/>
+            <field name="x_sequence">10</field>
+            <field name="x_company_id" ref="base.main_company"/>
+            <field name="x_no_limit_action">allow</field>
+            <field name="x_warning_percent">90</field>
+            <field name="x_over_limit_action">warn</field>
+            <field name="x_overdue_check" eval="True"/>
+            <field name="x_overdue_action">warn</field>
+            <field name="x_hold_action">hold</field>
+            <field name="x_include_unallocated" eval="True"/>
+            <field name="x_include_uninvoiced" eval="True"/>
+            <field name="x_check_sale" eval="True"/>
+            <field name="x_skip_paid" eval="True"/>
+            <field name="x_check_invoice" eval="True"/>
+            <field name="x_check_pos" eval="True"/>
+            <field name="x_check_website" eval="True"/>
+            <field name="x_review_months">12</field>
+            <field name="x_note">Warns salespeople when a customer is close to or over the limit or has overdue invoices. Nothing is stopped until you change the actions.</field>
+        </record>
+
+        <function model="ir.default" name="set" eval="('res.company', 'x_prisma_credit_enabled', True)"/>
+        <function model="ir.default" name="set" eval="('res.company', 'x_prisma_credit_show_banner', True)"/>
+        <function model="ir.default" name="set" eval="('res.company', 'x_prisma_credit_note_on_warning', True)"/>
+        <function model="ir.default" name="set" eval="('res.company', 'x_prisma_credit_notify_approvers', True)"/>
+        <function model="ir.default" name="set" eval="('res.company', 'x_prisma_credit_auto_continue', True)"/>
+        <function model="ir.default" name="set" eval="('res.company', 'x_prisma_credit_auto_release', True)"/>
+        <function model="ir.default" name="set" eval="('res.company', 'x_prisma_credit_review_reminders', True)"/>
+        <function model="ir.default" name="set" eval="('res.company', 'x_prisma_credit_pos_offline', 'allow')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_active', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_sequence', 10)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_no_limit_action', 'allow')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_warning_percent', 90.0)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_over_limit_action', 'warn')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_overdue_check', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_overdue_action', 'warn')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_hold_action', 'hold')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_include_unallocated', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_include_uninvoiced', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_check_sale', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_skip_paid', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_check_invoice', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_check_pos', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_check_website', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_policy', 'x_review_months', 12)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_level', 'x_active', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_level', 'x_request_types', 'all')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_account', 'x_active', True)"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_account', 'x_status', 'none')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_extension', 'x_state', 'approved')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_request', 'x_state', 'pending')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_request', 'x_name', '/')"/>
+        <function model="ir.default" name="set" eval="('x_prisma_credit_request', 'x_request_type', 'release')"/>
+    </data>
+</odoo>
