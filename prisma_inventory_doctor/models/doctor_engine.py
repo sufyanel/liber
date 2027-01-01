@@ -9,6 +9,8 @@ from odoo.modules import get_module_path
 from odoo.tools import float_is_zero
 from odoo.tools.safe_eval import safe_eval
 
+from .doctor_catalog import DEFAULT_CURE
+
 _logger = logging.getLogger(__name__)
 
 PARAM = 'prisma_inventory_doctor.'
@@ -236,6 +238,17 @@ class PrismaDoctorEngine(models.AbstractModel):
         return self.env['prisma.doctor.fix'].sudo().search([('code', '=', code)], limit=1)
 
     @api.model
+    def _pick_cure(self, code, res):
+        """The cure for a finding: the one the check names, or the catalog's cure when the check only opens a screen."""
+        named = res.get('fix')
+        default = DEFAULT_CURE.get(code)
+        if default and (not named or named in ('open_record', 'open_stock', 'open_lines', 'open_previous')) \
+                and not res.get('keep_fix'):
+            named = default
+        fix = named and self._fix(named)
+        return fix if fix and fix.active else False
+
+    @api.model
     def _ignored_picking_types(self):
         ids = self._param('ignored_type_ids', '')
         return [int(i) for i in ids.split(',') if i.strip().isdigit()]
@@ -301,8 +314,10 @@ class PrismaDoctorEngine(models.AbstractModel):
                 'suggestion_ids': [(0, 0, s) for s in res.get('suggestions', [])],
                 'company_id': picking.company_id.id,
             }
-            fix = res.get('fix') and self._fix(res['fix'])
-            vals['fix_id'] = fix.id if fix and fix.active else False
+            fix = self._pick_cure(res['code'], res)
+            vals['fix_id'] = fix.id if fix else False
+            vals.update(quantity=res.get('quantity') or 0.0, value=res.get('value') or 0.0,
+                        cure_value=res.get('cure_value') or 0.0)
             key = self._finding_key_from_vals(vals)
             if key in ignored_keys:
                 continue
@@ -375,8 +390,8 @@ class PrismaDoctorEngine(models.AbstractModel):
                 _logger.exception("Inventory Doctor check %s failed on %s", code, picking.display_name)
                 continue
             for res in found:
-                res['code'] = code
-            results += found
+                res['code'] = res.pop('code_override', None) or code
+            results += [r for r in found if r['code'] in checks]
         return self._explain(results)
 
     @api.model
@@ -455,6 +470,10 @@ class PrismaDoctorEngine(models.AbstractModel):
     def _check_lot_missing(self, picking):
         res = []
         ptype = picking.picking_type_id
+        can_generate = ptype.use_create_lots and picking.picking_type_code in ('incoming', 'mrp_operation')
+        generate_text = _("Enter or scan the numbers written on the goods. If the goods carry none, the cure gives "
+                          "them numbers from the product's sequence, as the Generate button of the detailed "
+                          "operations does.")
         setting = _("%(type)s: Use Existing ones %(existing)s, Create New %(new)s.", type=ptype.display_name,
                     existing=_('on') if ptype.use_existing_lots else _('off'),
                     new=_('on') if ptype.use_create_lots else _('off'))
@@ -467,7 +486,10 @@ class PrismaDoctorEngine(models.AbstractModel):
                 'message': _("%(product)s: %(kind)s missing on a line.",
                              product=ml.product_id.display_name, kind=kind),
                 'move_line_id': ml.id, 'move_id': ml.move_id.id, 'product_id': ml.product_id.id,
-                'fix': 'open_lines',
+                'fix': 'generate_lots' if can_generate and ml.location_id.usage not in ('internal', 'transit')
+                else 'open_lines',
+                **({'action': generate_text} if can_generate and ml.location_id.usage not in ('internal', 'transit')
+                   else {}),
             })
         # Tracked moves without any detailed line yet
         ptype = picking.picking_type_id
@@ -483,7 +505,11 @@ class PrismaDoctorEngine(models.AbstractModel):
                                kind=_('serial number') if move.product_id.tracking == 'serial' else _('lot number'),
                                type=ptype.display_name, create=_('on') if ptype.use_create_lots else _('off'),
                                use=_('on') if ptype.use_existing_lots else _('off')),
-                    'move_id': move.id, 'product_id': move.product_id.id, 'fix': 'open_lines',
+                    'move_id': move.id, 'product_id': move.product_id.id,
+                    'fix': 'generate_lots' if can_generate and move.location_id.usage not in ('internal', 'transit')
+                    else 'open_lines',
+                    **({'action': generate_text} if can_generate and move.location_id.usage not in
+                       ('internal', 'transit') else {}),
                 })
         return res
 
@@ -620,6 +646,7 @@ class PrismaDoctorEngine(models.AbstractModel):
 
     def _check_waiting_other(self, picking):
         res = []
+        states = dict(self.env['stock.picking']._fields['state']._description_selection(self.env))
         for move in self._open_moves(picking):
             previous = move.move_orig_ids.filtered(lambda m: m.state not in ('done', 'cancel'))
             if not previous:
@@ -627,19 +654,54 @@ class PrismaDoctorEngine(models.AbstractModel):
             pickings = previous.picking_id
             others = previous.filtered(lambda m: not m.picking_id)
             names = pickings.mapped('name') + [m.reference or m.display_name for m in others]
-            states = dict(self.env['stock.picking']._fields['state']._description_selection(self.env))
             facts = [_("%(name)s is %(state)s, scheduled %(date)s.", name=p.name, state=states.get(p.state, p.state),
                        date=self._date_text(p.scheduled_date)) for p in pickings[:6]]
+            for other in others[:4]:
+                facts.append(_("%(name)s is not done yet.", name=other.reference or other.display_name))
             blocked = pickings.filtered(lambda p: p.doctor_status == 'blocked')
             if blocked:
-                facts.append(_("Inventory Doctor found blockers on %(names)s: open it to see why.",
+                facts.append(_("%(names)s cannot be validated itself: open it to see why.",
                                names=', '.join(blocked.mapped('name'))))
+            # Make to Order: the line waits for its own purchase or production while stock sits on the shelf.
+            upstream_external = previous.filtered(
+                lambda m: m.location_id.usage in ('supplier', 'production') or not m.picking_id)
+            free = 0.0
+            if upstream_external and move.procure_method == 'make_to_order':
+                try:
+                    free = max(move.with_context(prisma_doctor_probe=True)._get_available_quantity(
+                        move.location_id), 0.0)
+                except Exception:  # noqa: BLE001 the probe is a convenience only
+                    free = 0.0
+            if move.product_id.uom_id.compare(free, 0) > 0:
+                uom = move.product_id.uom_id
+                res.append({
+                    'code_override': 'mto_waiting',
+                    'facts': '\n'.join(facts + [_("Free in %(source)s right now: %(free)s %(uom)s.",
+                                                  source=move.location_id.display_name, free=qty_text(free),
+                                                  uom=uom.name)]),
+                    'message': _("%(product)s waits for %(steps)s although %(free)s %(uom)s is free on the shelf.",
+                                 product=move.product_id.display_name, steps=', '.join(names), free=qty_text(free),
+                                 uom=uom.name),
+                    'cause': _("The line uses Make to Order: Odoo linked it to its own purchase or manufacturing "
+                               "order when it was confirmed, so it waits for that order and never takes the stock "
+                               "already in %(source)s.", source=move.location_id.display_name),
+                    'impact': _("The customer waits for goods you already have, and the stock on the shelf stays "
+                                "unused."),
+                    'action': _("Use the stock on hand (the cure unlinks the line from its order and reserves "
+                                "the free stock; the order stays open and refills the stock), or remove Make to "
+                                "Order from the product if you keep it in stock."),
+                    'move_id': move.id, 'product_id': move.product_id.id,
+                    'related_picking_ids': pickings.ids, 'fix': 'use_stock', 'quantity': move.product_qty,
+                })
+                continue
+            ready = pickings and all(p.state == 'assigned' for p in pickings) and not others
             res.append({
                 'facts': '\n'.join(facts),
                 'message': _("%(product)s waits for the earlier step %(steps)s.",
                              product=move.product_id.display_name, steps=', '.join(names)),
                 'move_id': move.id, 'product_id': move.product_id.id,
-                'related_picking_ids': pickings.ids, 'fix': 'open_previous',
+                'related_picking_ids': pickings.ids,
+                'fix': 'open_previous' if ready or blocked else 'assign_previous', 'keep_fix': bool(ready or blocked),
             })
         return res
 
@@ -850,8 +912,9 @@ class PrismaDoctorEngine(models.AbstractModel):
                        min=qty_text(rule.product_min_qty), max=qty_text(rule.product_max_qty)) if rule else
                      _("There is no reordering rule for this product here and no purchase or manufacturing order "
                        "is open for it, so nothing brings stock in."))
-            action = _("Order or produce it (Inventory, Operations, Replenishment), or count the stock if you "
-                       "know it is there.")
+            action = _("Order or produce it (the cure orders it through Odoo's replenishment with the route and "
+                       "vendor Odoo would use), or count the stock if you know it is there.")
+            fix = 'order_now'
 
         # If you validate now
         if move.raw_material_production_id if 'raw_material_production_id' in move._fields else False:
@@ -902,7 +965,7 @@ class PrismaDoctorEngine(models.AbstractModel):
             'message': message, 'facts': '\n'.join(facts), 'cause': cause, 'impact': impact, 'action': action,
             'verdict': verdict, 'ledger': ledger, 'move_id': move.id, 'product_id': product.id,
             'location_id': source.id, 'related_picking_ids': list(dict.fromkeys(related)),
-            'suggestions': suggestions, 'fix': fix,
+            'suggestions': suggestions, 'fix': fix, 'quantity': still if verdict == 'short' else missing,
         }
 
     def _stock_suggestions(self, product, source, company, limit=12):
@@ -1153,6 +1216,47 @@ class PrismaDoctorEngine(models.AbstractModel):
             'move_line_id': ml.id, 'move_id': ml.move_id.id, 'product_id': ml.product_id.id, 'lot_id': ml.lot_id.id,
             'fix': 'open_lines',
         } for ml in lines]
+
+    def _check_ready_late(self, picking):
+        """A transfer that is ready but left open past its date keeps its stock reserved and the customer waiting."""
+        if picking.state != 'assigned' or not picking.scheduled_date:
+            return []
+        late_days = self._param('late_days', 1)
+        days = (fields.Datetime.now() - picking.scheduled_date).days
+        if days < late_days:
+            return []
+        kind = {'outgoing': _("delivery"), 'incoming': _("receipt")}.get(picking.picking_type_code, _("transfer"))
+        return [{
+            'message': _("Ready since %(date)s and still not validated: %(days)s days late.",
+                         date=self._date_text(picking.scheduled_date), days=days),
+            'facts': _("Every line is reserved. Scheduled %(date)s%(deadline)s. Responsible: %(user)s.",
+                       date=self._date_text(picking.scheduled_date),
+                       deadline=(_(", promised %s", self._date_text(picking.date_deadline))
+                                 if picking.date_deadline else ''),
+                       user=picking.user_id.name or _("nobody")),
+            'cause': _("Nothing stops this %(kind)s: the goods are reserved. It was prepared but nobody validated "
+                       "it, or it left without being validated in Odoo.", kind=kind),
+            'impact': _("The stock stays reserved for it and cannot serve other orders, the forecast still counts it "
+                        "as going out, and the on time figures drop every day it stays open."),
+            'action': _("Validate it if the goods left; otherwise ship it today or give the customer a new date."),
+        }]
+
+    def _check_deadline_issue(self, picking):
+        if picking.state in ('draft', 'done', 'cancel') or not picking.has_deadline_issue:
+            return []
+        return [{
+            'message': _("Planned for %(date)s, after the date promised, %(deadline)s.",
+                         date=self._date_text(picking.scheduled_date), deadline=self._date_text(picking.date_deadline)),
+            'facts': _("Deadline %(deadline)s from %(origin)s; scheduled date %(date)s.",
+                       deadline=self._date_text(picking.date_deadline), origin=picking.origin or _("the order"),
+                       date=self._date_text(picking.scheduled_date)),
+            'cause': _("The deadline comes from the order (the date promised to the customer or asked from the "
+                       "vendor). The scheduled date was moved later, or the lead times Odoo counts do not fit in "
+                       "the time promised."),
+            'impact': _("The goods will arrive after the promised date unless the plan changes."),
+            'action': _("Bring the scheduled date forward and prepare it earlier, or agree a new date and update "
+                        "the deadline."),
+        }]
 
     def _check_partial_pick(self, picking):
         moves = self._open_moves(picking)

@@ -1,3 +1,4 @@
+from odoo import fields
 from odoo.tests import new_test_user, tagged
 
 from .common import DoctorCase
@@ -68,8 +69,12 @@ class TestStockScan(DoctorCase):
         self.set_stock(self.product, self.stock, -2)
         finding = self.stock_findings('negative_quant')
         self.assertTrue(finding)
-        action = finding.action_apply_fix()
-        self.assertEqual(action['res_model'], 'stock.quant')
+        self.assertEqual(finding.fix_id.code, 'request_count')
+        finding.action_apply_fix()
+        quant = self.env['stock.quant']._gather(self.product, self.stock)
+        self.assertTrue(quant.filtered(lambda q: q.inventory_date == fields.Date.context_today(q)),
+                        "The count is requested for today in Physical Inventory.")
+        self.assertEqual(finding.state, 'open', "A requested count is a treatment: the problem stays open.")
 
     def test_tracked_without_lot(self):
         self.set_stock(self.lot_product, self.stock, 3)

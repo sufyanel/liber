@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_doctor_examine_form" model="ir.ui.view">
+        <field name="name">prisma.doctor.examine.form</field>
+        <field name="model">prisma.doctor.examine</field>
+        <field name="arch" type="xml">
+            <form string="Examine" create="0">
+                <field name="examined" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <sheet>
+                    <div invisible="examined">
+                        <h2>What do you want to examine?</h2>
+                        <group>
+                            <field name="subject" widget="radio"/>
+                        </group>
+                        <group>
+                            <group>
+                                <field name="product_id" invisible="subject not in ('product', 'route')"
+                                       required="subject in ('product', 'route')" options="{'no_create': True}"/>
+                                <field name="picking_id" invisible="subject != 'transfer'"
+                                       required="subject == 'transfer'" options="{'no_create': True}"/>
+                                <field name="location_id" invisible="subject != 'location'"
+                                       required="subject == 'location'" options="{'no_create': True}"/>
+                                <field name="warehouse_id" invisible="subject != 'route'"
+                                       required="subject == 'route'" options="{'no_create': True}"/>
+                                <field name="quantity" invisible="subject != 'route'"/>
+                            </group>
+                            <group>
+                                <div colspan="2" class="text-muted">
+                                    <p invisible="subject != 'inventory'">The vital signs of the whole inventory:
+                                        accuracy, fill rate, on time, replenishment, stock value and aging, with
+                                        a target for each, and the problems by urgency.</p>
+                                    <p invisible="subject != 'product'">Everything about one product: its problems
+                                        and their cures, where the stock is, what waits for it, what is coming and
+                                        how it is replenished.</p>
+                                    <p invisible="subject != 'transfer'">Runs every check on the transfer and opens
+                                        its Doctor tab.</p>
+                                    <p invisible="subject != 'route'">Which steps, routes and rules Odoo uses to
+                                        bring the product to a customer, and why not the others.</p>
+                                    <p invisible="subject != 'location'">On hand, reserved, free, incoming and
+                                        outgoing for every product of a location, with the problems found.</p>
+                                </div>
+                            </group>
+                        </group>
+                        <button name="action_examine" type="object" string="Examine" class="btn-primary"
+                                icon="stethoscope"/>
+                    </div>
+                    <div invisible="not examined">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h1><field name="product_id" readonly="1" options="{'no_open': True}"/></h1>
+                            <button name="action_again" type="object" string="Examine something else"
+                                    class="btn-secondary"/>
+                        </div>
+                        <div class="d-flex gap-2 align-items-center mb-3">
+                            <field name="status" widget="badge" decoration-success="status == 'ok'"
+                                   decoration-info="status == 'info'" decoration-warning="status == 'warning'"
+                                   decoration-danger="status == 'blocker'"/>
+                            <field name="summary" readonly="1"/>
+                        </div>
+                        <h4 invisible="not case_ids">Problems and their cures</h4>
+                        <field name="case_ids" nolabel="1" invisible="not case_ids"
+                               context="{'list_view_ref': 'prisma_inventory_doctor.view_doctor_case_list'}"/>
+                        <field name="report_html" nolabel="1" readonly="1" class="o_doctor_exam"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_doctor_examine" model="ir.actions.act_window">
+        <field name="name">Examine</field>
+        <field name="res_model">prisma.doctor.examine</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_doctor_examine_product" model="ir.actions.act_window">
+        <field name="name">Examine</field>
+        <field name="res_model">prisma.doctor.examine</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">form</field>
+        <field name="group_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
+    </record>
+</odoo>

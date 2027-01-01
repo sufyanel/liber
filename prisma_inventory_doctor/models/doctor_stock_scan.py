@@ -1,5 +1,7 @@
 import logging
 
+from datetime import timedelta
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import SQL
@@ -56,7 +58,7 @@ class PrismaDoctorEngine(models.AbstractModel):
             k = key(check.id, res.get('product_id'), res.get('location_id'), res.get('lot_id'))
             if k in ignored:
                 continue
-            fix = res.get('fix') and self._fix(res['fix'])
+            fix = self._pick_cure(res['code'], res)
             vals = {
                 'check_id': check.id,
                 'severity': check.severity,
@@ -69,13 +71,16 @@ class PrismaDoctorEngine(models.AbstractModel):
                 'location_id': res.get('location_id'),
                 'lot_id': res.get('lot_id'),
                 'quant_id': res.get('quant_id'),
-                'fix_id': fix.id if fix and fix.active else False,
+                'fix_id': fix.id if fix else False,
+                'quantity': res.get('quantity') or 0.0, 'value': res.get('value') or 0.0,
+                'cure_value': res.get('cure_value') or 0.0,
                 'company_id': res.get('company_id') or self.env.company.id,
             }
             existing = open_by_key.pop(k, None)
             if existing:
                 existing.write({k: vals[k] for k in ('message', 'facts', 'cause', 'impact', 'action_text',
-                                                     'severity', 'fix_id', 'quant_id')})
+                                                     'severity', 'fix_id', 'quant_id', 'quantity', 'value',
+                                                     'cure_value')})
             else:
                 to_create.append(vals)
         for gone in open_by_key.values():
@@ -563,3 +568,34 @@ class PrismaDoctorEngineQuantities(models.AbstractModel):
                         "real."),
             'product_id': product.id, 'company_id': company.id,
         } for product, company, quantity in groups]
+
+    def _stock_transit_stuck(self, companies):
+        """Stock left in a transit location: sent by one warehouse, never received by the other."""
+        t = self.env._
+        days = self._param('critical_days', 7)
+        limit = fields.Datetime.now() - timedelta(days=days)
+        quants = self.env['stock.quant'].sudo().search([
+            ('location_id.usage', '=', 'transit'), ('quantity', '>', 0), ('company_id', 'in', companies.ids),
+            ('in_date', '<=', limit)])
+        res = []
+        for quant in quants:
+            uom = quant.product_id.uom_id
+            waiting = self.env['stock.move'].sudo().search([
+                ('product_id', '=', quant.product_id.id), ('location_id', '=', quant.location_id.id),
+                ('state', 'not in', ('done', 'cancel'))], limit=5)
+            res.append({
+                'message': t("%(product)s: %(qty)s in %(location)s since %(date)s.",
+                             product=quant.product_id.display_name, qty=self._q(quant.quantity, uom),
+                             location=quant.location_id.display_name, date=self._date_text(quant.in_date)),
+                'facts': (t("Open transfers out of transit: %s.", ', '.join(waiting.mapped('reference')))
+                          if waiting else t("No open transfer takes it out of transit.")),
+                'cause': t("Goods sent between warehouses or companies go into a transit location until the "
+                           "receiving side validates its receipt. This stock was sent more than %s days ago and "
+                           "never received.", days),
+                'impact': t("Neither warehouse can sell or use it, and it is still valued."),
+                'action': (t("Validate the receipt %s if the goods arrived.", waiting[:1].reference) if waiting else
+                           t("Receive it with a transfer out of transit, or count the transit location.")),
+                'product_id': quant.product_id.id, 'location_id': quant.location_id.id, 'lot_id': quant.lot_id.id,
+                'quant_id': quant.id, 'company_id': quant.company_id.id, 'quantity': quant.quantity,
+            })
+        return res

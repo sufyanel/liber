@@ -101,11 +101,27 @@ class TestFixes(DoctorCase):
         self.assertTrue(self.product.active)
 
     def test_open_lines_returns_screen(self):
+        self.set_stock(self.lot_product, self.stock, 5, lot=self.env['stock.lot'].create(
+            {'name': 'LOT-OPEN', 'product_id': self.lot_product.id}))
+        picking = self.picking(self.type_out, [(self.lot_product, 2)])
+        picking.move_ids.move_line_ids.lot_id = False
+        self.codes(picking)
+        finding = self.finding(picking, 'lot_missing')
+        self.assertEqual(finding.fix_id.code, 'open_lines', "Deliveries take existing lots: the lines are opened.")
+        action = finding.with_user(self.stock_user).action_apply_fix()
+        self.assertEqual(action.get('res_model'), 'stock.move')
+
+    def test_receipt_numbers_are_generated(self):
         picking = self.picking(self.type_in, [(self.lot_product, 5)])
         picking.move_ids.picked = True
         self.codes(picking)
-        action = self.finding(picking, 'lot_missing').with_user(self.stock_user).action_apply_fix()
-        self.assertEqual(action.get('res_model'), 'stock.move')
+        finding = self.finding(picking, 'lot_missing')
+        self.assertEqual(finding.fix_id.code, 'generate_lots')
+        finding.with_user(self.stock_user).action_apply_fix()
+        self.assertTrue(all(line.lot_name or line.lot_id for line in picking.move_line_ids))
+        self.assertNotIn('lot_missing', self.codes(picking))
+        picking.button_validate()
+        self.assertEqual(picking.state, 'done')
 
     def test_switched_off_fix_is_not_offered(self):
         self.env.ref('prisma_inventory_doctor.fix_check_availability').active = False

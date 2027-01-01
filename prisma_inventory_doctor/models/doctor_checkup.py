@@ -10,7 +10,7 @@ from datetime import timedelta
 from odoo import SUPERUSER_ID, api, fields, models
 from odoo.tools import html2plaintext
 
-from .doctor_engine import qty_text
+from .doctor_engine import PARAM, qty_text
 
 _logger = logging.getLogger(__name__)
 
@@ -26,12 +26,25 @@ class PrismaDoctorEngine(models.AbstractModel):
     # Entry points
     # ------------------------------------------------------------------
     @api.model
-    def scan_areas(self, companies=None, areas=AREAS):
+    def _valuation_due(self):
+        """Odoo's valuation is expensive on large databases: read it at most once a day unless asked."""
+        last = self._param('last_valuation_scan', '')
+        if not last:
+            return True
+        try:
+            return fields.Datetime.now() - fields.Datetime.to_datetime(last) >= timedelta(hours=20)
+        except ValueError:
+            return True
+
+    @api.model
+    def scan_areas(self, companies=None, areas=AREAS, force=True):
         companies = companies or self.env.companies
         self.env['prisma.doctor.check']._refresh_applicable()
         if self.env.context.get('prisma_doctor_stats_cache') is None:
             self = self.with_context(prisma_doctor_stats_cache={})
         total = 0
+        if 'valuation' in areas and not force and not self._valuation_due():
+            areas = tuple(a for a in areas if a != 'valuation')
         for area in areas:
             checks = self._active_checks(area)
             results = []
@@ -49,16 +62,21 @@ class PrismaDoctorEngine(models.AbstractModel):
                     res['code'] = code
                 results += found
             self._store_area_findings(area, results, checks, companies)
+            if area == 'valuation':
+                self.env['ir.config_parameter'].sudo().set_str(PARAM + 'last_valuation_scan',
+                                                               fields.Datetime.to_string(fields.Datetime.now()))
             total += len(results)
         return total
 
     @api.model
     def scan_everything(self, companies=None):
         companies = companies or self.env['res.company'].search([])
+        self = self.with_context(prisma_doctor_stats_cache={})
         self.scan_stock(companies)
         self.scan_areas(companies)
         self.env['prisma.doctor.case'].sudo()._rebuild(companies)
         self.env['prisma.doctor.product.health'].sudo()._checkup(companies)
+        self.env['prisma.doctor.vitals'].sudo()._store(companies)
         return True
 
     def _store_area_findings(self, area, results, checks, companies):
@@ -87,7 +105,7 @@ class PrismaDoctorEngine(models.AbstractModel):
             if k in ignored or k in seen:
                 continue
             seen.add(k)
-            fix = res.get('fix') and self._fix(res['fix'])
+            fix = self._pick_cure(res['code'], res)
             vals = {
                 'check_id': check.id,
                 'severity': res.get('severity') or check.severity,
@@ -105,7 +123,9 @@ class PrismaDoctorEngine(models.AbstractModel):
                 'res_model': res.get('res_model') or False,
                 'res_id': res.get('res_id') or False,
                 'record_name': res.get('record_name') or False,
-                'fix_id': fix.id if fix and fix.active else False,
+                'fix_id': fix.id if fix else False,
+                'quantity': res.get('quantity') or 0.0, 'value': res.get('value') or 0.0,
+                'cure_value': res.get('cure_value') or 0.0,
                 'company_id': res.get('company_id') or self.env.company.id,
                 'related_picking_ids': [(6, 0, res.get('related_picking_ids', []))],
             }
@@ -192,7 +212,7 @@ class PrismaDoctorEngine(models.AbstractModel):
                 'action': action,
                 'product_id': product.id, 'res_model': 'product.template', 'res_id': template.id,
                 'record_name': template.display_name,
-                'company_id': (template.company_id or self.env.company).id,
+                'company_id': (template.company_id or self.env.company).id, 'fix': 'open_record',
             })
         return res
 
@@ -260,7 +280,7 @@ class PrismaDoctorEngine(models.AbstractModel):
                 'action': t("Open Inventory, Operations, Replenishment and press Order, or set the trigger to Auto."),
                 'product_id': op.product_id.id, 'location_id': op.location_id.id,
                 'res_model': 'stock.warehouse.orderpoint', 'res_id': op.id, 'record_name': op.name,
-                'company_id': op.company_id.id, 'fix': 'open_record',
+                'company_id': op.company_id.id, 'fix': 'order_now', 'quantity': op.qty_to_order,
             })
         return res
 
@@ -324,13 +344,20 @@ class PrismaDoctorEngine(models.AbstractModel):
                             '%s (%s)' % (line.order_id.name, qty_text(line.product_qty)) for line in rfqs[:6]),
                             qty=self._q(rfq_qty, uom)))
                     failure = failures.get(product.product_tmpl_id.id)
+                    cure = {'fix': 'order_now', 'quantity': short}
                     if failure:
+                        cure = {'fix': 'open_record', 'keep_fix': True, 'quantity': short,
+                                'res_model': 'product.template', 'res_id': product.product_tmpl_id.id,
+                                'record_name': product.display_name}
                         facts.append(t("Odoo's scheduler note: %(note)s", note=failure))
                         cause = t("Odoo tries to replenish it but fails, so nothing is ordered: %(note)s",
                                   note=failure.splitlines()[0])
                         action = t("Correct what the note names (usually the product's routes or vendor), then "
                                    "order %(qty)s from Replenishment.", qty=self._q(short, uom))
                     elif rfqs:
+                        cure = {'fix': 'open_record', 'keep_fix': True, 'quantity': short,
+                                'res_model': 'purchase.order', 'res_id': rfqs[0].order_id.id,
+                                'record_name': rfqs[0].order_id.name}
                         cause = t("Requests for quotation exist, but Odoo counts only confirmed purchase orders in "
                                   "the forecast. Until they are confirmed, nothing is coming in for them.")
                         action = (t("Confirm the requests for quotation; they cover the shortage.")
@@ -356,7 +383,7 @@ class PrismaDoctorEngine(models.AbstractModel):
                         'action': action,
                         'product_id': product.id, 'location_id': wh.lot_stock_id.id,
                         'res_model': 'stock.warehouse', 'res_id': wh.id, 'record_name': wh.name,
-                        'company_id': company.id,
+                        'company_id': company.id, **cure,
                     })
         return res
 
@@ -430,12 +457,10 @@ class PrismaDoctorEngine(models.AbstractModel):
             if not hasattr(company, 'get_inventory_accounting_value') or 'stock.move' not in self.env:
                 continue
             company = company.with_company(company)
-            try:
-                inventory = company.get_inventory_value()
-                accounting = company.get_inventory_accounting_value()
-            except Exception:  # missing accounts are reported by their own check
-                _logger.info("Inventory Doctor could not read the valuation of %s", company.name, exc_info=True)
+            sides = self._inventory_gap(company)
+            if not sides:
                 continue
+            inventory, accounting = sides
             last = company._get_last_closing_date() if hasattr(company, '_get_last_closing_date') else False
             last_text = self._date_text(last) if last and getattr(last, 'year', 1) > 1 else t('never')
             currency = company.currency_id
@@ -476,9 +501,13 @@ class PrismaDoctorEngine(models.AbstractModel):
             products = ctx.search([('is_storable', '=', True), '|', ('company_id', '=', False),
                                    ('company_id', '=', company.id)])
             currency = company.currency_id
+            values = self._product_values(company)
             for start in range(0, len(products), 300):
                 for product in products[start:start + 300]:
-                    qty, value, avg = product.qty_available, product.total_value, product.avg_cost
+                    figures = values.get(product.id)
+                    if not figures:
+                        continue
+                    qty, value, avg = figures['qty'], figures['value'], figures['avg']
                     uom = product.uom_id
                     if uom.is_zero(qty) and not currency.is_zero(value):
                         message = t("%(product)s: no stock, but a value of %(value)s remains.",
@@ -532,7 +561,7 @@ class PrismaDoctorEngine(models.AbstractModel):
             if product.cost_method not in ('fifo', 'average') or not move.company_id.currency_id.is_zero(move.value):
                 continue
             res.append({
-                'message': t("%(ref)s: %(qty)s of %(product)s came in valued at zero.", ref=move.reference or move.name,
+                'message': t("%(ref)s: %(qty)s of %(product)s came in valued at zero.", ref=move.reference or move.display_name,
                              qty=self._q(move.quantity, move.uom_id), product=product.display_name),
                 'facts': t("Done on %(date)s from %(src)s. Costing method %(method)s; cost now %(cost)s.",
                            date=self._date_text(move.date), src=move.location_id.display_name,
@@ -545,7 +574,7 @@ class PrismaDoctorEngine(models.AbstractModel):
                 'action': t("If the goods had a price, correct the value of this move (open it in the valuation "
                             "report) or the purchase line, then check the product cost."),
                 'product_id': product.id, 'move_id': move.id, 'company_id': move.company_id.id,
-                'res_model': 'stock.move', 'res_id': move.id, 'record_name': move.reference or move.name,
+                'res_model': 'stock.move', 'res_id': move.id, 'record_name': move.reference or move.display_name,
             })
         return res
 
@@ -736,6 +765,40 @@ class PrismaDoctorEngine(models.AbstractModel):
             'res_model': 'stock.rule', 'res_id': rule.id, 'record_name': rule.display_name,
             'company_id': (rule.company_id or self.env.company).id, 'fix': 'open_record',
         } for rule in rules]
+
+    def _setup_location_usage(self, companies):
+        """Partner and virtual locations turned into stock locations make stock and value appear from nowhere."""
+        t = self.env._
+        res = []
+        expected = [('stock.stock_location_suppliers', 'supplier'), ('stock.stock_location_customers', 'customer')]
+        labels = dict(self.env['stock.location']._fields['usage']._description_selection(self.env))
+        wrong = self.env['stock.location']
+        for xmlid, usage in expected:
+            location = self.env.ref(xmlid, raise_if_not_found=False)
+            if location and location.usage != usage:
+                wrong |= location
+        partners = self.env.ref('stock.stock_location_locations_partner', raise_if_not_found=False)
+        if partners:
+            wrong |= self.env['stock.location'].sudo().search([
+                ('id', 'child_of', partners.id), ('usage', 'in', ('internal', 'transit'))])
+        for location in wrong:
+            res.append({
+                'message': t("%(location)s is typed %(usage)s.", location=location.display_name,
+                             usage=labels.get(location.usage, location.usage)),
+                'facts': t("Location type: %(usage)s. It sits under %(parent)s.",
+                           usage=labels.get(location.usage, location.usage),
+                           parent=location.location_id.display_name or '-'),
+                'cause': t("Odoo counts stock and value only in internal and transit locations. A vendor or customer "
+                           "location typed internal or transit makes every receipt or delivery through it look like "
+                           "stock kept in the warehouse."),
+                'impact': t("On hand quantities and the inventory value include goods that are really at a partner; "
+                            "the valuation can turn negative."),
+                'action': t("Set the location type back to Vendor or Customer. Count or move what Odoo shows there "
+                            "first."),
+                'res_model': 'stock.location', 'res_id': location.id, 'record_name': location.display_name,
+                'company_id': (location.company_id or self.env.company).id, 'fix': 'open_record',
+            })
+        return res
 
     def _setup_valuation_accounts(self, companies):
         t = self.env._
@@ -984,7 +1047,7 @@ class PrismaDoctorProductHealth(models.Model):
                 'view_mode': 'form', 'views': [(False, 'form')]}
 
     @api.model
-    def _checkup(self, companies):
+    def _checkup(self, companies, products=None):
         t = self.env._
         Finding = self.env['prisma.doctor.finding'].sudo()
         engine = self.env['prisma.doctor.engine'].with_context(
@@ -992,11 +1055,15 @@ class PrismaDoctorProductHealth(models.Model):
         now = fields.Datetime.now()
         for company in companies:
             stats = engine._product_stats(company)
-            products = self.env['product.product'].sudo().search([
-                ('is_storable', '=', True), '|', ('company_id', '=', False), ('company_id', '=', company.id)])
-            existing = {h.product_id.id: h for h in self.sudo().search([('company_id', '=', company.id)])}
+            domain = [('is_storable', '=', True), '|', ('company_id', '=', False), ('company_id', '=', company.id)]
+            if products is not None:
+                domain.append(('id', 'in', products.ids))
+            company_products = self.env['product.product'].sudo().search(domain)
+            existing = {h.product_id.id: h for h in self.sudo().search(
+                [('company_id', '=', company.id)] + ([('product_id', 'in', products.ids)] if products is not None
+                                                    else []))}
             findings = Finding.search([('state', '=', 'open'), ('company_id', '=', company.id),
-                                       ('product_id', 'in', products.ids)])
+                                       ('product_id', 'in', company_products.ids)])
             # Lead with the root cause: the worst severity first, then product level findings (why it is not
             # replenished) before the orders and transfers that suffer from it.
             area_order = {'product': 0, 'order': 1, 'lot': 2, 'stock': 3, 'location': 4, 'setup': 5, 'transfer': 6}
@@ -1006,11 +1073,11 @@ class PrismaDoctorProductHealth(models.Model):
             for finding in findings:
                 by_product.setdefault(finding.product_id.id, []).append(finding)
             rules = {}
-            for op in self.env['stock.warehouse.orderpoint'].sudo().search([('company_id', '=', company.id)]):
+            for op in self.env['stock.warehouse.orderpoint'].sudo().search([('company_id', '=', company.id), ('product_id', 'in', company_products.ids)]):
                 rules.setdefault(op.product_id.id, []).append(op)
             to_create = []
-            for start in range(0, len(products), 400):
-                batch = products[start:start + 400].with_context(allowed_company_ids=[company.id])
+            for start in range(0, len(company_products), 400):
+                batch = company_products[start:start + 400].with_context(allowed_company_ids=[company.id])
                 for product in batch:
                     uom = product.uom_id
                     found = by_product.get(product.id, [])
@@ -1082,7 +1149,4 @@ class ProductTemplate(models.Model):
 
     def action_doctor_health(self):
         self.ensure_one()
-        action = self.env['ir.actions.act_window']._for_xml_id('prisma_inventory_doctor.action_doctor_product_health')
-        action['domain'] = [('product_tmpl_id', '=', self.id)]
-        action['context'] = {}
-        return action
+        return self.env['prisma.doctor.examine'].open_product(self.product_variant_ids[:1], self.env.company)

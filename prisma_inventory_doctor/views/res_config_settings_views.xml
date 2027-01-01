@@ -60,10 +60,10 @@
                     <setting id="doctor_skip" help="Transfers of these operation types are never diagnosed">
                         <field name="doctor_ignored_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
                     </setting>
-                    <setting id="doctor_lists" help="Switch checks on or off and change their severity, decide who may use each fix, and set up sales channels">
+                    <setting id="doctor_lists" help="Switch checks on or off and change their severity, decide who may use each cure, and set up sales channels">
                         <div class="content-group">
                             <button name="action_doctor_open_checks" type="object" string="Checks" icon="arrow_right" class="btn-link ps-0"/>
-                            <button name="action_doctor_open_fixes" type="object" string="Fixes" icon="arrow_right" class="btn-link"/>
+                            <button name="action_doctor_open_fixes" type="object" string="Cures" icon="arrow_right" class="btn-link"/>
                             <button name="action_doctor_open_channels" type="object" string="Sales channels" icon="arrow_right" class="btn-link"/>
                         </div>
                     </setting>

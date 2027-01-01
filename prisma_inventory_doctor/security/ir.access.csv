@@ -27,3 +27,7 @@ doctor_fix_log_company_rule,doctor fix log multi company,prisma.doctor.fix.log,,
 doctor_channel_company_rule,doctor channel multi company,prisma.doctor.channel,,crud,"[('company_id', 'in', company_ids)]"
 doctor_product_health_company_rule,doctor product health multi company,prisma.doctor.product.health,,crud,"[('company_id', 'in', company_ids)]"
 doctor_case_company_rule,doctor case multi company,prisma.doctor.case,,crud,"[('company_id', 'in', company_ids)]"
+access_doctor_examine,doctor examine,prisma.doctor.examine,stock.group_stock_user,crud,
+access_doctor_vitals_user,doctor vitals user,prisma.doctor.vitals,stock.group_stock_user,r,
+access_doctor_vitals_manager,doctor vitals manager,prisma.doctor.vitals,stock.group_stock_manager,crud,
+doctor_vitals_company_rule,doctor vitals multi company,prisma.doctor.vitals,,crud,"[('company_id', 'in', company_ids)]"

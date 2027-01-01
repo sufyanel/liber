@@ -16,12 +16,12 @@
                 <field name="fix_id" column_invisible="1"/>
                 <field name="fix_allowed" column_invisible="1"/>
                 <field name="fix_needs_confirmation" column_invisible="1"/>
-                <button name="action_apply_fix" type="object" icon="build" title="Apply the fix"
-                        string="Fix" class="btn-link text-primary"
+                <button name="action_apply_fix" type="object" icon="build" title="Apply the cure"
+                        string="Cure" class="btn-link text-primary"
                         invisible="not fix_allowed or fix_needs_confirmation"/>
-                <button name="action_apply_fix" type="object" icon="build" title="Apply the fix"
-                        string="Fix" class="btn-link text-primary"
-                        confirm="This fix changes the transfer or the stock. Continue?"
+                <button name="action_apply_fix" type="object" icon="build" title="Apply the cure"
+                        string="Cure" class="btn-link text-primary"
+                        confirm="This cure changes the transfer or the stock. Continue?"
                         invisible="not fix_allowed or not fix_needs_confirmation"/>
                 <button name="action_ignore" type="object" icon="visibility_off" title="Ignore this finding"/>
             </list>
@@ -45,15 +45,15 @@
                 <field name="product_id" optional="show"/>
                 <field name="location_id" optional="hide"/>
                 <field name="message" optional="show" class="text-wrap"/>
-                <field name="fix_id" optional="show" string="Fix"/>
+                <field name="fix_id" optional="show" string="Cure"/>
                 <field name="state" widget="badge" decoration-success="state == 'solved'" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <field name="fix_allowed" column_invisible="1"/>
                 <field name="fix_needs_confirmation" column_invisible="1"/>
-                <button name="action_apply_fix" type="object" icon="build" title="Apply the fix" string="Fix"
+                <button name="action_apply_fix" type="object" icon="build" title="Apply the cure" string="Cure"
                         class="btn-link" invisible="not fix_allowed or fix_needs_confirmation"/>
-                <button name="action_apply_fix" type="object" icon="build" title="Apply the fix" string="Fix"
-                        class="btn-link" confirm="This fix changes the transfer or the stock. Continue?"
+                <button name="action_apply_fix" type="object" icon="build" title="Apply the cure" string="Cure"
+                        class="btn-link" confirm="This cure changes the transfer or the stock. Continue?"
                         invisible="not fix_allowed or not fix_needs_confirmation"/>
             </list>
         </field>
@@ -68,9 +68,9 @@
                     <field name="fix_allowed" invisible="1"/>
                     <field name="fix_needs_confirmation" invisible="1"/>
                     <button name="action_apply_fix" type="object" class="btn-primary"
-                            string="Apply the fix" invisible="not fix_allowed or fix_needs_confirmation"/>
-                    <button name="action_apply_fix" type="object" class="btn-primary" string="Apply the fix"
-                            confirm="This fix changes the transfer or the stock. Continue?"
+                            string="Apply the cure" invisible="not fix_allowed or fix_needs_confirmation"/>
+                    <button name="action_apply_fix" type="object" class="btn-primary" string="Apply the cure"
+                            confirm="This cure changes the transfer or the stock. Continue?"
                             invisible="not fix_allowed or not fix_needs_confirmation"/>
                     <button name="action_ignore" type="object" string="Ignore" invisible="state != 'open'"/>
                     <button name="action_reopen" type="object" string="Open again" invisible="state == 'open'"/>
@@ -257,19 +257,19 @@
                 <field name="picking_id"/>
                 <field name="product_id"/>
                 <filter name="failed" string="Failed" domain="[('result', '=', 'failed')]"/>
-                <filter name="group_fix" string="Fix" context="{'group_by': 'fix_id'}"/>
+                <filter name="group_fix" string="Cure" context="{'group_by': 'fix_id'}"/>
                 <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
             </search>
         </field>
     </record>
 
     <record id="action_doctor_fix_log" model="ir.actions.act_window">
-        <field name="name">Fix log</field>
+        <field name="name">Cures applied</field>
         <field name="res_model">prisma.doctor.fix.log</field>
         <field name="view_mode">list</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">No fix applied yet</p>
-            <p>Every fix that changes a transfer or the stock is recorded here with the user and the result.</p>
+            <p class="o_view_nocontent_smiling_face">No cure applied yet</p>
+            <p>Every cure that changes a transfer or the stock is recorded here with the user and the result.</p>
         </field>
     </record>
 </odoo>

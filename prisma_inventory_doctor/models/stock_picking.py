@@ -105,7 +105,9 @@ class StockPicking(models.Model):
         return self.env.ref('prisma_inventory_doctor.action_report_doctor').report_action(self)
 
     @api.model
-    def _cron_doctor_scan(self):
+    def _cron_doctor_scan(self, force=False):
+        # One cache for the whole scan: product figures and Odoo's valuation are computed once.
+        self = self.with_context(prisma_doctor_stats_cache={})
         engine = self.env['prisma.doctor.engine']
         limit = engine._param('scan_limit', 500)
         domain = [('state', 'not in', ('done', 'cancel'))]
@@ -120,9 +122,10 @@ class StockPicking(models.Model):
                 self.env.cr.commit()  # keep progress if a later company fails
         companies = self.env['res.company'].search([])
         engine.scan_stock(companies)
-        engine.scan_areas(companies)
+        engine.scan_areas(companies, force=force)
         self.env['prisma.doctor.case'].sudo()._rebuild(companies)
         self.env['prisma.doctor.product.health'].sudo()._checkup(companies)
+        self.env['prisma.doctor.vitals'].sudo()._store(companies)
         engine._send_alerts()
         return True
 

@@ -43,7 +43,7 @@ class TestCheckup(DoctorCase):
         self.assertReasoned(finding)
         self.assertEqual(finding.res_id, rule.id)
         self.assertIn('Manual', finding.cause)
-        self.assertEqual(finding.fix_id.code, 'open_record')
+        self.assertEqual(finding.fix_id.code, 'order_now', "A waiting manual rule is cured by ordering.")
         self.assertEqual(finding.action_open_record()['res_id'], rule.id)
 
     def test_rule_without_supply(self):

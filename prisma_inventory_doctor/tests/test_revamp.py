@@ -110,8 +110,10 @@ class TestRevamp(DoctorCase):
         for section in data['sections']:
             for row in section['rows']:
                 self.assertTrue(row['label'] and row['value'] is not None)
-        self.assertTrue(data['views']['case_graph'] and data['views']['case_list'])
-        self.assertGreaterEqual(data['cases_total'], 1)
+        self.assertTrue(data['views']['case_list'] and data['views']['health_graph'])
+        self.assertEqual([t['tier'] for t in data['tiers']], ['stop', 'risk', 'numbers', 'money', 'tidy'])
+        self.assertGreaterEqual(sum(t['count'] for t in data['tiers']), 1)
+        self.assertTrue(data['computed_on'])
 
     # Route explainer ---------------------------------------------------------
     def test_explainer_says_what_happens_when_short(self):

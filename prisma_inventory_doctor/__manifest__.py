@@ -1,12 +1,13 @@
 {
     'name': 'Inventory Doctor',
-    'version': '20.0.3.0.0',
-    'summary': 'Find out why a transfer will not validate and fix it in one click',
+    'version': '20.0.4.0.0',
+    'summary': 'Finds what is wrong with your inventory, explains why and cures it in one click',
     'description': """
-Inventory Doctor explains stuck receipts, deliveries and internal transfers in
-plain words, offers safe fixes, repairs broken reservations, shows where stock
-really is, explains which route and rule Odoo will use, and keeps a dashboard of
-everything that is stuck.
+Inventory Doctor examines transfers, stock records, products, lots, counts,
+orders, valuation and setup, lists every problem once with its cause, what it
+holds up and the money at stake, links each symptom to the cause behind it,
+and cures it with Odoo's own tools. Problems that come back are flagged with
+advice to keep them away.
 """,
     'category': 'Supply Chain/Inventory',
     'author': 'Prisma Consulting',
@@ -22,6 +23,7 @@ everything that is stuck.
         'data/doctor_check_data.xml',
         'data/doctor_check_area_data.xml',
         'data/doctor_fix_data.xml',
+        'data/doctor_cure_data.xml',
         'data/doctor_cron.xml',
         'views/doctor_check_views.xml',
         'views/doctor_finding_views.xml',
@@ -33,6 +35,7 @@ everything that is stuck.
         'views/res_config_settings_views.xml',
         'wizards/stock_truth_views.xml',
         'wizards/fix_location_views.xml',
+        'wizards/examine_views.xml',
         'report/doctor_report.xml',
         'views/doctor_menus.xml',
     ],

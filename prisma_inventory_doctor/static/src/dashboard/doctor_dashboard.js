@@ -7,8 +7,8 @@ import { ControlPanel } from "@web/search/control_panel/control_panel";
 import { View } from "@web/views/view";
 import { formatDateTime, deserializeDateTime } from "@web/core/l10n/dates";
 
-export class DoctorHealth extends Component {
-    static template = "prisma_inventory_doctor.Health";
+export class DoctorVitals extends Component {
+    static template = "prisma_inventory_doctor.Vitals";
     static components = { ControlPanel, View };
     props = useProps(standardActionServiceProps);
 
@@ -34,10 +34,24 @@ export class DoctorHealth extends Component {
         try {
             await this.orm.call("prisma.doctor.dashboard", "action_scan", []);
             await this.load();
-            this.notification.add(_t("Scan finished."), { type: "success" });
+            this.notification.add(_t("Scan finished. The figures and problems are up to date."), { type: "success" });
         } finally {
             this.state.scanning = false;
         }
+    }
+
+    openProblems(tier) {
+        const domain = [["state", "=", "open"], ["root_case_id", "=", false]];
+        if (tier) {
+            domain.push(["tier", "=", tier]);
+        }
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name: _t("Problems"),
+            res_model: "prisma.doctor.case",
+            views: [[false, "list"], [false, "form"]],
+            domain,
+        });
     }
 
     openArea(section) {
@@ -50,10 +64,6 @@ export class DoctorHealth extends Component {
         });
     }
 
-    get openDomain() {
-        return [["state", "=", "open"]];
-    }
-
     get topDomain() {
         return [["state", "=", "open"], ["root_case_id", "=", false]];
     }
@@ -63,4 +73,4 @@ export class DoctorHealth extends Component {
     }
 }
 
-registry.category("actions").add("prisma_doctor_dashboard", DoctorHealth);
+registry.category("actions").add("prisma_doctor_dashboard", DoctorVitals);

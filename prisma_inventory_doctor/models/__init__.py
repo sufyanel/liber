@@ -1,3 +1,4 @@
+from . import doctor_catalog
 from . import doctor_check
 from . import doctor_finding
 from . import doctor_engine

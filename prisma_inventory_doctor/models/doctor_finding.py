@@ -52,12 +52,17 @@ class PrismaDoctorFinding(models.Model):
     related_picking_ids = fields.Many2many('stock.picking', 'prisma_doctor_finding_picking_rel',
                                            'finding_id', 'picking_id', string='Related transfers')
     suggestion_ids = fields.One2many('prisma.doctor.suggestion', 'finding_id', string='Where the stock is')
-    fix_id = fields.Many2one('prisma.doctor.fix', ondelete='set null')
+    quantity = fields.Float(digits='Product Unit', readonly=True,
+                            help="The quantity concerned: missing, wrong, or sitting in stock.")
+    value = fields.Float('Value at stake', digits='Product Price', readonly=True,
+                         help="The quantity concerned at the product cost, or the amount that differs.")
+    cure_value = fields.Float(readonly=True, help="Technical: the figure the cure sets, for example a new minimum.")
+    fix_id = fields.Many2one('prisma.doctor.fix', 'Cure', ondelete='set null')
     fix_allowed = fields.Boolean(compute='_compute_fix_allowed')
     fix_needs_confirmation = fields.Boolean(related='fix_id.needs_confirmation')
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company, index=True)
     found_on = fields.Datetime(default=fields.Datetime.now, required=True)
-    solved_on = fields.Datetime()
+    solved_on = fields.Datetime('Solved on')
     solved_by_id = fields.Many2one('res.users', ondelete='set null')
 
     @api.depends('check_id.name')
@@ -92,7 +97,8 @@ class PrismaDoctorFinding(models.Model):
         if self.state != 'open':
             raise UserError(_("This finding is no longer open. Run Diagnose again to refresh it."))
         if not self.fix_id or not self.fix_id._user_allowed():
-            raise UserError(_("You are not allowed to use this fix. An Inventory administrator can change this in Inventory Doctor settings."))
+            raise UserError(_("You are not allowed to use this cure. An Inventory administrator can change this in "
+                              "Inventory Doctor settings, Cures."))
         return self.env['prisma.doctor.engine']._apply_fix(self)
 
     def action_ignore(self):
